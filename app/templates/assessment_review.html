@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review Answers | {{ paper.title }}</title>
+  {% for file in ['styles','assessment','results'] %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/' ~ file ~ '.css') }}">
+  {% endfor %}
+  <script defer src="{{ url_for('static', filename='js/review.js') }}"></script>
+</head>
+<body class="review-page">
+{% from 'assessment_components.html' import marking, reference, icon %}
+<header class="review-head">
+  <img src="{{ url_for('static', filename='images/branding/syntech-logo-light.png') }}" alt="Syntech Academy">
+  <div><h1>Review Answers</h1>{{ paper.title }}</div>
+  <b>{{ stats.earned }} / {{ stats.total if feedback else marks.automatic }} {{ 'automatic marks' if task and not feedback else 'marks' }}</b>
+  <a class="back-link" href="{{ url_for('assessment.results',token=token) }}">{{ icon('left') }} Back to Results</a>
+</header>
+<main class="review-shell">
+  <div class="review-filters">
+    <div class="outcomes" role="group" aria-label="Filter by result">
+      {% for status in [''] + filters.keys()|list %}
+      <button type="button" value="{{ status }}" aria-pressed="false">{{ status or 'All' }} <span></span></button>
+      {% endfor %}
+    </div>
+    {% if topics %}<label>Topic
+      <select id="topic">
+        <option value="">All topics</option>
+        {% for strand in strands %}
+        <optgroup label="{{ strand.name }}">
+          {% for topic in strand.topics|sort(attribute='name') %}<option value="{{ topic.id }}">{{ topic.name }}</option>{% endfor %}
+        </optgroup>
+        {% endfor %}
+      </select>
+    </label>{% endif %}
+    <span role="status" id="position"></span>
+  </div>
+  <div class="review-layout">
+    <details class="result-card review-nav" open>
+      <summary>{{ icon('chevron') }} Questions</summary>
+      <nav aria-label="Choose a question">
+      {% for item in items %}
+        {% set review = reviews[item.index] %}
+        <button data-id="{{ item.question.id }}" data-result="{{ review.status }}" data-topics="{{ review.topics|join(' ') }}" aria-label="Question {{ item.question.label }}, {{ review.status }}">{{ item.question.label }}<span aria-hidden="true">{{ symbols[review.status] }}</span></button>
+      {% endfor %}
+      </nav>
+      <ul class="review-key">
+        {% for status, symbol in filters.items() %}
+        <li><b data-result="{{ status }}">{{ symbol }}</b>{{ status }}</li>
+        {% endfor %}
+        <li><b aria-hidden="true">•</b>Current</li>
+      </ul>
+    </details>
+    <div class="result-card review-card">
+      <p id="no-match" hidden>No questions match these filters. Try another result or topic.</p>
+      <div class="review-body">
+        <aside aria-label="Reference materials" hidden>
+          {% for ref in references %}<div hidden>{{ reference(ref, paper.id) }}</div>{% endfor %}
+        </aside>
+        <div>
+        {% for item in items %}
+          {% set q = item.question %}
+          {% set review = reviews[item.index] %}
+          {% set row = review.rows[0] %}
+          <article hidden data-refs="{{ sources[item.source]|join(' ') if item.source is not none else '' }}">
+            <small>{{ topics[row.topic].name if row.topic else item.section.title }}</small>
+            <h2 tabindex="-1">Question {{ q.label }}</h2>
+            <div class="review-badge" data-result="{{ review.status }}">{{ symbols[review.status] }} {{ review.status }} ·
+              {% if review.stats.pending %}{{ review.stats.earned }} earned · {{ review.stats.pending }} pending · {{ review.stats.total }} available
+              {% else %}{{ review.stats.earned }} / {{ review.stats.total }} mark{{ 's' if review.stats.total != 1 }}{% endif %}
+            </div>
+            {% if task %}<p>{{ item.section.context }}</p>{% endif %}
+            <p class="question-prompt">{{ q.prompt }}</p>
+            {% if q.dependencies %}<p>Earlier answers to refer to: {{ q.dependencies|join(', ') }}</p>{% endif %}
+            {% if review.status == 'Unanswered' %}<p>You did not answer this question.</p>{% endif %}
+            {% if q.fields[0].kind == 'choice' %}
+              {% for key, label in q.fields[0].choices %}
+              {% set correct = key == q.fields[0].answer %}
+              {% set selected = key == row.selected %}
+              <div class="review-choice" data-result="{{ 'Correct' if correct else 'Incorrect' if selected else '' }}">
+                <b>{{ 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[loop.index0] }}</b><span>{{ label }}</span>
+                {% if correct %}<strong>✓ {{ 'Your answer · ' if selected }}Correct answer</strong>{% elif selected %}<strong>× Your answer</strong>{% endif %}
+              </div>
+              {% endfor %}
+            {% else %}
+              {% if q.rows %}
+              <div class="paper-table-wrap"><table class="paper-table">
+                <caption>Your responses</caption>
+                <thead><tr>{% for cell in q.headers %}<th>{{ cell }}</th>{% endfor %}</tr></thead>
+                {% set ids = q.fields|map(attribute='id')|list %}
+                <tbody>{% for cells in q.rows %}<tr>{% for cell in cells %}<td>{{ review.rows[ids.index(cell)].response if cell in ids else cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+              </table></div>
+              {% endif %}
+              {{ marking(review.rows) }}
+            {% endif %}
+            {% if q.solution %}
+            <section class="solution">
+              <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 3h4M9 16c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9Z"/></svg>Worked solution</h3>
+              {% if q.solution is string %}
+                {% for paragraph in q.solution.split('\n\n') %}<p>{{ paragraph }}</p>{% endfor %}
+              {% else %}
+                <ol>{% for step in q.solution %}<li>{{ step }}</li>{% endfor %}</ol>
+              {% endif %}
+            </section>
+            {% endif %}
+          </article>
+        {% endfor %}
+        </div>
+      </div>
+      <div class="review-controls">
+        <button class="button secondary" id="previous">{{ icon('left') }} Previous</button>
+        <button class="button" id="next">Next {{ icon('right') }}</button>
+      </div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

@@ -7,10 +7,11 @@ from unittest.mock import patch
 from urllib.parse import urlparse
 
 from app import create_app
+from app.assessment.catalog import PAPERS
 from app.data.activities import FLASHCARDS
 from app.data.assessments import ASSESSMENTS, FRACTIONS_SAMPLE
 from app.data.assessments.g6_math_2025 import ASSESSMENT
-from app.data.curriculum import CURRICULUM
+from app.data.curriculum import CURRICULUM, get_pep_subjects
 
 
 class LocalLinks(HTMLParser):
@@ -75,16 +76,19 @@ class MvpRouteTests(unittest.TestCase):
     def test_homepage_shows_only_the_three_mvp_activities(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
-        for feature in (b"Flashcards", b"Practice Tests", b"Play Game"):
+        for feature in (b"Flashcards", b"Practice Tests", b"Educational Games"):
             self.assertIn(feature, response.data)
         for removed_item in (b"Dashboard", b"Learning Center", b"Settings", b"Achievements"):
             self.assertNotIn(removed_item, response.data)
         response.close()
 
     def test_grade_selector_defaults_to_six_and_persists_supported_grades(self):
-        response = self.client.get("/")
-        self.assertIn(b'value="6" selected', response.data)
-        response.close()
+        for path in ("/practice", "/flashcards"):
+            with self.client.get(path) as response:
+                self.assertIn(b'value="6" aria-current="true"', response.data)
+        for path in ("/", "/game"):
+            with self.client.get(path) as response:
+                self.assertNotIn(b'id="study-grade"', response.data)
 
         for grade in (4, 5, 6):
             with self.subTest(grade=grade):
@@ -94,8 +98,25 @@ class MvpRouteTests(unittest.TestCase):
                 response.close()
                 page = self.client.get("/flashcards")
                 self.assertIn(f"Grade {grade}".encode(), page.data)
-                self.assertIn(f'value="{grade}" selected'.encode(), page.data)
+                self.assertIn(f'value="{grade}" aria-current="true"'.encode(), page.data)
                 page.close()
+
+    def test_homepage_directory_reflects_curriculum_and_available_activities(self):
+        with self.client.get("/") as response:
+            homepage = response.get_data(as_text=True)
+        expected_destinations = []
+        for grade, curriculum in CURRICULUM.items():
+            self.assertIn(f'id="grade-{grade}"', homepage)
+            for subject in get_pep_subjects(grade):
+                slug = subject["slug"]
+                self.assertIn(subject["name"], homepage)
+                if any((p["grade"], p["subject"]) == (grade, slug) for p in PAPERS.values()):
+                    expected_destinations.append(f"/practice?subject={slug}")
+                if FLASHCARDS.get(grade, {}).get(slug):
+                    expected_destinations.append(f"/flashcards?subject={slug}")
+        destinations = re.findall(r'name="return_to" value="(/[^"]+\?subject=[^"]+)"', homepage)
+        self.assertCountEqual(destinations, expected_destinations)
+        self.assertIn("No activities yet", homepage)
 
     def test_grade_selection_rejects_invalid_values_and_external_redirects(self):
         for grade in ("3", "7", "not-a-grade", ""):
@@ -119,40 +140,44 @@ class MvpRouteTests(unittest.TestCase):
             for path in ("/flashcards", "/practice"):
                 with self.subTest(grade=grade, path=path):
                     response = self.client.get(path)
-                    for subject in grade_data["subjects"]:
+                    for subject in get_pep_subjects(grade):
+                        if path == "/flashcards" and subject["slug"] == "ability-test":
+                            self.assertNotIn(subject["name"].encode(), response.data)
+                            continue
                         self.assertIn(subject["name"].encode(), response.data)
                     response.close()
 
-    def test_flashcards_retain_the_sample_deck_and_subject_filtering(self):
+    def test_flashcards_show_only_available_sets(self):
         response = self.client.get("/flashcards?subject=science")
-        self.assertIn(b"What is evaporation?", response.data)
-        self.assertIn(b"The process in which liquid changes into gas.", response.data)
+        self.assertNotIn(b"What is evaporation?", response.data)
+        self.assertIn(b"Study Flashcards", response.data)
         self.assertIn(b"flashcards.js", response.data)
         response.close()
 
         response = self.client.get("/flashcards?subject=mathematics")
-        self.assertIn(b"What is a numerator?", response.data)
+        self.assertIn(b"Percentages and discounts", response.data)
+        self.assertNotIn(b"Reading between the lines", response.data)
         response.close()
 
         self.post_grade({"grade": "4"}).close()
         response = self.client.get("/flashcards")
-        self.assertIn(b"No Literacy flashcards yet", response.data)
+        self.assertIn(b"Words in context", response.data)
         response.close()
 
-    def test_performance_task_is_integrated_for_grade_six_mathematics(self):
-        response = self.client.get("/practice")
-        self.assertIn(b"March 2025 Grade 6 Mathematics Performance Task", response.data)
-        self.assertIn(b"24 questions", response.data)
-        self.assertIn(b"not an official answer key", response.data)
-        self.assertIn(b"data-question-id=\"p1-q1a\"", response.data)
-        self.assertIn(b"data-question-id=\"p4-q6b\"", response.data)
-        self.assertIn(b"question-number-list", response.data)
-        self.assertIn(b"previous-question", response.data)
-        self.assertIn(b"next-question", response.data)
-        self.assertIn(b"retry-test", response.data)
-        self.assertIn(b"hidden", response.data)
-        self.assertIn(b"practice.js", response.data)
-        response.close()
+    def test_library_all_subjects_counts_and_grade_reset(self):
+        with self.client.get("/practice?subject=mathematics") as maths:
+            self.assertIn(b'aria-label="1 available"', maths.data)
+            self.assertIn(b'name="return_to" value="/practice"', maths.data)
+            self.assertIn(b"110 min", maths.data)
+        self.assertIn(b"60 questions", maths.data)
+        self.assertNotIn(b"60 questions and subquestions", maths.data)
+        for grade, count in ((6, 2), (4, 2), (5, 2)):
+            with self.post_grade({"grade": str(grade), "return_to": "/practice"}) as selected:
+                self.assertEqual(selected.location, "/practice")
+            with self.client.get("/practice") as library:
+                self.assertIn(b'aria-current="page">All subjects</a>', library.data)
+                self.assertIn(f'aria-label="{count} available"'.encode(), library.data)
+                self.assertEqual(library.data.count(b'aria-label="Start Paper:'), count)
 
     def test_assessment_question_data_has_unique_ids_valid_answers_and_visuals(self):
         questions = ASSESSMENT["questions"]
@@ -262,11 +287,12 @@ class MvpRouteTests(unittest.TestCase):
                 self.assertIn(interaction, script)
 
     def test_other_grade_and_subject_practice_pages_remain_available(self):
-        for grade, subject in ((4, "literacy"), (5, "mathematics"), (6, "science")):
+        for grade, subject in ((4, "literacy"), (5, "mathematics"), (6, "ability-test")):
             self.post_grade({"grade": str(grade)}).close()
             response = self.client.get(f"/practice?subject={subject}")
             self.assertEqual(response.status_code, 200)
-            self.assertIn(f"No ".encode(), response.data)
+            expected = {4: b"Grade 4 Literacy Practice", 5: b"Reading Garden Station", 6: b"No practice papers available yet"}
+            self.assertIn(expected[grade], response.data)
             self.assertNotIn(b"March 2025 Grade 6 Mathematics Performance Task", response.data)
             response.close()
 
@@ -277,8 +303,8 @@ class MvpRouteTests(unittest.TestCase):
         self.assertEqual(list(choices.values()), ["2/6", "3/4", "1/6", "2/4"])
         self.assertEqual(choices[question["correct_answer"]], "3/4")
         with self.client.get("/practice?subject=unknown") as response:
-            self.assertIn(b"March 2025 Grade 6 Mathematics Performance Task", response.data)
-        self.assertEqual(len(FLASHCARDS[6]["science"]), 1)
+            self.assertIn(b"Grade 6 Mathematics CBT Practice", response.data)
+        self.assertNotIn("science", FLASHCARDS[6])
 
     def test_game_page_embeds_the_unity_player(self):
         response = self.client.get("/game")
@@ -296,10 +322,10 @@ class MvpRouteTests(unittest.TestCase):
             self.assertEqual(player.status_code, 200)
             self.assertIn(b"createUnityInstance", player.data)
         assets = {
-            "Builds.loader.js": ("text/javascript", None),
-            "Builds.data.br": ("application/octet-stream", "br"),
-            "Builds.framework.js.br": ("text/javascript", "br"),
-            "Builds.wasm.br": ("application/wasm", "br"),
+            "Build2.loader.js": ("text/javascript", None),
+            "Build2.data.br": ("application/octet-stream", "br"),
+            "Build2.framework.js.br": ("text/javascript", "br"),
+            "Build2.wasm.br": ("application/wasm", "br"),
         }
         for filename, (mimetype, encoding) in assets.items():
             with self.subTest(filename=filename):
@@ -313,10 +339,12 @@ class MvpRouteTests(unittest.TestCase):
                     self.assertEqual(response.headers.get("Content-Encoding"), encoding)
 
     def test_removed_pages_are_not_routed(self):
+        for path in ("/dashboard", "/settings", "/admin"):
+            self.assertEqual(self.client.get(path).location, "/login")
         for path in (
-            "/dashboard", "/progress", "/achievements", "/settings",
+            "/progress", "/achievements",
             "/learning", "/learning/6/mathematics/fractions", "/mock-exams",
-            "/past-papers", "/quiz-arena", "/admin",
+            "/past-papers", "/quiz-arena",
         ):
             with self.subTest(path=path):
                 response = self.client.get(path)

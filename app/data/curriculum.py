@@ -68,6 +68,19 @@ CURRICULUM = {
 }
 
 SUPPORTED_GRADES = tuple(CURRICULUM)
+ACTIVE_PEP_YEAR = 2027
+PEP_SUBJECTS = {
+    2027: {
+        4: ("literacy", "numeracy"),
+        5: ("mathematics", "language-arts"),
+        6: ("mathematics", "language-arts", "ability-test"),
+    },
+}
+
+
+def get_pep_subjects(grade):
+    subjects = {subject["slug"]: subject for subject in (get_subjects(grade) or ())}
+    return [subjects[slug] for slug in PEP_SUBJECTS[ACTIVE_PEP_YEAR].get(grade, ())]
 
 
 def is_supported_grade(grade):

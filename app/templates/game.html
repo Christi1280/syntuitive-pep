@@ -1,28 +1,27 @@
-
 {% extends "base.html" %}
-
+{% from "icons.html" import icon %}
 {% block content %}
-<div class="eyebrow">PLAY &amp; LEARN</div>
-
+<p class="eyebrow">Educational games</p>
 <h1>PEP Space Race</h1>
+<p class="intro">Race through a futuristic space station, answer PEP questions and unlock doors to reach the finish line.</p>
 
-<p class="intro">
-  Race through a space station, answer PEP questions,
-  unlock doors, and reach the finish line!
-</p>
-
-<section class="space-race-container">
-  <iframe
-    id="space-race-frame"
-    src="{{ url_for('static', filename='games/pep-space-race/index.html') }}"
-    title="PEP Space Race"
-    allow="fullscreen"
-    allowfullscreen>
-  </iframe>
+<section class="game-instructions" aria-labelledby="game-instructions-title">
+  <div>
+    <h2 id="game-instructions-title">How to play</h2>
+    <p>Use <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to move, the mouse to look around and <kbd>E</kbd> to answer questions at each door.</p>
+    <p>Use a desktop browser with WebGL support, a keyboard and a mouse for the best experience. The game requires keyboard and mouse controls, so touch-only play is limited.</p>
+  </div>
+  <button id="game-fullscreen" class="button secondary" type="button" hidden>{{ icon('expand') }} Fullscreen</button>
 </section>
-
-<p class="game-instructions">
-  Use WASD to move, your mouse to look around, and E to
-  answer questions at each door.
-</p>
+<p id="fullscreen-status" role="status"></p>
+<section class="space-race-container" id="game-player" aria-label="Game player">
+  <iframe id="space-race-frame"
+    src="{{ url_for('static', filename='games/pep-space-race/index.html') }}"
+    title="PEP Space Race game player"
+    allow="fullscreen"
+    allowfullscreen></iframe>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/game.js') }}" defer></script>
 {% endblock %}

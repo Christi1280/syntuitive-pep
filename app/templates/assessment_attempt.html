@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} | Syntech Academy</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/branding/syntech-icon.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/assessment.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/assessment-workspace.css') }}">
+  <script src="{{ url_for('static', filename='js/assessment.js') }}" defer></script>
+</head>
+<body class="assessment-run">
+{% from "assessment_question.html" import question_panel, source_panel, source_content %}
+{% from "assessment_components.html" import icon %}
+{% set single_choice = paper.type != 'Performance Task' %}
+<a class="skip-link button" href="#question-title">Skip to question</a>
+<header class="test-header">
+  <div class="test-toolbar">
+    <img src="{{ url_for('static', filename='images/branding/syntech-logo-light.png') }}" alt="Syntech Academy" width="2172" height="724">
+    <p class="test-title">{{ paper.title }}</p>
+    <div class="test-save">{{ icon("save") }}<span class="save-status" role="status"></span><button type="button" class="save-retry" hidden>Retry</button></div>
+    {% if remaining is not none %}
+    <p class="paper-timer"><span class="visually-hidden">Time remaining</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><output id="paper-time" role="timer" aria-live="off">{{ time_text }}</output></p>
+    <span class="visually-hidden" id="paper-time-warning" role="status"></span>
+    {% endif %}
+    <button class="button secondary test-exit" type="button" data-dialog="exit-dialog">{{ icon("exit") }} Exit Test</button>
+  </div>
+  <div class="test-progress">
+    <p id="paper-completion"><strong>{{ counts.values()|sum }}</strong> of {{ field_count }} {{ 'questions answered' if single_choice else 'responses completed' }}</p>
+    <progress id="paper-progress" max="{{ field_count }}" value="{{ counts.values()|sum }}" aria-labelledby="paper-completion"></progress>
+  </div>
+</header>
+<main class="test-workspace" data-generation="{{ state.generation }}" data-save-url="{{ url_for('assessment.save_batch', token=token) }}" data-results-url="{{ url_for('assessment.results', token=token) }}"{% if remaining is not none %} data-remaining="{{ remaining }}" data-remaining-ms="{{ remaining_ms }}"{% endif %}>
+  <section class="paper-card question-panel{{ ' question-panel-narrow' if active.source is none }}" aria-labelledby="question-title">
+    {{ question_panel(active, paper, state, token, grade_csrf_token, sources, references, true) }}
+  </section>
+  <aside class="paper-sidebar" aria-label="Assessment navigation">
+    <details class="paper-navigator" open>
+      <summary>{{ icon("chevron") }} Question navigator</summary>
+      <div class="paper-nav-grid{{ ' long-paper' if paper.questions|length > 30 }}">
+        {% for item in paper.questions %}
+        {% set count = counts[item.id] %}
+        {% set flagged = item.id in state.flags %}
+        {% set status = 'Answered' if count == item.fields|length else 'Partially answered' if count else 'Unanswered' %}
+        <button class="question-number {{ 'current' if item.id == question.id }} {{ 'answered' if count == item.fields|length else 'partial' if count }} {{ 'flagged' if flagged }}"
+                type="submit" form="paper-response" name="action" value="goto:{{ item.id }}"
+                data-count="{{ count }}" data-total="{{ item.fields|length }}" data-question-label="{{ item.label }}"
+                {% if item.id == question.id %}aria-current="step"{% endif %}
+                aria-label="Question {{ item.label }}, {{ status|lower }}{{ ', flagged for review' if flagged }}"
+                title="{{ status }}{{ ', flagged for review' if flagged }}">{{ item.label }}<span class="question-state" aria-hidden="true"></span></button>
+        {% endfor %}
+      </div>
+      <ul class="paper-legend">
+        <li class="current">Current</li><li class="answered">Answered</li>{% if not single_choice %}<li class="partial">Partial</li>{% endif %}<li>Unanswered</li><li class="flagged">Flagged</li>
+      </ul>
+    </details>
+    <button class="button secondary" type="button" data-dialog="finish-dialog">Finish Test</button>
+  </aside>
+</main>
+<dialog id="finish-dialog" aria-labelledby="finish-heading">
+  <h2 id="finish-heading">Finish Test?</h2>
+  <p>You can submit with unanswered questions. Submission ends the attempt.</p>
+  <dl class="finish-counts">
+    {% for key, label in [('total', 'Total questions'), ('answered', 'Answered'), ('unanswered', 'Unanswered'), ('partial', 'Partially answered'), ('flagged', 'Flagged')] %}
+    {% if key != 'partial' or not single_choice %}<div><dt>{{ label }}</dt><dd data-stat="{{ key }}">0</dd></div>{% endif %}
+    {% endfor %}
+  </dl>
+  <p class="dialog-save-status" role="status"></p>
+  <div class="dialog-actions">
+    <button class="button secondary" type="button" data-close autofocus>Continue Test</button>
+    <button class="button" id="paper-final-submit" type="submit" form="paper-response" name="action" value="submit">Submit Test</button>
+  </div>
+</dialog>
+<dialog id="exit-dialog" aria-labelledby="exit-heading">
+  <h2 id="exit-heading">Exit Test?</h2>
+  <p>Your answers and flags will be saved. To resume, open this paper again in the same browser session.{% if remaining is not none %} The timer keeps running after you leave.{% endif %}</p>
+  <p class="dialog-save-status" role="status"></p>
+  <div class="dialog-actions">
+    <button class="button secondary" type="button" data-close autofocus>Continue Test</button>
+    <button class="button" type="submit" form="paper-response" name="action" value="exit">Save and Exit</button>
+  </div>
+</dialog>
+<div hidden id="question-bank">
+  {% for item in items if item.question.id != question.id %}
+  <template data-question="{{ item.question.id }}">{{ question_panel(item, paper, state, token, grade_csrf_token, sources, references) }}</template>
+  {% endfor %}
+  {% for refs in sources %}
+  {% if loop.index0 != active.source %}<template data-reference="{{ loop.index0 }}">{{ source_panel(refs, references, paper.id) }}</template>{% endif %}
+  {% endfor %}
+  {% set mounted_refs = sources[active.source] if active.source is not none else [] %}
+  {% for ref in references %}
+  {% if loop.index0 not in mounted_refs %}<template data-material="{{ loop.index0 }}">{{ source_content(loop.index0, references, paper.id) }}</template>{% endif %}
+  {% endfor %}
+</div>
+<noscript><p class="test-no-script">JavaScript is needed for autosave and the confirmation dialogs.</p><button class="button" type="submit" form="paper-response" name="action" value="submit">Submit Test</button> <button class="button secondary" type="submit" form="paper-response" name="action" value="exit">Save and Exit</button></noscript>
+</body>
+</html>

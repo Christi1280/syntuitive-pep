@@ -1,0 +1,43 @@
+{% extends 'portal.html' %}
+{% import 'tools.html' as t with context %}
+{% block panel %}
+<header class="welcome"><div><p class="eyebrow">{{ title }} {% if current_user.grade %} · Grade {{ current_user.grade }}{% endif %}</p><h1>Welcome, {{ current_user.name }}!</h1></div>
+{% if current_user.role=='student' %}<a class="button" href="/practice">Practice Tests</a>{% else %}<a class="button" href="/builder">Create assessment</a>{% endif %}</header>
+{% if current_user.role=='student' %}
+{% if panel=='analytics' %}{{ t.insights(analytics) }}
+{% elif panel=='history' %}
+<section><h2>Assessment history</h2>
+{% for r in page.items %}<div class="line"><div><b>{{ r.edition.snapshot.title }}</b><small>{{ (r.completed or r.started)|when }} · {{ t.score(r) }}</small></div><a href="/practice/attempts/{{ r.token }}{{ '/results' if r.completed }}">{{ 'Results' if r.completed else 'Resume' }}</a></div>{% else %}Your attempts will appear here.{% endfor %}{{ t.pages(page) }}</section>
+{% else %}
+<div class="columns"><div>
+<section><h2>Continue learning</h2>
+{% for r in active %}<div class="line"><b>{{ r.edition.snapshot.title }}</b><a href="/practice/attempts/{{ r.token }}">Resume</a></div>{% endfor %}
+{% for r in page.items if r.completed %}{% if loop.index<=3 %}<div class="line"><div>{{ r.edition.snapshot.title }}<small>{{ t.score(r) }}</small></div><a href="/practice/attempts/{{ r.token }}/results">Results</a></div>{% endif %}{% endfor %}
+{% if not page.items %}Choose a practice test or start with ten flashcards.{% endif %}
+<a href="/dashboard?view=history">See assessment history →</a></section>
+{{ t.worklist(work) }}
+<section><h2>Flashcard progress</h2>
+{% for id,d in decks.items() %}<div class="line"><div>{{ d.deck.title }}<small>{{ d.ratings|length }} rated · {{ d.ratings.values()|select('eq','again')|list|length }} need practice</small></div><a href="/continue/{{ id }}">Study</a></div>{% else %}<p>No self-ratings yet.</p>{% endfor %}
+<a href="/flashcards">Explore flashcards →</a></section></div>
+<div><section><h2>My classrooms</h2>
+{% for room in rooms %}<div class="line"><a href="/classrooms/{{ room.id }}">{{ room.title }}</a></div>{% else %}<p>Use a code from your teacher to request access.</p>{% endfor %}
+<form method="post" action="/join" class="stack">{{ t.csrf() }}{{ t.field('code','Class code') }}{{ t.submit('Request to join') }}</form></section>
+<section><h2>Next step</h2>{% if active %}Continue your unfinished test before starting another.{% elif decks %}Try your unrated cards, then revisit any that need practice.{% else %}Start with a short set for your grade.{% endif %}<div><a href="/flashcards">Open flashcards →</a></div></section>
+{% endif %}
+{% else %}
+<div class="metrics"><b>{{ rooms|length }} classrooms</b><b>{{ learners }} students</b><b>{{ work|length }} active assignments</b><b>{{ submissions|selectattr('result.stats.pending')|list|length }} awaiting marks</b></div>
+<div class="columns"><div><section><h2>Classrooms</h2>
+{% for room in rooms %}<div class="line"><a href="/classrooms/{{ room.id }}">{{ room.title }} · Grade {{ room.grade }}</a><a href="/classrooms/{{ room.id }}/assign">Assign work</a></div>{% else %}Create your first classroom to invite students.{% endfor %}</section>
+{{ t.submissions(submissions,names) }}
+<section><h2>Active work</h2>{% for a in work %}<div class="line">{{ a.title }} <small>{{ a.due|when }}</small></div>{% else %}No upcoming work.{% endfor %}</section></div>
+<div><section><h2>Create classroom</h2>
+<form method="post" action="/classrooms" class="stack">{{ t.csrf() }}{{ t.field('title','Class name') }}{{ t.grade() }}
+{{ t.field('description','Description','text','',false) }}
+<label>School<select name="school"><option value="">Independent</option>{% for m,s in schools if m.status=='active' %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></label>{{ t.submit('Create classroom') }}</form></section>
+<section><h2>My assessments</h2>{% for d in papers %}<div class="line"><a href="/builder/{{ d.id }}">{{ d.title }}</a></div>{% else %}<a href="/builder">Build a paper</a>{% endfor %}</section>
+{% for m,s in schools %}<section>{{ s.name }} · {{ m.status }}{% if m.status=='invited' %}<form method="post" action="/membership/{{ m.id }}">{{ t.csrf() }}{{ t.submit('Accept invitation') }}</form>{% endif %}</section>{% endfor %}
+{% endif %}
+{% if panel not in ['analytics','history'] %}
+<section><h2>Recent activity</h2>{% for e in events %}<div class="line">{{ e.message }}<small>{{ e.created|when }}</small></div>{% else %}Your activity will appear here.{% endfor %}</section></div></div>
+{% endif %}
+{% endblock %}

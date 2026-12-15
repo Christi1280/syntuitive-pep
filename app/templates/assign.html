@@ -1,0 +1,12 @@
+{% extends 'portal.html' %}{% import 'tools.html' as t with context %}
+{% block panel %}<section class="editor"><p class="eyebrow">{{ room.title }}</p><h1>Create assignment</h1>
+<form method="post" class="stack">{{ t.csrf() }}{{ t.field('title','Assignment title') }}
+<label>Learning activity<select name="resource">{% for key,label in options.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+<label>Instructions<textarea name="instructions" maxlength="1500"></textarea></label>
+<label>Assign to<select name="student"><option value="">Everyone in this classroom</option>{% for u in learners %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}</select></label>
+<div class="pair">{{ t.field('starts','Start · UTC','datetime-local','',false) }}{{ t.field('due','Deadline · UTC','datetime-local','',false) }}</div>
+<label>Attempts<input type="number" name="attempts" min="1" max="10" value="1"></label>
+<label><input type="checkbox" name="timed"> Use assessment timer</label>
+<label><input type="checkbox" name="late"> Accept late submissions</label>
+<p>Without late submissions a deadline ends any active test. Assigned flashcards require a rating for every card.</p>
+<div class="actions">{{ t.submit('Publish assignment','publish') }}{{ t.submit('Save draft','draft',true) }}</div></form></section>{% endblock %}

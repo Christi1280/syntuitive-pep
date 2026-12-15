@@ -1,0 +1,643 @@
+{
+  "grade": 5,
+  "subject": "language-arts",
+  "sets": [
+    {
+      "id": "g5-language-arts-evidence",
+      "title": "Details and evidence",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G5_LA_004",
+          "topic": "5.r.details",
+          "source": "G5_LA_004",
+          "question": "Nia reads for twenty minutes before dinner. When does she read?",
+          "answer": "Before dinner",
+          "explanation": "“Twenty minutes” tells how long. Look for the phrase telling when.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_005",
+          "topic": "5.r.details",
+          "source": "G5_LA_005",
+          "question": "The garden club planted peas because they grow quickly. Why did the club choose peas?",
+          "answer": "They grow quickly",
+          "explanation": "The word “because” introduces the reason.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_006",
+          "topic": "5.r.details",
+          "source": "G5_LA_006",
+          "question": "A bus leaves the school at noon for the museum. Where is it going?",
+          "answer": "The museum",
+          "explanation": "“For the museum” gives its destination.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_008",
+          "topic": "5.r.details",
+          "source": "G5_LA_008",
+          "question": "A notice asks drivers to switch off engines while waiting. What action does it request?",
+          "answer": "Turn off engines",
+          "explanation": "Find the action the notice asks drivers to take.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_009",
+          "topic": "5.r.details",
+          "source": "G5_LA_009",
+          "question": "The class collected paper on Monday and bottles on Tuesday. What was collected on Tuesday?",
+          "answer": "Bottles",
+          "explanation": "Match each day to the item collected.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_014",
+          "topic": "5.r.details",
+          "source": "G5_LA_014",
+          "question": "The teacher asked pupils to write about clean air using two articles. What must they use?",
+          "answer": "Two articles",
+          "explanation": "The instructions tell both the kind and number of sources.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_015",
+          "topic": "5.r.details",
+          "source": "G5_LA_015",
+          "question": "A club meets in Room 4 when it rains and outside when it is sunny. Where does it meet in rain?",
+          "answer": "Room 4",
+          "explanation": "Match the weather to the correct meeting place.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F001",
+          "topic": "5.r.details",
+          "source": "books-without-the-wait/evidence",
+          "question": "A report says “All 12 teams finished.” What detail proves no team dropped out?",
+          "answer": "All 12 finished.",
+          "explanation": "The word “all” includes every team.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F002",
+          "topic": "5.r.details",
+          "source": "books-without-the-wait/evidence",
+          "question": "Does “Nine pupils liked the play” prove everyone liked it?",
+          "answer": "No.",
+          "explanation": "We need the total number of pupils and the other responses.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F003",
+          "topic": "5.r.details",
+          "source": "books-without-the-wait/evidence",
+          "question": "What makes a detail relevant to a question?",
+          "answer": "It helps answer that particular question.",
+          "explanation": "A date helps with “when” but may tell little about “why”.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g5-language-arts-inference",
+      "title": "Reading between the lines",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G5_LA_017",
+          "topic": "5.r.infer",
+          "source": "G5_LA_017",
+          "question": "The classroom was empty and all the bags were gone. What is most likely?",
+          "answer": "The pupils had left",
+          "explanation": "Missing bags and an empty room are clues.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_018",
+          "topic": "5.r.infer",
+          "source": "G5_LA_018",
+          "question": "Andre yawned repeatedly after staying up late. How did he probably feel?",
+          "answer": "Tired",
+          "explanation": "A late night and yawning suggest he needs rest.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_019",
+          "topic": "5.r.infer",
+          "source": "G5_LA_019",
+          "question": "The plants near the window grew better than those in a dark cupboard. What might have helped them?",
+          "answer": "More light",
+          "explanation": "A window lets in light while the cupboard is dark.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_020",
+          "topic": "5.r.infer",
+          "source": "G5_LA_020",
+          "question": "A pupil checks the price of every fruit before buying. What is she likely trying to do?",
+          "answer": "Stay within her budget",
+          "explanation": "Checking each price helps her see what she can afford.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_021",
+          "topic": "5.r.infer",
+          "source": "G5_LA_021",
+          "question": "The school added bins after finding litter on the field. What was the likely aim?",
+          "answer": "Reduce litter",
+          "explanation": "More bins give pupils a place to put rubbish.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_023",
+          "topic": "5.r.infer",
+          "source": "G5_LA_023",
+          "question": "The road was wet although the sun was shining. What could explain this?",
+          "answer": "Rain fell earlier",
+          "explanation": "The sun could have come out after a shower. Other explanations are possible.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_024",
+          "topic": "5.r.infer",
+          "source": "G5_LA_024",
+          "question": "A notice is printed in large letters beside a busy gate. Why might large letters be used?",
+          "answer": "To make it easy to see",
+          "explanation": "Readers may need to see the notice from a distance.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_025",
+          "topic": "5.r.infer",
+          "source": "G5_LA_025",
+          "question": "Leah brought extra pencils and shared them with classmates. What quality did she show?",
+          "answer": "Generosity",
+          "explanation": "Giving away spare supplies shows a willingness to share.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F004",
+          "topic": "5.r.infer",
+          "source": "books-without-the-wait/inference",
+          "question": "“Jay held his breath as the winner was announced.” Suggest a feeling and give a clue.",
+          "answer": "He may be nervous.",
+          "explanation": "Holding his breath suggests he is waiting anxiously.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F005",
+          "topic": "5.r.infer",
+          "source": "books-without-the-wait/inference",
+          "question": "How can you check whether your inference is reasonable?",
+          "answer": "Find a clue that supports it and check for details that disagree.",
+          "explanation": "A guess must fit the text.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g5-language-arts-sources",
+      "title": "Using two sources",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G5_LA_036",
+          "topic": "5.r.organisation",
+          "source": "G5_LA_036",
+          "question": "Source A lists book prices. Source B reviews book stories. Which source helps you find the cheapest book?",
+          "answer": "Source A only",
+          "explanation": "Prices allow a cost comparison. Reviews describe the stories.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_037",
+          "topic": "5.r.organisation",
+          "source": "G5_LA_037",
+          "question": "Source A gives bus departure times. Source B gives bus fares. Which source tells you when to leave?",
+          "answer": "Source A only",
+          "explanation": "Departure times answer “when”, while fares tell you the cost.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_039",
+          "topic": "5.r.organisation",
+          "source": "G5_LA_039",
+          "question": "Source A lists mangoes and oranges. Source B lists oranges and bananas. Which fruit appears in both?",
+          "answer": "Oranges",
+          "explanation": "Look for the item common to both lists.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_040",
+          "topic": "5.r.organisation",
+          "source": "G5_LA_040",
+          "question": "Source A explains why litter is harmful. Source B lists ways to collect litter. How are they related?",
+          "answer": "One explains a problem and the other offers solutions",
+          "explanation": "A problem tells what is wrong. A solution suggests what to do.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_043",
+          "topic": "5.r.organisation",
+          "source": "G5_LA_043",
+          "question": "Source A describes how to plant seeds. Source B explains how to water seedlings. What topic do both cover?",
+          "answer": "Growing plants",
+          "explanation": "Planting and watering are stages in raising plants.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F006",
+          "topic": "5.r.organisation",
+          "source": "books-without-the-wait/organisation",
+          "question": "A diary groups events by date. A guide groups them by place. How do their structures differ?",
+          "answer": "One uses time order and the other uses location.",
+          "explanation": "Look at what controls each heading.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F007",
+          "topic": "5.i.data",
+          "source": "books-without-the-wait/rank",
+          "question": "A table lists votes for rice (14), yam (9) and breadfruit (11). Which came second?",
+          "answer": "Breadfruit",
+          "explanation": "Order the totals from greatest to least.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F008",
+          "topic": "5.i.data",
+          "source": "books-without-the-wait/shared",
+          "question": "A chart uses one leaf for two trees. What do four leaves mean?",
+          "answer": "Eight trees",
+          "explanation": "Use the key before reading the symbols.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F009",
+          "topic": "5.i.data",
+          "source": "books-without-the-wait/source",
+          "question": "A timetable has days across the top and activities down the side. How do you find Friday’s music time?",
+          "answer": "Read where the Friday column meets the music row.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F010",
+          "topic": "5.i.data",
+          "source": "books-without-the-wait/rank",
+          "question": "A survey chart shows 60% chose fruit and 40% chose juice. What did more pupils prefer?",
+          "answer": "Fruit",
+          "explanation": "60% is greater than 40%.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g5-language-arts-structure",
+      "title": "How texts are organised",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G5_LA_046",
+          "topic": "5.r.organisation",
+          "source": "G5_LA_046",
+          "question": "The drain was blocked, so pupils cleared away the leaves. Which text structure is used?",
+          "answer": "Problem and solution",
+          "explanation": "Clearing leaves solves the blockage.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_047",
+          "topic": "5.r.organisation",
+          "source": "G5_LA_047",
+          "question": "A passage explains how bicycles and buses differ. Which structure is used?",
+          "answer": "Comparison and contrast",
+          "explanation": "A contrast highlights differences.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_048",
+          "topic": "5.r.organisation",
+          "source": "G5_LA_048",
+          "question": "A recipe lists steps for making a sandwich. Which structure is used?",
+          "answer": "Sequence",
+          "explanation": "The order matters when following directions.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F011",
+          "topic": "5.r.organisation",
+          "source": "books-without-the-wait/organisation",
+          "question": "What structure often uses “both” and “however”?",
+          "answer": "Comparison and contrast",
+          "explanation": "Both points to a similarity. However can introduce a difference.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F012",
+          "topic": "5.r.organisation",
+          "source": "books-without-the-wait/organisation",
+          "question": "Compare a numbered recipe with an ingredients list. Which tells the order of actions?",
+          "answer": "The numbered recipe",
+          "explanation": "The list names what you need.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F013",
+          "topic": "5.r.organisation",
+          "source": "books-without-the-wait/organisation",
+          "question": "One article lists events by year. Another starts with a problem and proposes a fix. Which uses time order?",
+          "answer": "The first article",
+          "explanation": "The years organise events in sequence.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F014",
+          "topic": "5.r.organisation",
+          "source": "books-without-the-wait/organisation",
+          "question": "What does a problem-and-solution paragraph explain after stating a difficulty?",
+          "answer": "A way to deal with it.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F015",
+          "topic": "5.r.organisation",
+          "source": "books-without-the-wait/organisation",
+          "question": "“The rain washed away the markings, so the game stopped.” How are the events connected?",
+          "answer": "Cause and effect",
+          "explanation": "The missing markings explain why play stopped.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F016",
+          "topic": "5.r.organisation",
+          "source": "books-without-the-wait/organisation",
+          "question": "What is the difference between comparing and contrasting?",
+          "answer": "Comparing can show similarities. Contrasting focuses on differences.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F017",
+          "topic": "5.r.organisation",
+          "source": "books-without-the-wait/organisation",
+          "question": "Two texts cover the same animals. One uses a table and one uses paragraphs. Which makes comparing weights side by side easier?",
+          "answer": "The table, if it lists weights in the same units.",
+          "explanation": "Aligned entries make differences easy to see.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g5-language-arts-vocabulary",
+      "title": "Context and word meanings",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G5_LA_057",
+          "topic": "5.f.context",
+          "source": "G5_LA_057",
+          "question": "The fruit was scarce; only two pieces remained. What does scarce mean?",
+          "answer": "In short supply",
+          "explanation": "Only two pieces were left.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_059",
+          "topic": "5.f.context",
+          "source": "G5_LA_059",
+          "question": "The teacher supervised the activity by watching the pupils. What does supervised mean?",
+          "answer": "Watched over",
+          "explanation": "The phrase “by watching” explains the action.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_061",
+          "topic": "5.f.context",
+          "source": "G5_LA_061",
+          "question": "The pupils were eager to begin and could hardly wait. What does eager mean?",
+          "answer": "Excited and ready",
+          "explanation": "Their impatience is a clue.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_062",
+          "topic": "5.f.context",
+          "source": "G5_LA_062",
+          "question": "The shopkeeper reduced the price from $100 to $70. What does reduced mean?",
+          "answer": "Made lower",
+          "explanation": "The price dropped by $30.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_063",
+          "topic": "5.f.context",
+          "source": "G5_LA_063",
+          "question": "The instructions were brief and took only a moment to read. What does brief mean?",
+          "answer": "Short",
+          "explanation": "Reading took very little time.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_064",
+          "topic": "5.f.context",
+          "source": "G5_LA_064",
+          "question": "The room was spotless after the pupils cleaned it. What does spotless mean?",
+          "answer": "Very clean",
+          "explanation": "Cleaning left no spots or dirt.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_065",
+          "topic": "5.f.context",
+          "source": "G5_LA_065",
+          "question": "The pupils conserved water by turning off taps. What does conserved mean?",
+          "answer": "Saved",
+          "explanation": "Turning off taps helps prevent waste.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F018",
+          "topic": "5.f.context",
+          "source": "A42",
+          "question": "“The bat flew from the cave.” What kind of bat is this?",
+          "answer": "An animal",
+          "explanation": "A piece of sports equipment cannot fly out on its own.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F019",
+          "topic": "5.f.context",
+          "source": "A42",
+          "question": "“We sat on the bank and watched fish.” What does bank mean?",
+          "answer": "Land beside water",
+          "explanation": "Fish suggest a river or pond.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F020",
+          "topic": "5.f.context",
+          "source": "A42",
+          "question": "“The bark was rough under my hand.” What does bark mean?",
+          "answer": "The outer covering of a tree",
+          "explanation": "The speaker can touch it.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g5-language-arts-writing",
+      "title": "Writing an explanation",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G5_LA_084",
+          "topic": "5.w.essay",
+          "source": "G5_LA_084",
+          "question": "What should a body paragraph mainly develop?",
+          "answer": "One main idea with supporting details",
+          "explanation": "Each supporting sentence should help explain that idea.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_088",
+          "topic": "5.w.essay",
+          "source": "G5_LA_088",
+          "question": "Why should a writer include evidence in an essay?",
+          "answer": "To support the main ideas",
+          "explanation": "Facts and examples help readers understand why a point makes sense.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_090",
+          "topic": "5.w.essay",
+          "source": "G5_LA_090",
+          "question": "What should you do when revising an essay?",
+          "answer": "Check ideas, spelling and punctuation",
+          "explanation": "First improve the ideas and order. Then proofread the words and punctuation.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F021",
+          "topic": "5.w.essay",
+          "source": "books-without-the-wait/essay",
+          "question": "What is the purpose of an explanatory essay?",
+          "answer": "To help a reader understand a topic.",
+          "explanation": "It can explain how something works or why something happens.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F022",
+          "topic": "5.w.essay",
+          "source": "books-without-the-wait/essay",
+          "question": "What should an introduction tell your reader?",
+          "answer": "The topic and what you will explain.",
+          "explanation": "Save the details for the body.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F023",
+          "topic": "5.w.essay",
+          "source": "books-without-the-wait/essay",
+          "question": "Why start a new paragraph when you move to a different main idea?",
+          "answer": "It helps the reader follow the change in focus.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F024",
+          "topic": "5.w.essay",
+          "source": "books-without-the-wait/essay",
+          "question": "Add an example to “We can reuse containers.”",
+          "answer": "For example, a clean jar can hold pencils.",
+          "explanation": "Choose a specific action that illustrates the idea.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F025",
+          "topic": "5.w.essay",
+          "source": "books-without-the-wait/essay",
+          "question": "How can you use information from a source in your own words?",
+          "answer": "Read it, explain the idea in fresh words and name the source.",
+          "explanation": "Check that the meaning stays the same.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F026",
+          "topic": "5.w.essay",
+          "source": "books-without-the-wait/essay",
+          "question": "What can “another reason” signal?",
+          "answer": "A new point supporting the same explanation.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_LA_F027",
+          "topic": "5.w.essay",
+          "source": "books-without-the-wait/essay",
+          "question": "What should a conclusion do?",
+          "answer": "Bring the main ideas together and close the explanation.",
+          "explanation": "Avoid starting a new topic at the end.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    }
+  ]
+}

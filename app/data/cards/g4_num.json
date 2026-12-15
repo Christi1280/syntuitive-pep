@@ -1,0 +1,646 @@
+{
+  "grade": 4,
+  "subject": "numeracy",
+  "sets": [
+    {
+      "id": "g4-numeracy-place",
+      "title": "Place value and number names",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G4_NUM_F001",
+          "topic": "4.n.place",
+          "source": "pep-2027-grade-4-numeracy/q01",
+          "question": "What does the 6 stand for in 6,204?",
+          "answer": "6,000",
+          "explanation": "It is in the thousands place.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F002",
+          "topic": "4.n.place",
+          "source": "pep-2027-grade-4-numeracy/q02",
+          "question": "Write four thousand and nine in digits.",
+          "answer": "4,009",
+          "explanation": "Zeros hold the hundreds and tens places.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F003",
+          "topic": "4.n.place",
+          "source": "pep-2027-grade-4-numeracy/q01",
+          "question": "How many tens make one hundred?",
+          "answer": "10",
+          "explanation": "Ten groups of ten give 100.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F004",
+          "topic": "4.n.place",
+          "source": "pep-2027-grade-4-numeracy/q01",
+          "question": "Expand 8,053 as a sum.",
+          "answer": "8,000 + 50 + 3",
+          "explanation": "There are no hundreds.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F005",
+          "topic": "4.n.place",
+          "source": "pep-2027-grade-4-numeracy/q02",
+          "question": "Read 30,412 aloud.",
+          "answer": "Thirty thousand four hundred and twelve.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F006",
+          "topic": "4.n.place",
+          "source": "pep-2027-grade-4-numeracy/q01",
+          "question": "Which digit is in the hundreds place in 25,781?",
+          "answer": "7",
+          "explanation": "Count three places from the right.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F007",
+          "topic": "4.n.place",
+          "source": "pep-2027-grade-4-numeracy/q01",
+          "question": "What happens to the value of a non-zero digit when it moves one place to the left?",
+          "answer": "It becomes ten times as large.",
+          "explanation": "In 44, the first 4 is worth 40.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F008",
+          "topic": "4.n.place",
+          "source": "pep-2027-grade-4-numeracy/q02",
+          "question": "Write 6 thousands, 2 hundreds and 7 ones as one number.",
+          "answer": "6,207",
+          "explanation": "There are zero tens.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F009",
+          "topic": "4.n.place",
+          "source": "pep-2027-grade-4-numeracy/q01",
+          "question": "How many hundreds make 3,000?",
+          "answer": "30",
+          "explanation": "Ten hundreds make each thousand.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F010",
+          "topic": "4.n.place",
+          "source": "pep-2027-grade-4-numeracy/q02",
+          "question": "Write one million in digits.",
+          "answer": "1,000,000",
+          "explanation": "The 1 has six zeros after it.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g4-numeracy-sums",
+      "title": "Adding, subtracting and money",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G4_NUM_001",
+          "topic": "4.n.whole",
+          "source": "G4_NUM_001",
+          "question": "What is 348 + 275?",
+          "answer": "623",
+          "explanation": "Add 200, then 75. From 548, jump 52 to 600 and 23 more to 623.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_002",
+          "topic": "4.n.whole",
+          "source": "G4_NUM_002",
+          "question": "What is 900 - 467?",
+          "answer": "433",
+          "explanation": "Subtract 400 first, then take 67 from 500.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_003",
+          "topic": "4.n.whole",
+          "source": "G4_NUM_003",
+          "question": "A library has 235 storybooks and 148 picture books. How many books is that altogether?",
+          "answer": "383",
+          "explanation": "Add both groups. 235 + 100 + 48 = 383.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_004",
+          "topic": "4.n.whole",
+          "source": "G4_NUM_004",
+          "question": "A farmer picked 560 oranges and sold 245. How many remain?",
+          "answer": "315",
+          "explanation": "Take away the 245 sold. Check by adding 315 and 245.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_008",
+          "topic": "4.n.whole",
+          "source": "G4_NUM_008",
+          "question": "What number must be added to 375 to make 500?",
+          "answer": "125",
+          "explanation": "Count up 25 to 400, then another 100.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_042",
+          "topic": "4.n.whole",
+          "source": "G4_NUM_042",
+          "question": "A notebook costs $135. What change do you get from $200?",
+          "answer": "$65",
+          "explanation": "Count up from $135 to $150, then to $200.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_043",
+          "topic": "4.n.whole",
+          "source": "G4_NUM_043",
+          "question": "Two juices cost $90 each. A sandwich costs $220. What is the total cost?",
+          "answer": "$400",
+          "explanation": "Two juices cost $180. Add $220 for the sandwich.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_045",
+          "topic": "4.n.whole",
+          "source": "G4_NUM_045",
+          "question": "A class needs $3,000 and has raised $2,350. How much more is needed?",
+          "answer": "$650",
+          "explanation": "Count up $150 to $2,500 and $500 more to $3,000.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_048",
+          "topic": "4.n.whole",
+          "source": "G4_NUM_048",
+          "question": "A pupil has $500 and buys a book for $280 and a pencil for $45. What remains?",
+          "answer": "$175",
+          "explanation": "Spend $325 altogether, then subtract from $500.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_053",
+          "topic": "4.n.whole",
+          "source": "G4_NUM_053",
+          "question": "Shop A sells 4 markers for $240. Shop B sells 4 for $200. Which shop charges less for a pack of four?",
+          "answer": "Shop B",
+          "explanation": "Both packs have four markers. The second costs $40 less.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g4-numeracy-groups",
+      "title": "Multiplying and sharing",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G4_NUM_011",
+          "topic": "4.n.multiply",
+          "source": "G4_NUM_011",
+          "question": "What is 7 × 8?",
+          "answer": "56",
+          "explanation": "Double 7 three times to get 14, 28 and 56.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_013",
+          "topic": "4.n.multiply",
+          "source": "G4_NUM_013",
+          "question": "Six boxes each hold 14 crayons. How many crayons are there?",
+          "answer": "84",
+          "explanation": "Six tens and six fours make 60 + 24.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_015",
+          "topic": "4.n.multiply",
+          "source": "G4_NUM_015",
+          "question": "What is 25 × 4?",
+          "answer": "100",
+          "explanation": "Two lots of 25 make 50. Double that again.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_017",
+          "topic": "4.n.multiply",
+          "source": "G4_NUM_017",
+          "question": "A bus has 9 rows with 4 seats in each row. How many seats are there?",
+          "answer": "36",
+          "explanation": "Each row is one group of four.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_033",
+          "topic": "4.n.multiply",
+          "source": "G4_NUM_033",
+          "question": "How many pencils are in 3 and a half dozen?",
+          "answer": "42",
+          "explanation": "A dozen is 12. Three dozen plus six gives 42.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_041",
+          "topic": "4.n.multiply",
+          "source": "G4_NUM_041",
+          "question": "A patty costs $180. How much do 3 patties cost?",
+          "answer": "$540",
+          "explanation": "Three lots of $180 give $300 + $240.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_012",
+          "topic": "4.n.divide",
+          "source": "G4_NUM_012",
+          "question": "What is 72 divided by 9?",
+          "answer": "8",
+          "explanation": "Think of the missing factor in 9 × ? = 72.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_014",
+          "topic": "4.n.divide",
+          "source": "G4_NUM_014",
+          "question": "Share 96 stickers equally among 8 pupils. How many does each get?",
+          "answer": "12",
+          "explanation": "Divide 80 and 16 by 8 separately, then add 10 and 2.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_038",
+          "topic": "4.n.divide",
+          "source": "G4_NUM_038",
+          "question": "A baker needs 50 rolls. Boxes hold 12 rolls each. What is the smallest number of boxes needed?",
+          "answer": "5",
+          "explanation": "Four boxes hold only 48. Two more rolls need a fifth box.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_082",
+          "topic": "4.n.divide",
+          "source": "G4_NUM_082",
+          "question": "A farmer collects 45 eggs and packs them into boxes of 10. How many eggs are left after filling as many boxes as possible?",
+          "answer": "5",
+          "explanation": "Four full boxes take 40 eggs. The remainder is 5.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g4-numeracy-fractions",
+      "title": "Equal parts and fractions",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G4_NUM_021",
+          "topic": "4.n.fractions",
+          "source": "G4_NUM_021",
+          "question": "What is 1/2 of 38?",
+          "answer": "19",
+          "explanation": "Halve 30 and 8 separately. Add 15 and 4.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_022",
+          "topic": "4.n.fractions",
+          "source": "G4_NUM_022",
+          "question": "What is 1/4 of 28?",
+          "answer": "7",
+          "explanation": "Share 28 into four equal groups.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_023",
+          "topic": "4.n.fractions",
+          "source": "G4_NUM_023",
+          "question": "What is 3/4 of 32?",
+          "answer": "24",
+          "explanation": "One quarter is 8. Three quarters make 3 × 8.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_026",
+          "topic": "4.n.fractions",
+          "source": "G4_NUM_026",
+          "question": "A ribbon is cut into 8 equal pieces. Three are used. What fraction remains?",
+          "answer": "5/8",
+          "explanation": "Five of the original eight pieces are left.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_028",
+          "topic": "4.n.fractions",
+          "source": "G4_NUM_028",
+          "question": "What is 2/3 of 27?",
+          "answer": "18",
+          "explanation": "Divide by 3, then double the result.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_029",
+          "topic": "4.n.fractions",
+          "source": "G4_NUM_029",
+          "question": "What is 1/4 + 2/4?",
+          "answer": "3/4",
+          "explanation": "Count the quarters. The size of each part stays the same.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_030",
+          "topic": "4.n.fractions",
+          "source": "G4_NUM_030",
+          "question": "How many halves are in 2 whole oranges?",
+          "answer": "4",
+          "explanation": "Each whole contains two halves.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F011",
+          "topic": "4.n.fractions",
+          "source": "pep-2027-grade-4-numeracy/q11",
+          "question": "What does the bottom number in 3/7 tell you?",
+          "answer": "The whole has seven equal parts.",
+          "explanation": "This number is the denominator.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F012",
+          "topic": "4.n.fractions",
+          "source": "pep-2027-grade-4-numeracy/q12",
+          "question": "Why do 2/4 and 1/2 name the same amount?",
+          "answer": "Two quarters cover half of the same whole.",
+          "explanation": "Divide both numbers in 2/4 by 2.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F013",
+          "topic": "4.n.fractions",
+          "source": "pep-2027-grade-4-numeracy/q11",
+          "question": "Can three unequal slices each be one third of a cake?",
+          "answer": "No.",
+          "explanation": "Thirds must all be the same size.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g4-numeracy-measures",
+      "title": "Capacity, mass and time",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G4_NUM_056",
+          "topic": "4.m.capacity",
+          "source": "G4_NUM_056",
+          "question": "How many millilitres are in 1 litre?",
+          "answer": "1000 ml",
+          "explanation": "The prefix milli- means one thousandth.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_057",
+          "topic": "4.m.capacity",
+          "source": "G4_NUM_057",
+          "question": "A jug holds 800 ml. It contains 350 ml. How much more will fill it?",
+          "answer": "450 ml",
+          "explanation": "Subtract 350 from 800 to find the empty space.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_063",
+          "topic": "4.m.capacity",
+          "source": "G4_NUM_063",
+          "question": "How many 250 ml cups can be filled from 1 litre of juice?",
+          "answer": "4",
+          "explanation": "Four lots of 250 ml make 1,000 ml.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_064",
+          "topic": "4.m.capacity",
+          "source": "G4_NUM_064",
+          "question": "How many millilitres are in half a litre?",
+          "answer": "500 ml",
+          "explanation": "Halve 1,000 ml.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_067",
+          "topic": "4.m.mass",
+          "source": "G4_NUM_067",
+          "question": "A bag contains 1 kg of rice. How many grams is that?",
+          "answer": "1000 g",
+          "explanation": "Kilo- means a thousand.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_068",
+          "topic": "4.m.mass",
+          "source": "G4_NUM_068",
+          "question": "A parcel weighs 750 g and another weighs 250 g. What is their combined mass?",
+          "answer": "1 kg",
+          "explanation": "Together they weigh 1,000 g.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F014",
+          "topic": "4.m.mass",
+          "source": "pep-2027-grade-4-numeracy/q16",
+          "question": "Would you use grams or kilograms for a paper clip?",
+          "answer": "Grams",
+          "explanation": "A paper clip weighs far less than a kilogram.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_069",
+          "topic": "4.m.time",
+          "source": "G4_NUM_069",
+          "question": "A lesson begins at 9:00 and ends at 9:45. How long is it?",
+          "answer": "45 minutes",
+          "explanation": "Count the minutes past nine.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F015",
+          "topic": "4.m.time",
+          "source": "pep-2027-grade-4-numeracy/q18",
+          "question": "How long is it from 10:50 a.m. to 11:15 a.m.?",
+          "answer": "25 minutes",
+          "explanation": "Ten minutes to eleven, then fifteen more.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F016",
+          "topic": "4.m.time",
+          "source": "pep-2027-grade-4-numeracy/q18",
+          "question": "A game starts at 1:35 p.m. and lasts 40 minutes. When does it end?",
+          "answer": "2:15 p.m.",
+          "explanation": "Use 25 minutes to reach two o’clock, then add 15.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g4-numeracy-shapes",
+      "title": "Shapes and boundaries",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G4_NUM_F017",
+          "topic": "4.m.perimeter",
+          "source": "pep-2027-grade-4-numeracy/q20",
+          "question": "What is perimeter?",
+          "answer": "The distance around a flat shape.",
+          "explanation": "Add all its side lengths.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F018",
+          "topic": "4.m.perimeter",
+          "source": "pep-2027-grade-4-numeracy/q20",
+          "question": "Each side of a square is 6 cm. Find its perimeter.",
+          "answer": "24 cm",
+          "explanation": "All four sides are equal.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F019",
+          "topic": "4.m.perimeter",
+          "source": "pep-2027-grade-4-numeracy/q20",
+          "question": "A triangle has sides of 4 m, 5 m and 7 m. How much string goes around it once?",
+          "answer": "16 m",
+          "explanation": "Add 4 + 5 + 7.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F020",
+          "topic": "4.g.polygons",
+          "source": "pep-2027-grade-4-numeracy/q24",
+          "question": "How many straight sides does a quadrilateral have?",
+          "answer": "Four",
+          "explanation": "A square and a rectangle are both quadrilaterals.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F021",
+          "topic": "4.g.polygons",
+          "source": "pep-2027-grade-4-numeracy/q24",
+          "question": "Why is a circle not a polygon?",
+          "answer": "Its boundary is curved.",
+          "explanation": "A polygon is closed and has straight sides.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F022",
+          "topic": "4.g.angles",
+          "source": "pep-2027-grade-4-numeracy/q22",
+          "question": "What turn makes a right angle?",
+          "answer": "A quarter turn",
+          "explanation": "It measures 90°.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F023",
+          "topic": "4.g.angles",
+          "source": "pep-2027-grade-4-numeracy/q22",
+          "question": "Is a corner of a book still a right angle when the book is tilted?",
+          "answer": "Yes, if it was a right angle before.",
+          "explanation": "Turning the book does not change the angle.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F024",
+          "topic": "4.g.symmetry",
+          "source": "pep-2027-grade-4-numeracy/q23",
+          "question": "How do you test a line of symmetry by folding?",
+          "answer": "Fold along the line and check whether the halves match exactly.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F025",
+          "topic": "4.g.symmetry",
+          "source": "pep-2027-grade-4-numeracy/q23",
+          "question": "How many lines of symmetry does a square have?",
+          "answer": "Four",
+          "explanation": "Two pass through opposite corners and two through the middle of opposite sides.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_NUM_F026",
+          "topic": "4.g.solid",
+          "source": "pep-2027-grade-4-numeracy/q21",
+          "question": "How many faces meet at one corner of a cube?",
+          "answer": "Three",
+          "explanation": "Think of the top, front and side of a box.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    }
+  ]
+}

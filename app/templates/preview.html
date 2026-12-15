@@ -1,0 +1,5 @@
+{% extends 'portal.html' %}{% from 'assessment_components.html' import answers %}{% block panel %}
+<header class="welcome"><div><p class="eyebrow">Teacher preview · {{ paper.minutes }} minutes</p><h1>{{ paper.title }}</h1>{{ paper.intro }}</div><a href="/builder/{{ doc.id }}">Edit draft</a></header>
+{% for line in paper.instructions %}<p>{{ line }}</p>{% endfor %}
+{% for s in paper.sections %}<h2>{{ s.title }}</h2>{% for q in s.questions %}<section><h3>{{ q.label }}. {{ q.prompt }}</h3><p>{{ q.fields[0].marks }} marks</p>{{ answers(q,{}) }}<p>{{ q.solution }}</p></section>{% endfor %}{% endfor %}
+{% endblock %}

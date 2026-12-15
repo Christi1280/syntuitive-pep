@@ -1,0 +1,31 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro grade(selected=6) %}<label>Grade<select name="grade">{% for g in [4,5,6] %}<option value="{{ g }}" {% if selected==g %}selected{% endif %}>Grade {{ g }}</option>{% endfor %}</select></label>{% endmacro %}
+{% macro field(name,label,kind='text',val='',required=true) %}<label>{{ label }}<input name="{{ name }}" type="{{ kind }}" value="{{ val }}" {% if required %}required{% endif %} {% if kind=='password' and name=='password' %}minlength="12" maxlength="128"{% endif %}></label>{% endmacro %}
+{% macro submit(label,action='',secondary=false) %}<button class="button {{ 'secondary' if secondary }}" name="action" value="{{ action }}">{{ label }}</button>{% endmacro %}
+{% macro pages(page) %}<div class="line">{% if page.has_prev %}<a href="?page={{ page.prev_num }}&view=history">Previous</a>{% endif %}{% if page.has_next %}<a href="?page={{ page.next_num }}&view=history">Next</a>{% endif %}</div>{% endmacro %}
+{% macro insights(data) %}
+<section><h2>Learning insights</h2>
+<p>Accuracy uses attempted, marked work from up to 100 recent attempts. A few responses give limited evidence.</p>
+{% for key, values in data %}
+{% set earned,marked,tried,total,pending = values %}
+<div class="line"><div><b>{{ key }}</b><small>{{ tried }} / {{ total }} responses attempted{% if pending %} · {{ pending }} marks pending{% endif %}</small>
+{% if marked %}<small>{% if tried < 5 or pending %}Limited evidence{% elif earned / marked >= 0.8 %}Strength{% elif earned / marked < 0.6 %}Practise next{% else %}Keep building{% endif %}</small>{% endif %}</div>
+{% if marked %}<div>{{ earned }}/{{ marked }} marks · {{ (100*earned/marked)|round(1) }}%<progress value="{{ earned }}" max="{{ marked }}" aria-label="{{ key }} accuracy"></progress></div>
+{% else %}{{ 'Awaiting marking' if pending else 'Not attempted' }}{% endif %}</div>
+{% else %}<p>Complete a test to see how you are doing.</p>{% endfor %}</section>
+{% endmacro %}
+{% macro score(row) %}{% if row.result %}{% set s=row.result.stats %}{{ s.earned }} / {{ s.total }} marks{% if s.pending %} · {{ s.pending }} pending{% endif %} · {{ s.completion }}% answered{% else %}In progress{% endif %}{% endmacro %}
+{% macro worklist(work) %}
+<section><h2>Assigned work</h2>
+{% for a,status,start,last in work %}
+<div class="line"><div><b>{{ a.title }}</b><small>{{ a.instructions }}</small><small>{{ status }} · {{ a.due|when }}</small></div>
+{% if start %}<form method="post" action="/assignments/{{ a.id }}/start">{{ csrf() }}{{ submit('Continue' if last and not last.completed else 'Start') }}</form>{% endif %}
+{% if last and last.completed and not a.deck %}<a href="/practice/attempts/{{ last.token }}/results">Results</a>{% endif %}</div>
+{% else %}<p>No assignments yet.</p>{% endfor %}</section>
+{% endmacro %}
+{% macro submissions(rows,names={}) %}
+<section><h2>Recent submissions</h2>
+{% for r in rows %}<div class="line"><div><b>{{ names.get(r.student_id,'') }} {{ r.edition.snapshot.title }}</b><small>{{ score(r) }}</small></div>
+{% if r.completed %}<a href="/mark/{{ r.id }}">{{ 'Mark response' if r.result.stats.pending else 'Review' }}</a>{% endif %}</div>
+{% else %}<p>Submitted work will appear here.</p>{% endfor %}</section>
+{% endmacro %}

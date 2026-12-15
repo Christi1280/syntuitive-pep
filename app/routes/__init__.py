@@ -1,1 +1,1 @@
-"""Flask route blueprints for the SYNTUITIVE PEP prototype."""
+"""Flask route blueprints for the Syntech Academy."""

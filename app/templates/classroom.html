@@ -1,0 +1,26 @@
+{% extends 'portal.html' %}{% import 'tools.html' as t with context %}
+{% block panel %}
+<header class="welcome"><div><p class="eyebrow">Grade {{ room.grade }}</p><h1>{{ room.title }}</h1>{{ room.description }}</div>
+{% if teacher and not room.archived %}<a class="button" href="/classrooms/{{ room.id }}/assign">Assign work</a>{% endif %}</header>
+{% if teacher %}
+<section><h2>{{ selected or 'Class performance' }}</h2>
+<p>Based on the latest {{ submissions|length }} assigned attempts{% if selected %} for {{ selected }}{% endif %}.</p>
+<div class="metrics"><b>{{ finalized }} final scores</b><b>{{ (average|string ~ '% average') if average is not none else 'No final scores yet' }}</b>
+<b>{{ submissions|selectattr('completed')|list|length - finalized }} awaiting marks</b></div></section>
+<div class="columns"><div>
+<section><h2>Assignments</h2>{% for a in assignments %}
+<div class="line"><div><b>{{ a.title }}</b><small>{{ a.due|when }} · {{ 'Published' if a.published else 'Draft' }}</small></div>
+{% if not a.published %}<form method="post" action="/classrooms/{{ room.id }}/assign">{{ t.csrf() }}<button name="publish" value="{{ a.id }}" class="button">Publish</button></form>
+{% else %}{{ counts.get(a.id,0) }} submitted{% endif %}</div>
+{% else %}No work assigned.{% endfor %}</section>
+{{ t.submissions(submissions,names) }}
+{% if studies %}<section><h2>Assigned flashcards</h2>{% for s in studies %}<div class="line">{{ names.get(s.student_id,'Student') }} · {{ s.deck }}<small>{{ s.ratings|length }} rated · {{ 'Submitted' if s.completed else 'In progress' }}</small></div>{% endfor %}</section>{% endif %}
+{{ t.insights(analytics) }}</div>
+<div><section><h2>Class code</h2><strong>{{ room.code or 'Closed' }}</strong><p>Share privately. Requests need approval.</p>
+<form method="post" class="actions">{{ t.csrf() }}{{ t.submit('New code','rotate') }}{{ t.submit('Revoke','revoke',true) }}</form></section>
+<section><h2>Students</h2>
+{% for m,user in members %}<div class="line"><div>{% if m.status=='active' %}<a href="?student={{ user.id }}">{{ user.name }}</a>{% else %}{{ user.name }} · Request{% endif %}</div>
+<form method="post" class="actions">{{ t.csrf() }}<input type="hidden" name="member" value="{{ m.id }}">{% if m.status=='requested' %}{{ t.submit('Approve','approve') }}{% endif %}{{ t.submit('Remove','remove',true) }}</form></div>{% else %}No requests yet.{% endfor %}
+<a href="/classrooms/{{ room.id }}">All class results</a></section>
+<section><h2>Class settings</h2><form method="post" class="stack">{{ t.csrf() }}{{ t.field('title','Name','text',room.title) }}{{ t.field('description','Description','text',room.description,false) }}{{ t.submit('Update','edit') }}{{ t.submit('Archive class','archive',true) }}</form></section></div></div>
+{% else %}{{ t.worklist(assignments) }}{% endif %}{% endblock %}

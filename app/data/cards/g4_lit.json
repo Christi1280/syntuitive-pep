@@ -1,0 +1,646 @@
+{
+  "grade": 4,
+  "subject": "literacy",
+  "sets": [
+    {
+      "id": "g4-literacy-details",
+      "title": "Finding details and sequence",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G4_LIT_005",
+          "topic": "4.r.details",
+          "source": "G4_LIT_005",
+          "question": "A notice says the library opens after lunch. When can pupils enter?",
+          "answer": "After lunch",
+          "explanation": "Look for a time phrase after “opens”.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_006",
+          "topic": "4.r.details",
+          "source": "G4_LIT_006",
+          "question": "Nia planted beans and watered them every morning. What did she plant?",
+          "answer": "Beans",
+          "explanation": "The question asks for the crop, not the watering time.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_008",
+          "topic": "4.r.details",
+          "source": "G4_LIT_008",
+          "question": "A sign reads: Please return trays to the counter. What should customers return?",
+          "answer": "Trays",
+          "explanation": "The word after “return” names the item.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_010",
+          "topic": "4.r.details",
+          "source": "G4_LIT_010",
+          "question": "The class visited a farm on Tuesday and a museum on Thursday. Where did they go first?",
+          "answer": "A farm",
+          "explanation": "Tuesday comes before Thursday.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_012",
+          "topic": "4.r.details",
+          "source": "G4_LIT_012",
+          "question": "A message says: Meet me at the gate after school. Where is the meeting place?",
+          "answer": "The gate",
+          "explanation": "“At the gate” tells where. “After school” tells when.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_013",
+          "topic": "4.r.details",
+          "source": "G4_LIT_013",
+          "question": "The baker made buns before making bread. What did she make first?",
+          "answer": "Buns",
+          "explanation": "“Before” tells us the order.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_014",
+          "topic": "4.r.details",
+          "source": "G4_LIT_014",
+          "question": "A sign says “Free for children under five.” Is a five-year-old included?",
+          "answer": "No.",
+          "explanation": "Under five means younger than five.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F001",
+          "topic": "4.r.details",
+          "source": "pep-2027-grade-4-literacy/q01",
+          "question": "What kind of detail answers a “who” question?",
+          "answer": "A person or group",
+          "explanation": "“Who won?” could be answered with a team’s name.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F002",
+          "topic": "4.r.details",
+          "source": "pep-2027-grade-4-literacy/q03",
+          "question": "“After feeding the cat, Ali swept.” What did Ali do last?",
+          "answer": "He swept.",
+          "explanation": "“After” places the feeding first.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F003",
+          "topic": "4.r.details",
+          "source": "pep-2027-grade-4-literacy/q09",
+          "question": "“Keep your receipt until Friday.” What must you save?",
+          "answer": "The receipt",
+          "explanation": "Friday tells how long to keep it.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g4-literacy-clues",
+      "title": "Clues, causes and inferences",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G4_LIT_026",
+          "topic": "4.r.infer",
+          "source": "G4_LIT_026",
+          "question": "Kia heard thunder and quickly brought the clothes inside. What did she probably expect?",
+          "answer": "Rain",
+          "explanation": "Thunder often comes before a shower.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_027",
+          "topic": "4.r.infer",
+          "source": "G4_LIT_027",
+          "question": "Ben smiled when he saw his test result. How did he most likely feel?",
+          "answer": "Pleased",
+          "explanation": "His smile is a clue about his feelings.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_028",
+          "topic": "4.r.infer",
+          "source": "G4_LIT_028",
+          "question": "A puppy hid under a chair when fireworks began. How was it probably feeling?",
+          "answer": "Frightened",
+          "explanation": "Hiding suggests the loud noises scared it.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_031",
+          "topic": "4.r.infer",
+          "source": "G4_LIT_031",
+          "question": "Andre whispered and walked quietly past a sleeping baby. Why?",
+          "answer": "He did not want to wake the baby",
+          "explanation": "Both actions reduce noise.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_032",
+          "topic": "4.r.infer",
+          "source": "G4_LIT_032",
+          "question": "The playground was empty and puddles covered the ground. What most likely happened earlier?",
+          "answer": "It rained",
+          "explanation": "Puddles are clues that water fell on the ground.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_034",
+          "topic": "4.r.infer",
+          "source": "G4_LIT_034",
+          "question": "A pupil reread the instructions before starting. What does this suggest?",
+          "answer": "The pupil wanted to understand the task",
+          "explanation": "Reading again can help clear up confusion.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F004",
+          "topic": "4.r.infer",
+          "source": "pep-2027-grade-4-literacy/q18",
+          "question": "What is an inference?",
+          "answer": "An idea you work out from clues and what you already know.",
+          "explanation": "A dripping umbrella suggests it may be raining.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_007",
+          "topic": "4.r.cause",
+          "source": "G4_LIT_007",
+          "question": "Joel missed the bus because he woke up late. Why did he miss it?",
+          "answer": "He woke up late",
+          "explanation": "“Because” introduces the cause.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_015",
+          "topic": "4.r.cause",
+          "source": "G4_LIT_015",
+          "question": "Ravi put his wet shoes outside to dry. Why did he put them outside?",
+          "answer": "To dry them",
+          "explanation": "His goal was to get rid of the water.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F005",
+          "topic": "4.r.cause",
+          "source": "pep-2027-grade-4-literacy/q02",
+          "question": "“The wind blew, so the kite rose.” What was the effect?",
+          "answer": "The kite rose.",
+          "explanation": "An effect is what happened as a result.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g4-literacy-context",
+      "title": "Words in context",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G4_LIT_051",
+          "topic": "4.r.context",
+          "source": "G4_LIT_051",
+          "question": "The path was narrow, so only one person could pass at a time. What does narrow mean?",
+          "answer": "Not wide",
+          "explanation": "The path only has space for one person across.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_052",
+          "topic": "4.r.context",
+          "source": "G4_LIT_052",
+          "question": "The soup was scorching, so I waited for it to cool. What does scorching mean?",
+          "answer": "Very hot",
+          "explanation": "Waiting for it to cool gives the clue.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_053",
+          "topic": "4.r.context",
+          "source": "G4_LIT_053",
+          "question": "The kitten was timid and hid from visitors. What does timid mean?",
+          "answer": "Shy",
+          "explanation": "Hiding from strangers suggests the kitten is nervous.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_054",
+          "topic": "4.r.context",
+          "source": "G4_LIT_054",
+          "question": "The glass was fragile, so we carried it carefully. What does fragile mean?",
+          "answer": "Easily broken",
+          "explanation": "Carrying it carefully helps prevent damage.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_055",
+          "topic": "4.r.context",
+          "source": "G4_LIT_055",
+          "question": "“Even the fan stopped. The room was silent.” What does silent mean?",
+          "answer": "Without sound",
+          "explanation": "The last noise has stopped.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_057",
+          "topic": "4.r.context",
+          "source": "G4_LIT_057",
+          "question": "The enormous tree towered over the house. What does enormous mean?",
+          "answer": "Very large",
+          "explanation": "The tree is even taller than the house.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_058",
+          "topic": "4.r.context",
+          "source": "G4_LIT_058",
+          "question": "The teacher praised Jada for her neat work. What does praised mean?",
+          "answer": "Spoke well of",
+          "explanation": "Neat work gave the teacher a reason to say something kind.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_059",
+          "topic": "4.r.context",
+          "source": "G4_LIT_059",
+          "question": "The children gathered around the storyteller. What does gathered mean?",
+          "answer": "Came together",
+          "explanation": "They moved closer to listen as a group.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_060",
+          "topic": "4.r.context",
+          "source": "G4_LIT_060",
+          "question": "The road was slippery after the rain. What does slippery mean?",
+          "answer": "Easy to slide on",
+          "explanation": "Water can make it hard for shoes to grip the road.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F006",
+          "topic": "4.r.context",
+          "source": "pep-2027-grade-4-literacy/q04",
+          "question": "“The drum was hollow, with nothing inside.” What does hollow mean?",
+          "answer": "Empty inside",
+          "explanation": "The words after the comma explain it.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g4-literacy-words",
+      "title": "Synonyms and opposites",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G4_LIT_F007",
+          "topic": "4.f.related",
+          "source": "pep-2027-grade-4-literacy/q24",
+          "question": "What is a synonym?",
+          "answer": "A word with the same or nearly the same meaning as another.",
+          "explanation": "Quick and fast are synonyms.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F008",
+          "topic": "4.f.related",
+          "source": "pep-2027-grade-4-literacy/q25",
+          "question": "What is an antonym?",
+          "answer": "A word with the opposite meaning.",
+          "explanation": "Early and late are antonyms.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F009",
+          "topic": "4.f.related",
+          "source": "pep-2027-grade-4-literacy/q24",
+          "question": "Replace “tiny” in “a tiny crab” with a similar word.",
+          "answer": "Small or little",
+          "explanation": "The size should stay about the same.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F010",
+          "topic": "4.f.related",
+          "source": "pep-2027-grade-4-literacy/q25",
+          "question": "Change “The door is open” to mean the opposite.",
+          "answer": "The door is closed.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F011",
+          "topic": "4.f.related",
+          "source": "pep-2027-grade-4-literacy/q24",
+          "question": "Which word means the same as “begin” in “Begin the race”?",
+          "answer": "Start",
+          "explanation": "Both tell runners to go.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F012",
+          "topic": "4.f.related",
+          "source": "pep-2027-grade-4-literacy/q25",
+          "question": "Which verb describes receiving a book on loan?",
+          "answer": "Borrow",
+          "explanation": "The owner lends and the reader borrows.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F013",
+          "topic": "4.f.related",
+          "source": "pep-2027-grade-4-literacy/q24",
+          "question": "“The box is light.” Give a synonym for light here.",
+          "answer": "Not heavy",
+          "explanation": "The sentence is about weight, not brightness.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F014",
+          "topic": "4.f.related",
+          "source": "pep-2027-grade-4-literacy/q25",
+          "question": "Change “We arrived early” to show we missed the start.",
+          "answer": "We arrived late.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F015",
+          "topic": "4.f.related",
+          "source": "pep-2027-grade-4-literacy/q24",
+          "question": "Give a friendlier word for “assist” in “Please assist me.”",
+          "answer": "Help",
+          "explanation": "The request stays the same.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F016",
+          "topic": "4.f.related",
+          "source": "pep-2027-grade-4-literacy/q25",
+          "question": "What is the opposite of “rough” when describing a surface?",
+          "answer": "Smooth",
+          "explanation": "A smooth surface has no bumps.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g4-literacy-marks",
+      "title": "Capital letters and punctuation",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G4_LIT_075",
+          "topic": "4.h.punctuation",
+          "source": "G4_LIT_075",
+          "question": "Shorten “do not” to one word.",
+          "answer": "Don’t",
+          "explanation": "The apostrophe marks the missing o.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_080",
+          "topic": "4.h.punctuation",
+          "source": "G4_LIT_080",
+          "question": "Which punctuation mark usually ends an excited exclamation?",
+          "answer": "Exclamation mark",
+          "explanation": "It shows strong feeling.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F017",
+          "topic": "4.h.punctuation",
+          "source": "pep-2027-grade-4-literacy/q19",
+          "question": "Fix the capitals in “toni lives in jamaica.”",
+          "answer": "Toni lives in Jamaica.",
+          "explanation": "People and countries have names that begin with capitals.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F018",
+          "topic": "4.h.punctuation",
+          "source": "pep-2027-grade-4-literacy/q19",
+          "question": "Write the day correctly in “We swim on friday.”",
+          "answer": "Friday",
+          "explanation": "Days of the week start with a capital.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F019",
+          "topic": "4.h.punctuation",
+          "source": "pep-2027-grade-4-literacy/q20",
+          "question": "Punctuate “Can you swim”",
+          "answer": "Can you swim?",
+          "explanation": "A direct question ends with a question mark.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F020",
+          "topic": "4.h.punctuation",
+          "source": "pep-2027-grade-4-literacy/q26",
+          "question": "Add commas to “Pack socks shoes and a towel.”",
+          "answer": "Pack socks, shoes and a towel.",
+          "explanation": "The comma separates items in the list.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F021",
+          "topic": "4.h.punctuation",
+          "source": "pep-2027-grade-4-literacy/q19",
+          "question": "Which letter must change in “Sam and i ran”?",
+          "answer": "The word I must be a capital.",
+          "explanation": "It stays capital even in the middle of a sentence.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F022",
+          "topic": "4.h.punctuation",
+          "source": "pep-2027-grade-4-literacy/q20",
+          "question": "End this statement with the correct mark. “My bag is green”",
+          "answer": "My bag is green.",
+          "explanation": "A statement usually ends with a full stop.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F023",
+          "topic": "4.h.punctuation",
+          "source": "pep-2027-grade-4-literacy/q26",
+          "question": "Add a comma to show you are speaking to Dad. “Thank you Dad!”",
+          "answer": "Thank you, Dad!",
+          "explanation": "Separate the person’s name from the message.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F024",
+          "topic": "4.h.punctuation",
+          "source": "pep-2027-grade-4-literacy/q19",
+          "question": "Correct “the race is in june.”",
+          "answer": "The race is in June.",
+          "explanation": "Capitalise the first word and the month.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g4-literacy-verbs",
+      "title": "Verbs and joining words",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G4_LIT_062",
+          "topic": "4.h.tense",
+          "source": "G4_LIT_062",
+          "question": "Give the past form of “go” in “Yesterday, we ___ home.”",
+          "answer": "Went",
+          "explanation": "Go changes to went in the past.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F025",
+          "topic": "4.h.tense",
+          "source": "pep-2027-grade-4-literacy/q22",
+          "question": "Change “I jump” to the past tense.",
+          "answer": "I jumped.",
+          "explanation": "Add -ed to jump.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F026",
+          "topic": "4.h.tense",
+          "source": "pep-2027-grade-4-literacy/q22",
+          "question": "Change “She sings” to show it will happen tomorrow.",
+          "answer": "She will sing.",
+          "explanation": "Use will with the base verb.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F027",
+          "topic": "4.h.agreement",
+          "source": "pep-2027-grade-4-literacy/q23",
+          "question": "Use the correct form of “run” in “My dog ___ every day.”",
+          "answer": "Runs",
+          "explanation": "One dog runs.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F028",
+          "topic": "4.h.agreement",
+          "source": "pep-2027-grade-4-literacy/q23",
+          "question": "Change “The bird flies” to describe two birds.",
+          "answer": "The birds fly.",
+          "explanation": "Use fly with a plural subject.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F029",
+          "topic": "4.h.adverbs",
+          "source": "pep-2027-grade-4-literacy/q29",
+          "question": "Find the adverb in “The baby slept peacefully.”",
+          "answer": "Peacefully",
+          "explanation": "It tells how the baby slept.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F030",
+          "topic": "4.h.adverbs",
+          "source": "pep-2027-grade-4-literacy/q29",
+          "question": "Change “careful” into a word that tells how you paint.",
+          "answer": "Carefully",
+          "explanation": "Add -ly to describe the action.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_070",
+          "topic": "4.h.links",
+          "source": "G4_LIT_070",
+          "question": "Join with a word that gives a reason. “I stayed inside ___ it was raining.”",
+          "answer": "Because",
+          "explanation": "The rain explains the choice.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F031",
+          "topic": "4.h.links",
+          "source": "pep-2027-grade-4-literacy/q30",
+          "question": "Join two choices in “Would you like milk ___ juice?”",
+          "answer": "Or",
+          "explanation": "Or offers a choice.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G4_LIT_F032",
+          "topic": "4.h.links",
+          "source": "pep-2027-grade-4-literacy/q30",
+          "question": "Join “It was dark” and “we could see the moon” to show contrast.",
+          "answer": "It was dark, but we could see the moon.",
+          "explanation": "But shows a contrast.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    }
+  ]
+}

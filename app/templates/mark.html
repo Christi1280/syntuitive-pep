@@ -1,0 +1,11 @@
+{% extends 'portal.html' %}{% import 'tools.html' as t with context %}{% block panel %}
+<header class="welcome"><div><p class="eyebrow">{{ room.title }}</p><h1>{{ paper.title }}</h1>Review submission</div><a href="/classrooms/{{ room.id }}">Classroom</a></header>
+<form method="post">{{ t.csrf() }}
+{% for q,f,result,key in items %}<section><h2>{{ q.label }}. {{ q.prompt }}</h2>
+<p>{{ f.label }} · {{ result.response }}</p><small>Expected · {{ result.expected }}</small>
+{% if result.status=='Awaiting review' %}<ul>{% for line in f.rubric %}<li>{{ line }}</li>{% endfor %}</ul>
+<label>Marks out of {{ f.marks }}<input name="{{ key }}" type="number" min="0" max="{{ f.marks }}" value="{{ draft.scores.get(key,'') }}"></label>
+{% else %}<b>{{ result.status }} · {{ result.marks or 0 }}/{{ result.maximum }}</b>{% endif %}</section>{% endfor %}
+<section class="stack"><label>Feedback for student<textarea name="comment">{{ draft.comment }}</textarea></label>
+<div class="actions">{{ t.submit('Save draft','save',true) }}{{ t.submit('Finalize marks','finalize') }}{% if final %}{{ t.submit('Release results','release') }}{% endif %}</div>
+<p>Only released marks and feedback are visible to the student. Finalize any corrections before releasing again.</p></section></form>{% endblock %}

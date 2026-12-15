@@ -10,6 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const previous = test.querySelector("#previous-question");
   const next = test.querySelector("#next-question");
   const currentQuestion = test.querySelector("#current-question");
+  const progress = test.querySelector("#question-progress");
   const submit = test.querySelector("#submit-test");
   const retry = test.querySelector("#retry-test");
   const result = test.querySelector("#test-result");
@@ -30,6 +31,7 @@ document.addEventListener("DOMContentLoaded", () => {
       button.classList.toggle("answered", Boolean(selections[index]));
       button.setAttribute("aria-current", index === currentIndex ? "step" : "false");
     });
+    progress.value = currentIndex + 1;
     currentQuestion.textContent = `Question ${currentIndex + 1} of ${questions.length}`;
     previous.disabled = currentIndex === 0;
     next.disabled = currentIndex === questions.length - 1;
@@ -90,14 +92,24 @@ document.addEventListener("DOMContentLoaded", () => {
       const answers = optionsByQuestion[index];
       const correctOption = answers.find((answer) => answer.dataset.answer === correctAnswer);
       correctOption.classList.add("correct");
-      if (!isCorrect) selected.classList.add("wrong");
+      const correctLabel = document.createElement("span");
+      correctLabel.className = "answer-state";
+      correctLabel.textContent = "Correct";
+      correctOption.append(correctLabel);
+      if (!isCorrect) {
+        selected.classList.add("wrong");
+        const incorrectLabel = document.createElement("span");
+        incorrectLabel.className = "answer-state";
+        incorrectLabel.textContent = "Incorrect";
+        selected.append(incorrectLabel);
+      }
       answers.forEach((answer) => {
         answer.disabled = true;
         answer.setAttribute("aria-disabled", "true");
       });
 
       const feedback = question.querySelector(".question-feedback");
-      const correctText = correctOption.querySelector("span:last-child").textContent;
+      const correctText = correctOption.children[1].textContent;
       const letter = correctOption.querySelector(".answer-letter");
       const answerText = letter ? `${letter.textContent}. ${correctText}` : correctText;
       const outcome = isCorrect ? "Correct." : `Correct answer: ${answerText}.`;
@@ -110,6 +122,7 @@ document.addEventListener("DOMContentLoaded", () => {
     result.hidden = false;
     submit.hidden = true;
     retry.hidden = false;
+    result.focus();
   });
 
   retry.addEventListener("click", () => {
@@ -121,6 +134,7 @@ document.addEventListener("DOMContentLoaded", () => {
         answer.removeAttribute("aria-disabled");
         answer.setAttribute("aria-pressed", "false");
         answer.classList.remove("selected", "correct", "wrong");
+        answer.querySelector(".answer-state")?.remove();
       });
       const feedback = question.querySelector(".question-feedback");
       feedback.hidden = true;
@@ -133,6 +147,7 @@ document.addEventListener("DOMContentLoaded", () => {
     retry.hidden = true;
     renderQuestion();
     updateSubmitState();
+    numberButtons[0].focus();
   });
 
   renderQuestion();

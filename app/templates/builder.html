@@ -1,0 +1,29 @@
+{% extends 'portal.html' %}{% import 'tools.html' as t with context %}
+{% block panel %}
+<header class="welcome"><div><p class="eyebrow">Teacher tools</p><h1>Assessment builder</h1></div><a href="/dashboard">My assessments</a></header>
+<form id="builder" method="post">{{ t.csrf() }}<input name="data" type="hidden">
+<section class="stack">
+{{ t.field('title','Assessment title') }}
+<div class="pair">{{ t.grade() }}<label>Subject<select name="subject"></select></label></div>
+{{ t.field('description','Introduction','text','',false) }}
+<label>Instructions · one per line<textarea name="instructions"></textarea></label>
+<label>Suggested minutes<input type="number" name="minutes" value="30" min="1" max="180" required></label></section>
+<div id="questions"></div>
+<div class="actions"><button type="button" id="add" class="button secondary">+ Add question</button>
+{{ t.submit('Save draft','save',true) }}{{ t.submit('Preview','preview',true) }}{{ t.submit('Publish version','publish') }}
+{% if doc %}{{ t.submit('Duplicate','duplicate',true) }}{{ t.submit('Archive','archive',true) }}{% endif %}</div></form>
+<template id="question">
+<section class="stack">
+<div class="line"><h2></h2><div class="actions"><button type="button" class="button secondary" data-op="up">Move up</button><button type="button" class="button secondary" data-op="down">Move down</button><button type="button" class="button secondary" data-op="remove">Remove</button></div></div>
+<div class="pair">{{ t.field('section','Section title','text','Part 1') }}
+<label>Response type<select name="kind">{% for key,label in kinds.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label></div>
+<label>Question<textarea name="prompt" required></textarea></label>
+<label>Choices · one per line<textarea name="choices"></textarea></label>
+<label><span class="hint"></span><textarea name="answer" required></textarea></label>
+<label>Rubric · one line per mark<textarea name="rubric"></textarea></label>
+<div class="pair"><label>Marks<input type="number" min="1" max="20" name="marks" value="1" required></label>
+<label>Topic<select name="topic"></select></label></div>
+<label>Worked solution<textarea name="solution"></textarea></label>
+</section></template>
+<script type="application/json" id="config">{{ dict(draft=doc.draft if doc else none, subjects=subjects,topics=topics)|tojson }}</script>
+<script src="/static/js/builder.js" defer></script>{% endblock %}

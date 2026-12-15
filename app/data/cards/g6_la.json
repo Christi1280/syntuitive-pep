@@ -1,0 +1,647 @@
+{
+  "grade": 6,
+  "subject": "language-arts",
+  "sets": [
+    {
+      "id": "g6-language-arts-research",
+      "title": "Scanning and finding information",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G6_LA_006",
+          "topic": "6.i.scan",
+          "source": "G6_LA_006",
+          "question": "A notice says pupils must bring a reusable bottle on Friday. What must pupils bring?",
+          "answer": "A reusable bottle",
+          "explanation": "The description “reusable” is part of the requirement.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_009",
+          "topic": "6.i.scan",
+          "source": "G6_LA_009",
+          "question": "The club collected books in May and distributed them in June. When were the books distributed?",
+          "answer": "June",
+          "explanation": "Look for the date beside the action “distributed”.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_013",
+          "topic": "6.i.scan",
+          "source": "G6_LA_013",
+          "question": "The notice reads: Return borrowed equipment before leaving the hall. What should users do?",
+          "answer": "Return equipment before leaving",
+          "explanation": "The instruction sets a deadline as well as an action.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_038",
+          "topic": "6.i.scan",
+          "source": "G6_LA_038",
+          "question": "Source A is a 2021 report. Source B is a 2025 report on the same topic. Which is more recent?",
+          "answer": "Source B",
+          "explanation": "Compare the two publication years.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_041",
+          "topic": "6.i.scan",
+          "source": "G6_LA_041",
+          "question": "Source A reports school attendance. Source B gives the school lunch menu. Which helps investigate absenteeism?",
+          "answer": "Source A",
+          "explanation": "Attendance records show who was present and who was absent.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_043",
+          "topic": "6.i.scan",
+          "source": "G6_LA_043",
+          "question": "Source A gives a bus timetable. Source B gives a bus driver's interview. Which is best for finding departure times?",
+          "answer": "Source A",
+          "explanation": "A timetable organises scheduled times by route or stop.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_046",
+          "topic": "6.i.scan",
+          "source": "G6_LA_046",
+          "question": "What text feature helps readers locate chapters and their page numbers?",
+          "answer": "Table of contents",
+          "explanation": "Look near the beginning of the book.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_048",
+          "topic": "6.i.scan",
+          "source": "G6_LA_048",
+          "question": "Which text feature explains unfamiliar terms in alphabetical order?",
+          "answer": "Glossary",
+          "explanation": "A glossary defines terms, while an index points to pages.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_054",
+          "topic": "6.i.scan",
+          "source": "G6_LA_054",
+          "question": "Which feature divides an article into named sections?",
+          "answer": "Subheadings",
+          "explanation": "Scan these smaller headings to locate a section.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F001",
+          "topic": "6.i.scan",
+          "source": "pep-2027-grade-6-language-arts/q31",
+          "question": "How would you scan a programme for the start of a dance performance?",
+          "answer": "Find the word “dance”, then read the time beside it.",
+          "explanation": "There is no need to read every entry.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g6-language-arts-inferences",
+      "title": "Inferences and attitudes",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G6_LA_019",
+          "topic": "6.r.infer",
+          "source": "G6_LA_019",
+          "question": "The tap dripped throughout the night and the bucket was full by morning. What can be concluded?",
+          "answer": "Small leaks can waste water over time",
+          "explanation": "Even a slow drip adds up over many hours.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_020",
+          "topic": "6.r.infer",
+          "source": "G6_LA_020",
+          "question": "A shop added a ramp beside its steps. What is a likely reason?",
+          "answer": "To improve access for wheelchair users",
+          "explanation": "A ramp gives people another way to enter without using steps.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_021",
+          "topic": "6.r.infer",
+          "source": "G6_LA_021",
+          "question": "After the school introduced reading time, more pupils borrowed books. What is a reasonable conclusion?",
+          "answer": "Reading time may encourage borrowing",
+          "explanation": "The timing suggests a link. It does not prove that reading time was the only cause.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_022",
+          "topic": "6.r.infer",
+          "source": "G6_LA_022",
+          "question": "Nia checked her phone battery before a long trip. Why was she likely concerned?",
+          "answer": "It might run out of power",
+          "explanation": "A long journey may mean hours without a charger.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_023",
+          "topic": "6.r.infer",
+          "source": "G6_LA_023",
+          "question": "A farmer noticed wilting plants after weeks without rain. What likely contributed to the wilting?",
+          "answer": "Lack of water",
+          "explanation": "A long dry spell is a clue about the soil.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_024",
+          "topic": "6.r.infer",
+          "source": "G6_LA_024",
+          "question": "The driver slowed down near a school gate. What does this suggest?",
+          "answer": "The driver was being cautious",
+          "explanation": "The driver may expect children to cross.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_025",
+          "topic": "6.r.infer",
+          "source": "G6_LA_025",
+          "question": "A pupil practised her speech daily and delivered it confidently. What is a reasonable inference?",
+          "answer": "Practice helped her prepare",
+          "explanation": "Regular rehearsal can build confidence.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F002",
+          "topic": "6.r.attitude",
+          "source": "pep-2027-grade-6-language-arts/q17",
+          "question": "“I suppose we could try,” she muttered, looking away. What attitude is suggested?",
+          "answer": "Reluctance",
+          "explanation": "“I suppose” and the quiet delivery suggest hesitation.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F003",
+          "topic": "6.r.attitude",
+          "source": "pep-2027-grade-6-language-arts/q17",
+          "question": "“At last!” Kai cheered when the bus came. What feeling do the words suggest?",
+          "answer": "Relief or excitement",
+          "explanation": "The cheer suggests he is glad the wait is over.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F004",
+          "topic": "6.r.attitude",
+          "source": "pep-2027-grade-6-language-arts/q17",
+          "question": "How can the same words “Well done” express different attitudes?",
+          "answer": "The tone and surrounding actions can change the meaning.",
+          "explanation": "A smile suggests praise. An eye roll may suggest sarcasm.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g6-language-arts-ideas",
+      "title": "Main ideas, facts and opinions",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G6_LA_F005",
+          "topic": "6.r.main",
+          "source": "pep-2027-grade-6-language-arts/q08",
+          "question": "How is a main idea different from a topic?",
+          "answer": "The topic names the subject. The main idea tells what the writer says about it.",
+          "explanation": "Topic: sleep. Main idea: Sleep helps children concentrate.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F006",
+          "topic": "6.r.main",
+          "source": "pep-2027-grade-6-language-arts/q10",
+          "question": "What makes a title fit a whole passage?",
+          "answer": "It reflects the central idea rather than just one small detail.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F007",
+          "topic": "6.r.main",
+          "source": "pep-2027-grade-6-language-arts/q08",
+          "question": "“Trees cool streets, shelter birds and slow rainwater.” State the main idea.",
+          "answer": "Trees help a neighbourhood in several ways.",
+          "explanation": "All three details describe benefits.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F008",
+          "topic": "6.r.main",
+          "source": "pep-2027-grade-6-language-arts/q08",
+          "question": "How can repeated details help you identify the main idea?",
+          "answer": "Ask what common point they support.",
+          "explanation": "Several examples of waste may support a call to recycle.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F009",
+          "topic": "6.r.main",
+          "source": "pep-2027-grade-6-language-arts/q10",
+          "question": "A paragraph covers washing, slicing and drying mangoes. Suggest a title.",
+          "answer": "How to Dry Mangoes",
+          "explanation": "It describes the process as a whole.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F010",
+          "topic": "6.r.fact",
+          "source": "pep-2027-grade-6-language-arts/q56",
+          "question": "What test helps distinguish a factual claim from a personal opinion?",
+          "answer": "Ask whether evidence could show it to be true or false.",
+          "explanation": "A preference depends on a person’s judgement.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F011",
+          "topic": "6.r.fact",
+          "source": "pep-2027-grade-6-language-arts/q56",
+          "question": "“The parade was the best ever.” What makes this an opinion?",
+          "answer": "“Best ever” expresses a judgement.",
+          "explanation": "Other viewers may disagree.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F012",
+          "topic": "6.r.fact",
+          "source": "pep-2027-grade-6-language-arts/q56",
+          "question": "“The race started at 10 a.m.” How could you check the claim?",
+          "answer": "Check a recording or the timekeeper’s log.",
+          "explanation": "The start time can be verified.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F013",
+          "topic": "6.r.fact",
+          "source": "pep-2027-grade-6-language-arts/q56",
+          "question": "Find the opinion in “The blue bag has two pockets and looks wonderful.”",
+          "answer": "It looks wonderful.",
+          "explanation": "The pockets can be counted, but “wonderful” is a judgement.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F014",
+          "topic": "6.r.fact",
+          "source": "pep-2027-grade-6-language-arts/q56",
+          "question": "Does adding “Everyone knows” turn an opinion into a fact?",
+          "answer": "No.",
+          "explanation": "A confident statement still needs evidence.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g6-language-arts-meaning",
+      "title": "Vocabulary and word parts",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G6_LA_057",
+          "topic": "6.f.context",
+          "source": "G6_LA_057",
+          "question": "The device was portable, so Kim carried it easily. What does portable mean?",
+          "answer": "Easy to carry",
+          "explanation": "Kim could take the device along without difficulty.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_059",
+          "topic": "6.f.context",
+          "source": "G6_LA_059",
+          "question": "The instructions were precise, leaving no doubt about each step. What does precise mean?",
+          "answer": "Exact",
+          "explanation": "Clear details leave no room for doubt.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_060",
+          "topic": "6.f.context",
+          "source": "G6_LA_060",
+          "question": "The new machine was efficient because it used less energy to do the same work. What does efficient mean?",
+          "answer": "Working with little waste",
+          "explanation": "The machine does the same work with less energy.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_061",
+          "topic": "6.f.context",
+          "source": "G6_LA_061",
+          "question": "The pupils collaborated to complete one poster. What does collaborated mean?",
+          "answer": "Worked together",
+          "explanation": "The group made one poster as a team.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_062",
+          "topic": "6.f.context",
+          "source": "G6_LA_062",
+          "question": "The old bridge was sturdy and supported heavy loads. What does sturdy mean?",
+          "answer": "Strong",
+          "explanation": "Supporting heavy loads suggests strength.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_063",
+          "topic": "6.f.context",
+          "source": "G6_LA_063",
+          "question": "The teacher urged pupils to revise daily. What does urged mean?",
+          "answer": "Strongly encouraged",
+          "explanation": "The teacher strongly recommended a regular habit.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_065",
+          "topic": "6.f.context",
+          "source": "G6_LA_065",
+          "question": "The new rule prohibits littering. What does prohibits mean?",
+          "answer": "Forbids",
+          "explanation": "A rule can ban an action.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F015",
+          "topic": "6.f.affixes",
+          "source": "pep-2027-grade-6-language-arts/q49",
+          "question": "How does the prefix mis- change “read”?",
+          "answer": "Misread means to read incorrectly.",
+          "explanation": "A prefix comes before the base word.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F016",
+          "topic": "6.f.affixes",
+          "source": "pep-2027-grade-6-language-arts/q50",
+          "question": "What does the suffix -ful add to “hope”?",
+          "answer": "Hopeful means full of hope.",
+          "explanation": "The suffix has just one l.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F017",
+          "topic": "6.f.affixes",
+          "source": "pep-2027-grade-6-language-arts/q49",
+          "question": "What happens when you add un- to “fair”?",
+          "answer": "Unfair means not fair.",
+          "explanation": "Here un- reverses the meaning.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g6-language-arts-grammar",
+      "title": "Agreement, clauses and tenses",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G6_LA_074",
+          "topic": "6.h.agreement",
+          "source": "G6_LA_074",
+          "question": "Complete “Neither of the taps ___ leaking” with the present form of “be”.",
+          "answer": "Is",
+          "explanation": "In formal writing neither takes a singular verb.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F018",
+          "topic": "6.h.agreement",
+          "source": "pep-2027-grade-6-language-arts/q36",
+          "question": "Correct “The basket of limes are heavy.”",
+          "answer": "The basket of limes is heavy.",
+          "explanation": "The subject is basket, not limes.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F019",
+          "topic": "6.h.agreement",
+          "source": "pep-2027-grade-6-language-arts/q36",
+          "question": "Use “carry” in “The players ___ their bags.”",
+          "answer": "Carry",
+          "explanation": "Players is plural.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F020",
+          "topic": "6.h.relative",
+          "source": "pep-2027-grade-6-language-arts/q39",
+          "question": "Join with “who”. “The nurse smiled. She helped us.”",
+          "answer": "The nurse who helped us smiled.",
+          "explanation": "Who introduces information about the nurse.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F021",
+          "topic": "6.h.relative",
+          "source": "pep-2027-grade-6-language-arts/q39",
+          "question": "Complete with a relative pronoun for a thing. “The bell, ___ was rusty, rang.”",
+          "answer": "Which",
+          "explanation": "The extra information describes the bell.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F022",
+          "topic": "6.h.clauses",
+          "source": "pep-2027-grade-6-language-arts/q41",
+          "question": "Why is “Although we arrived early” incomplete on its own?",
+          "answer": "It needs a main clause.",
+          "explanation": "Although we arrived early, the doors were locked.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F023",
+          "topic": "6.h.clauses",
+          "source": "pep-2027-grade-6-language-arts/q41",
+          "question": "Find the main clause in “When the bell rang, we left.”",
+          "answer": "We left.",
+          "explanation": "It makes sense on its own.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_067",
+          "topic": "6.h.tense",
+          "source": "G6_LA_067",
+          "question": "Use the past tense of “complete”. “Yesterday, Malik ___ his homework.”",
+          "answer": "Completed",
+          "explanation": "Yesterday signals a finished action.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F024",
+          "topic": "6.h.tense",
+          "source": "pep-2027-grade-6-language-arts/q43",
+          "question": "Fix the tense shift in “She opened the box and smiles.”",
+          "answer": "She opened the box and smiled.",
+          "explanation": "Both events happened in the past.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F025",
+          "topic": "6.h.tense",
+          "source": "pep-2027-grade-6-language-arts/q60",
+          "question": "What tense describes a routine in “I cycle every Saturday”?",
+          "answer": "Simple present",
+          "explanation": "The words every Saturday signal a habit.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g6-language-arts-writing",
+      "title": "Linking and punctuating ideas",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G6_LA_083",
+          "topic": "6.h.links",
+          "source": "G6_LA_083",
+          "question": "Give a linking word that introduces another supporting point.",
+          "answer": "Furthermore",
+          "explanation": "Also and moreover can work too.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_089",
+          "topic": "6.h.links",
+          "source": "G6_LA_089",
+          "question": "Give a word to signal contrast at the start of a new sentence.",
+          "answer": "However",
+          "explanation": "We hurried. However, the train had left.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F026",
+          "topic": "6.h.links",
+          "source": "pep-2027-grade-6-language-arts/q58",
+          "question": "Complete with a result word. “The path flooded, ___ we turned back.”",
+          "answer": "So",
+          "explanation": "Turning back was the result.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F027",
+          "topic": "6.h.links",
+          "source": "pep-2027-grade-6-language-arts/q42",
+          "question": "Join “It was late” and “we kept working” with although.",
+          "answer": "Although it was late, we kept working.",
+          "explanation": "The second idea is unexpected.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F028",
+          "topic": "6.h.punctuation",
+          "source": "pep-2027-grade-6-language-arts/q46",
+          "question": "Add speech marks to “I can help, said Mel.”",
+          "answer": "“I can help,” said Mel.",
+          "explanation": "Only the spoken words go inside the marks.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F029",
+          "topic": "6.h.punctuation",
+          "source": "pep-2027-grade-6-language-arts/q46",
+          "question": "Punctuate a spoken question followed by “asked Jo”. Use “Are you ready”.",
+          "answer": "“Are you ready?” asked Jo.",
+          "explanation": "The question mark belongs inside the speech marks.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F030",
+          "topic": "6.h.punctuation",
+          "source": "pep-2027-grade-6-language-arts/q47",
+          "question": "Add a colon to “We need three things paint, paper and glue.”",
+          "answer": "We need three things: paint, paper and glue.",
+          "explanation": "The complete opening statement introduces the list.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F031",
+          "topic": "6.w.paragraph",
+          "source": "pep-2027-grade-6-language-arts/q57",
+          "question": "What does a topic sentence tell the reader?",
+          "answer": "The main point of a paragraph.",
+          "explanation": "The other sentences develop that point.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F032",
+          "topic": "6.w.paragraph",
+          "source": "pep-2027-grade-6-language-arts/q57",
+          "question": "Write a topic sentence for details about feeding, brushing and walking a dog.",
+          "answer": "Caring for a dog involves several daily tasks.",
+          "explanation": "This covers all three details.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_LA_F033",
+          "topic": "6.w.paragraph",
+          "source": "pep-2027-grade-6-language-arts/q57",
+          "question": "How do you decide whether a sentence belongs in a paragraph?",
+          "answer": "Check that it supports or explains the topic sentence.",
+          "explanation": "Move unrelated ideas to a better place.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    }
+  ]
+}

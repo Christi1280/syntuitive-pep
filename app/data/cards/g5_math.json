@@ -1,0 +1,647 @@
+{
+  "grade": 5,
+  "subject": "mathematics",
+  "sets": [
+    {
+      "id": "g5-mathematics-problems",
+      "title": "Groups, totals and remainders",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G5_MATH_005",
+          "topic": "5.n.problems",
+          "source": "G5_MATH_005",
+          "question": "A shop receives 8 boxes of 35 pencils. How many pencils arrive?",
+          "answer": "280",
+          "explanation": "Multiply 8 × 30 and 8 × 5, then add 240 and 40.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_006",
+          "topic": "5.n.problems",
+          "source": "G5_MATH_006",
+          "question": "There are 156 books shared equally among 12 shelves. How many per shelf?",
+          "answer": "13",
+          "explanation": "Twelve shelves of ten use 120 books. The other 36 give three more per shelf.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_011",
+          "topic": "5.n.problems",
+          "source": "G5_MATH_011",
+          "question": "A bus carries 42 pupils. How many pupils can 7 full buses carry?",
+          "answer": "294",
+          "explanation": "Seven groups of 40 and seven pairs give 280 + 14.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_012",
+          "topic": "5.n.problems",
+          "source": "G5_MATH_012",
+          "question": "How many full groups of 8 can be made from 67 counters?",
+          "answer": "8",
+          "explanation": "Eight groups use 64 counters. The last three cannot form a full group.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_013",
+          "topic": "5.n.problems",
+          "source": "G5_MATH_013",
+          "question": "What is the remainder when 53 is divided by 6?",
+          "answer": "5",
+          "explanation": "Eight sixes make 48. Subtract 48 from 53.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_088",
+          "topic": "5.n.problems",
+          "source": "G5_MATH_088",
+          "question": "A car park holds 24 cars. There are 37 cars. How many extra spaces are needed?",
+          "answer": "13",
+          "explanation": "Compare the number of cars with the number of spaces.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_089",
+          "topic": "5.n.problems",
+          "source": "G5_MATH_089",
+          "question": "A hall has room for 48 chairs. Chairs come in packs of 10. How many packs must be bought to have at least 48 chairs?",
+          "answer": "5",
+          "explanation": "Four packs supply only 40 chairs. Five supply 50.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_F001",
+          "topic": "5.n.problems",
+          "source": "reading-garden-station/total",
+          "question": "Three classes raise $240, $375 and $160. What is the total?",
+          "answer": "$775",
+          "explanation": "Pair $240 with $160 to make $400 first.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_F002",
+          "topic": "5.n.problems",
+          "source": "reading-garden-station/total",
+          "question": "A library has 180 books after receiving 45 more. How many did it have before?",
+          "answer": "135",
+          "explanation": "Undo the addition by subtracting 45.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_F003",
+          "topic": "5.n.problems",
+          "source": "reading-garden-station/total",
+          "question": "Each of three coaches has 32 seats and 8 empty seats. How many passengers are seated altogether?",
+          "answer": "72",
+          "explanation": "Each has 24 riders. Multiply by three.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g5-mathematics-money",
+      "title": "Saving and spending",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G5_MATH_016",
+          "topic": "5.n.problems",
+          "source": "G5_MATH_016",
+          "question": "A pupil saves $350 each week for 4 weeks. How much is saved?",
+          "answer": "$1,400",
+          "explanation": "Double $350 twice.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_017",
+          "topic": "5.n.problems",
+          "source": "G5_MATH_017",
+          "question": "A bag costs $2,450. How much change comes from $3,000?",
+          "answer": "$550",
+          "explanation": "Count up $50 to $2,500 and $500 more.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_018",
+          "topic": "5.n.problems",
+          "source": "G5_MATH_018",
+          "question": "A tablet costs $15,000. You have saved $9,600. How much more is needed?",
+          "answer": "$5,400",
+          "explanation": "Subtract the savings from the price.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_024",
+          "topic": "5.n.problems",
+          "source": "G5_MATH_024",
+          "question": "A pair of shoes costs $4,200 and socks cost $350. What is the total?",
+          "answer": "$4,550",
+          "explanation": "Combine the cost of the shoes and socks.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_025",
+          "topic": "5.n.problems",
+          "source": "G5_MATH_025",
+          "question": "Four friends share a $3,600 bill equally. How much does each pay?",
+          "answer": "$900",
+          "explanation": "Divide $3,600 into four equal parts.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_028",
+          "topic": "5.n.problems",
+          "source": "G5_MATH_028",
+          "question": "How many $250 phone plans can be bought with $1,400?",
+          "answer": "5",
+          "explanation": "Five plans cost $1,250. Six cost $1,500.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_030",
+          "topic": "5.n.problems",
+          "source": "G5_MATH_030",
+          "question": "One pupil saves $3,250 and another saves $2,875. What is the difference?",
+          "answer": "$375",
+          "explanation": "Add $125 to reach $3,000, then $250 more.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_031",
+          "topic": "5.n.problems",
+          "source": "G5_MATH_031",
+          "question": "A $1,800 bag is reduced by $300. What is its sale price?",
+          "answer": "$1,500",
+          "explanation": "Take the reduction away from the usual price.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_034",
+          "topic": "5.n.problems",
+          "source": "G5_MATH_034",
+          "question": "A class has $5,000. Supplies cost $3,200 and transport costs $1,500. How much is left?",
+          "answer": "$300",
+          "explanation": "Add the two costs to get $4,700. Subtract from the budget.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_036",
+          "topic": "5.n.problems",
+          "source": "G5_MATH_036",
+          "question": "A tin normally costs $2,500. The shop takes $400 off each tin. What do 3 tins cost?",
+          "answer": "$6,300",
+          "explanation": "Each tin now costs $2,100. Multiply that by three.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g5-mathematics-graphs",
+      "title": "Bar graphs and pictographs",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G5_MATH_041",
+          "topic": "5.s.graph",
+          "source": "G5_MATH_041",
+          "question": "A pictograph key says one symbol represents 5 pupils. What do 7 symbols represent?",
+          "answer": "35",
+          "explanation": "Multiply seven symbols by five pupils each.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_042",
+          "topic": "5.s.graph",
+          "source": "G5_MATH_042",
+          "question": "Each symbol represents 10 cars. How many symbols represent 80 cars?",
+          "answer": "8",
+          "explanation": "Divide the total number of cars by ten.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_043",
+          "topic": "5.s.graph",
+          "source": "G5_MATH_043",
+          "question": "A pictograph uses one symbol for 4 books. What does half a symbol represent?",
+          "answer": "2",
+          "explanation": "Half of four books is two books.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_046",
+          "topic": "5.s.graph",
+          "source": "G5_MATH_046",
+          "question": "A bar graph shows 45 visitors on Friday and 30 on Saturday. How many more came on Friday?",
+          "answer": "15",
+          "explanation": "Compare the bar heights by subtracting 30 from 45.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_049",
+          "topic": "5.s.graph",
+          "source": "G5_MATH_049",
+          "question": "A pictograph shows 6 symbols for Class A and 4 for Class B. Each means 5 pupils. What is the difference?",
+          "answer": "10",
+          "explanation": "The difference is two symbols. Each represents five pupils.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_053",
+          "topic": "5.s.graph",
+          "source": "G5_MATH_053",
+          "question": "A bar graph scale increases by 10. A bar ends halfway between 30 and 40. What value is shown?",
+          "answer": "35",
+          "explanation": "Half the interval is 5. Add 5 to 30.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_055",
+          "topic": "5.s.graph",
+          "source": "G5_MATH_055",
+          "question": "Each symbol in a pictograph represents 8 trees. How many trees do 3 full symbols and one half symbol represent?",
+          "answer": "28",
+          "explanation": "Three symbols mean 24 trees. Half a symbol adds four.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_F004",
+          "topic": "5.s.graph",
+          "source": "reading-garden-station/counts",
+          "question": "What does the key of a pictograph tell you?",
+          "answer": "How much each symbol represents.",
+          "explanation": "Read it before counting symbols.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_F005",
+          "topic": "5.s.graph",
+          "source": "reading-garden-station/highest",
+          "question": "Two bars start at zero and end at 18 and 27. Which category has more, and by how much?",
+          "answer": "The second, by 9.",
+          "explanation": "27 − 18 = 9.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_F006",
+          "topic": "5.s.graph",
+          "source": "reading-garden-station/counts",
+          "question": "A bar graph runs from 0 to 60 in six equal steps. How much is one step?",
+          "answer": "10",
+          "explanation": "Divide the full range by the number of steps.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g5-mathematics-angles",
+      "title": "Angles and lines",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G5_MATH_056",
+          "topic": "5.g.angles",
+          "source": "G5_MATH_056",
+          "question": "What type of angle measures 45 degrees?",
+          "answer": "Acute",
+          "explanation": "An acute angle is greater than 0° and less than 90°.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_057",
+          "topic": "5.g.angles",
+          "source": "G5_MATH_057",
+          "question": "What type of angle measures 90 degrees?",
+          "answer": "Right",
+          "explanation": "It is the angle at a square corner.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_058",
+          "topic": "5.g.angles",
+          "source": "G5_MATH_058",
+          "question": "What type of angle measures 125 degrees?",
+          "answer": "Obtuse",
+          "explanation": "An obtuse angle is greater than 90° and less than 180°.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_059",
+          "topic": "5.g.angles",
+          "source": "G5_MATH_059",
+          "question": "Two straight lines meet at a right angle. What are they called?",
+          "answer": "Perpendicular lines",
+          "explanation": "Perpendicular lines form square corners.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_060",
+          "topic": "5.g.angles",
+          "source": "G5_MATH_060",
+          "question": "Two straight lines in the same plane never meet, even when extended. What are they called?",
+          "answer": "Parallel lines",
+          "explanation": "Think of opposite edges of a ruler.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_063",
+          "topic": "5.g.angles",
+          "source": "G5_MATH_063",
+          "question": "How many right angles does a rectangle have?",
+          "answer": "4",
+          "explanation": "Each of its four corners measures 90°.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_064",
+          "topic": "5.g.angles",
+          "source": "G5_MATH_064",
+          "question": "A straight line forms an angle of how many degrees?",
+          "answer": "180",
+          "explanation": "Two right angles form a straight angle.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_F007",
+          "topic": "5.g.angles",
+          "source": "A25",
+          "question": "What kind of angle is 240°?",
+          "answer": "Reflex",
+          "explanation": "It lies between 180° and 360°.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_F008",
+          "topic": "5.g.angles",
+          "source": "A25",
+          "question": "Where does the centre mark of a protractor go?",
+          "answer": "On the vertex",
+          "explanation": "The vertex is where the two arms meet.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_F009",
+          "topic": "5.g.angles",
+          "source": "A25",
+          "question": "How do you choose which scale to read on a protractor?",
+          "answer": "Start from the zero lined up with one arm.",
+          "explanation": "Follow that scale to the other arm.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g5-mathematics-area",
+      "title": "Area and covering surfaces",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G5_MATH_066",
+          "topic": "5.m.area",
+          "source": "G5_MATH_066",
+          "question": "A rectangular garden is 8 m long and 5 m wide. What is its area?",
+          "answer": "40 m²",
+          "explanation": "Multiply 8 m by 5 m. The result is in square metres.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_067",
+          "topic": "5.m.area",
+          "source": "G5_MATH_067",
+          "question": "A square has sides of 7 m. What is its area?",
+          "answer": "49 m²",
+          "explanation": "A square has equal sides, so multiply 7 by itself.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_068",
+          "topic": "5.m.area",
+          "source": "G5_MATH_068",
+          "question": "A rectangle has an area of 48 square metres and a width of 6 m. What is its length?",
+          "answer": "8 m",
+          "explanation": "Divide area by width. Check that 8 × 6 = 48.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_069",
+          "topic": "5.m.area",
+          "source": "G5_MATH_069",
+          "question": "A floor is 12 m by 4 m. How many 1-square-metre tiles cover it?",
+          "answer": "48",
+          "explanation": "Four rows of twelve tiles cover the floor.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_070",
+          "topic": "5.m.area",
+          "source": "G5_MATH_070",
+          "question": "A 6 m by 8 m floor is covered by 2 m by 2 m slabs. How many slabs are needed?",
+          "answer": "12",
+          "explanation": "Three slabs fit across and four fit along the floor.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_073",
+          "topic": "5.m.area",
+          "source": "G5_MATH_073",
+          "question": "One tin of paint covers 3 square metres. How many tins cover 24 square metres?",
+          "answer": "8",
+          "explanation": "Divide 24 by the coverage of one tin.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_078",
+          "topic": "5.m.area",
+          "source": "G5_MATH_078",
+          "question": "A grid has 5 rows of 6 squares. Each square covers 4 square metres. What is the total area?",
+          "answer": "120 m²",
+          "explanation": "There are 30 squares. Each covers 4 m².",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_079",
+          "topic": "5.m.area",
+          "source": "G5_MATH_079",
+          "question": "A 10 m by 8 m patio has an area of 80 square metres. How much remains uncovered after 30 square metres are tiled?",
+          "answer": "50 m²",
+          "explanation": "Subtract the tiled area from the total.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_F010",
+          "topic": "5.m.area",
+          "source": "reading-garden-station/area",
+          "question": "Why is area measured in square units?",
+          "answer": "It counts how many unit squares cover a surface without gaps or overlaps.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_F011",
+          "topic": "5.m.area",
+          "source": "reading-garden-station/packs",
+          "question": "A 13 m² wall needs paint. One can covers 5 m². How many whole cans must you buy?",
+          "answer": "3",
+          "explanation": "Two cans cover only 10 m².",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g5-mathematics-time",
+      "title": "Time and timetables",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G5_MATH_081",
+          "topic": "5.m.time",
+          "source": "G5_MATH_081",
+          "question": "A walk starts at 8:10 a.m. and ends at 8:25 a.m. How many minutes does it take?",
+          "answer": "15",
+          "explanation": "Both times are in the same hour. Subtract 10 from 25.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_082",
+          "topic": "5.m.time",
+          "source": "G5_MATH_082",
+          "question": "How many seconds are in 2 minutes?",
+          "answer": "120",
+          "explanation": "Each minute has 60 seconds.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_084",
+          "topic": "5.m.time",
+          "source": "G5_MATH_084",
+          "question": "A phone plan lasts 7 days. How many days do 4 consecutive plans last?",
+          "answer": "28",
+          "explanation": "Multiply seven days by four.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_085",
+          "topic": "5.m.time",
+          "source": "G5_MATH_085",
+          "question": "A bus leaves at 9:40 a.m. and arrives 30 minutes later. When does it arrive?",
+          "answer": "10:10 a.m.",
+          "explanation": "Add 20 minutes to reach ten, then ten more.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_F012",
+          "topic": "5.m.time",
+          "source": "A23",
+          "question": "Convert 135 minutes into hours and minutes.",
+          "answer": "2 hours 15 minutes",
+          "explanation": "Two hours use 120 minutes.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_F013",
+          "topic": "5.m.time",
+          "source": "A23",
+          "question": "A match ends at 4:05 p.m. after 50 minutes. When did it start?",
+          "answer": "3:15 p.m.",
+          "explanation": "Count back five minutes, then another 45.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_F014",
+          "topic": "5.m.time",
+          "source": "A23",
+          "question": "How long is a class from 11:35 a.m. to 12:20 p.m.?",
+          "answer": "45 minutes",
+          "explanation": "Add 25 minutes to noon and 20 after noon.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_F015",
+          "topic": "5.m.time",
+          "source": "A23",
+          "question": "Divide a 90-minute practice into six equal sessions. How long is each?",
+          "answer": "15 minutes",
+          "explanation": "90 ÷ 6 = 15.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_F016",
+          "topic": "5.m.time",
+          "source": "A23",
+          "question": "Add 1 hour 45 minutes and 35 minutes.",
+          "answer": "2 hours 20 minutes",
+          "explanation": "Regroup 80 minutes as one hour and 20 minutes.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G5_MATH_F017",
+          "topic": "5.m.time",
+          "source": "A23",
+          "question": "A race takes 3 minutes 12 seconds. A second runner takes 3 minutes 8 seconds. Who is faster and by how much?",
+          "answer": "The second runner by 4 seconds.",
+          "explanation": "The faster runner takes less time.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    }
+  ]
+}
