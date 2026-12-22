@@ -37,8 +37,8 @@ def breakdown(rows):
                 tried=len({r["question"] for r in rows if r["result"] != "Unanswered"}))
 
 
-def report(paper, responses, manual=None):
-    result = summary(paper, responses)
+def report(paper, responses, manual=None, original=None):
+    result = summary(paper, responses, original)
     groups = defaultdict(list)
     reviews, all_rows = [], []
     for question, rows in result["questions"]:

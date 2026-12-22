@@ -48,7 +48,7 @@
   const sync = byId('sync') && JSON.parse(byId('sync').textContent);
   let state = sync ? sync.state || fresh() : resume();
   let queue = Promise.resolve(), timer, failed = false;
-  const assigned = new URLSearchParams(location.search).has('assignment');
+
   function persist(newRound = false) {
     clearTimeout(timer);
     const snapshot = JSON.parse(JSON.stringify(state));
@@ -62,7 +62,6 @@
       });
       if (!response.ok) throw Error();
       Object.assign(sync, await response.json());
-      if (assigned && state.done && snapshot.done) byId('repeat').hidden = !sync.can_repeat;
       byId('sync-status').textContent = 'Self-ratings saved to your account.';
     }).catch(() => {
       failed = true;
@@ -104,8 +103,8 @@
     if (done) {
       byId('summary').textContent = `You rated ${rated} of ${total} cards. ` +
         (rated < total ? 'You can revisit skipped cards by studying again.' : 'Keep building your memory.');
-      byId('difficult').hidden = !needs || assigned;
-      byId('repeat').hidden = assigned && (focus || !sync?.can_repeat);
+      byId('difficult').hidden = !needs;
+      byId('repeat').hidden = false;
       if (focus) complete.querySelector('h2').focus();
     } else {
       const card = cards.get(current());
@@ -122,7 +121,7 @@
       const values = Object.values(sync.overall);
       byId('overall').textContent = 'Across this set · ' + values.length + ' of ' + cards.size +
         ' rated · ' + values.filter(v => v === 'again').length + ' need practice';
-      if (!assigned) {
+      {
         byId('weak').disabled = !values.includes('again');
         byId('unrated-round').disabled = values.length === cards.size;
       }
@@ -140,9 +139,7 @@
   }
 
   function advance(save) {
-    if (assigned && state.index + 1 === state.order.length && state.order.some(id => !state.ratings[id])) {
-      state.index = state.order.findIndex(id => !state.ratings[id]);
-    } else if (state.index + 1 === state.order.length) state.done = true;
+    if (state.index + 1 === state.order.length) state.done = true;
     else state.index++;
     render(true, save);
   }
@@ -168,7 +165,7 @@
   function start(order) { state = fresh(order, !!order); render(true, 'new'); }
   byId('restart').onclick = byId('repeat').onclick = () => start();
   byId('difficult').onclick = () => start(difficult());
-  if (sync && !assigned) {
+  if (sync) {
     byId('weak').onclick = () => start([...cards.keys()].filter(k => sync.overall[k] === 'again'));
     byId('unrated-round').onclick = () => start([...cards.keys()].filter(k => !sync.overall[k]));
   }
@@ -181,4 +178,10 @@
     if (!event.repeat) action.click();
   });
   render(false);
+  if (sync && ['#weak','#again'].includes(location.hash)) {
+    const focus = location.hash === '#weak';
+    history.replaceState(null, '', location.pathname + location.search);
+    if (focus && !byId('weak').disabled) byId('weak').click();
+    else if (state.done) start();
+  }
 })();

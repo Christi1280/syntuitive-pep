@@ -1,0 +1,13 @@
+{% extends 'portal.html' %}{% import 'tools.html' as t with context %}
+{% from 'symbols.html' import symbol %}{% block panel %}
+<div class="preferences"><div class="pair"><section><h2>{{ symbol('person') }} Profile</h2><small>Update how your name appears.</small><div class="person"><b>{{ current_user.name[:1]|upper }}</b><div><strong>{{ current_user.name }}</strong><small>@{{ current_user.username }} · {{ current_user.role|title }}</small></div></div>
+<form class="stack" method="post">{{ t.csrf() }}{{ t.field('name','Display name','text',current_user.name) }}
+{% if editable %}{{ t.grade(current_user.grade) }}<small>Changing your grade keeps your classrooms and learning history.</small>{% elif current_user.grade %}Grade {{ current_user.grade }} · Managed by your school{% endif %}
+{{ t.submit('Save Changes','profile') }}</form></section>
+<section><h2>{{ symbol('lock') }} Security</h2><p>Use a unique password to protect your account.</p><form class="stack" method="post">{{ t.csrf() }}
+{{ t.field('current','Current password','password') }}{{ t.field('password','New password (12–128 characters)','password') }}{{ t.field('confirm','Confirm new password','password') }}
+<div role="status" aria-live="polite"><small id="length-check">Use 12–128 characters</small><small id="match-check">Confirm your password</small></div>
+<small>Changing your password signs you out everywhere.</small>{{ t.submit('Change Password','security') }}</form></section></div>
+<section><h2>{{ symbol('settings') }} Account Management</h2>{% if current_user.role=='student' %}Ask your {{ 'school administrator' if current_user.managed_by else 'guardian' }} to contact the platform administrator to deactivate your account.
+{% else %}<details><summary>Deactivate account</summary><form method="post" class="stack">{{ t.csrf() }}{{ t.field('current','Current password','password') }}<label><input type="checkbox" name="deactivate" value="yes" required> End my access and sign out everywhere</label>{{ t.submit('Deactivate','deactivate',true) }}</form></details>{% endif %}</section>
+</div>{% endblock %}

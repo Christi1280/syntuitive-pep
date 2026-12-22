@@ -4,23 +4,27 @@ import re
 from secrets import token_urlsafe
 from time import time
 
-from flask import abort, request, render_template, session, redirect, url_for, current_app
+from flask import abort, request, render_template, session, redirect, url_for
 from flask_login import current_user
 from werkzeug.security import generate_password_hash
 from sqlalchemy import or_
+from sqlalchemy.orm import raiseload
 
 from app.assessment.catalog import PAPERS, PROVISIONAL_IDS
 from app.data.activities import DECKS
 from .core import portal, role, saved, record, audit, number, value
 from .models import (db, Account, School, Membership, Room, Enrollment, Definition, Event, Assignment,
-                     Sitting, Study, Withdrawal, Audit, Consent, Ticket)
-from .rooms import active_school
+                     Sitting, Study, Withdrawal, Audit, Consent, Ticket, Edition, Rating)
+from .rooms import publications
+from .activity import activity, decorate, history, performance
+from .titles import title as educational
+from app.assessment.catalog import available_paper
+from app.data.activities import SUBJECT_PAIRS
 from .storage import expire_due
-from .auth import send_ticket
 
 
-def insights(rows):
-    grouped = defaultdict(lambda: [0,0,0,0,0])
+def insights(rows, grade=None):
+    grouped = defaultdict(lambda: [0,0,0,0,0,0])
     for row in rows:
         if not row.result:
             continue
@@ -28,6 +32,7 @@ def insights(rows):
         def add(key, data):
             for i, k in enumerate(("earned","marked","attempted","count","pending")):
                 grouped[key][i] += data[k]
+            grouped[key][5] += data["attempted"] - data.get("counts",{}).get("Awaiting review",0)
         add(subject, row.result["stats"])
         for strand in row.result["strands"]:
             add(subject + " / " + strand["name"], strand)
@@ -35,94 +40,147 @@ def insights(rows):
                 add(subject + " / " + strand["name"] + " / " + topic["name"], topic)
         if row.result["unclassified"]["count"]:
             add(subject + " / Topic under review", row.result["unclassified"])
-    return sorted(grouped.items())
+    tree = {}
+    for key, values in sorted(grouped.items()):
+        parts = key.split(" / ", 2)
+        node = tree
+        for part in parts:
+            entry = node.setdefault(part, {"values":None, "children":{}})
+            node = entry["children"]
+        entry["values"] = values
+    if grade:
+        for key in SUBJECT_PAIRS[grade]:
+            tree.setdefault(key.replace("-", " ").title(),dict(values=None,children={}))
+    return tree
 
 
-def assignment_rows(room_ids):
-    uid = current_user.id
-    work = Assignment.query.filter(Assignment.room_id.in_(room_ids), Assignment.published.is_(True),
-           or_(Assignment.student_id.is_(None), Assignment.student_id==uid)).order_by(
-               Assignment.due.asc().nullslast()).all()
-    ids = [a.id for a in work]
-    grouped = defaultdict(list)
-    for model in (Sitting, Study):
-        for row in model.query.filter(model.student_id==uid, model.assignment_id.in_(ids)).order_by(model.id.desc()):
-            grouped[row.assignment_id].append(row)
-    result = []
-    now = time()
-    for a in work:
-        attempts = grouped[a.id]
-        last = attempts[0] if attempts else None
-        done = sum(x.completed is not None for x in attempts)
-        late = a.due and a.due <= now
-        status = "Not started"
-        if last:
-            if not last.completed:
-                status = "In progress"
-            elif isinstance(last, Sitting) and last.result["stats"]["pending"]:
-                status = "Submitted · Awaiting marking"
-            else:
-                status = "Completed"
-        if late and (not last or not last.completed):
-            status = "Overdue"
-        if a.starts > now:
-            status = "Opens " + datetime.fromtimestamp(a.starts, timezone.utc).strftime("%d %b %H:%M UTC")
-        if a.due and 0 < a.due-now <= 3*86400 and not done:
-            record(uid, "Due soon · " + a.title, True, f"due:{uid}:{a.id}")
-        result.append((a, status, a.starts <= now and (not late or a.late) and done < a.attempts, last))
-    db.session.commit()
+def eligible_rooms(rooms):
+    staff = set(db.session.query(Membership.school_id,Membership.user_id).join(School).filter(
+        Membership.school_id.in_({r.school_id for r in rooms if r.school_id}),
+        Membership.status=="active", School.active.is_(True)).all())
+    return [r for r in rooms if not r.school_id or (r.school_id,r.owner_id) in staff]
+
+
+def resources(rooms, uid):
+    names = {r.id:r.title for r in rooms}
+    rows = publications().filter(Room.id.in_(names)).with_entities(
+        Assignment.id, Assignment.room_id, Edition.snapshot).order_by(Assignment.id.desc()).limit(500)
+    result = [dict(p, link=i, rid=rid, classroom=names[rid], source="From your teacher") for i,rid,p in rows]
+    if uid:
+        decorate(result, uid)
     return result
+
+
+def student_view(uid, panel, rooms):
+    query = Sitting.query.filter_by(student_id=uid)
+    expire_due(query)
+    if panel=="rooms":
+        counts = defaultdict(dict)
+        kind = Edition.snapshot["resource"].as_string().label("kind")
+        for rid,key,n in publications().filter(Room.id.in_([r.id for r in rooms])).with_entities(
+                Room.id,kind,db.func.count()).group_by(Room.id,"kind"):
+            counts[rid][key] = n
+        context = dict(rooms=rooms, counts=counts)
+        context.update(owners=dict(db.session.query(Account.id,Account.name).filter(
+            Account.id.in_([r.owner_id for r in rooms])).all()),
+            schools_by_id=dict(db.session.query(School.id,School.name).filter(
+                School.id.in_([r.school_id for r in rooms])).all()),
+            requests=Room.query.join(Enrollment).filter(Enrollment.student_id==uid,
+                Enrollment.status=="requested",Room.archived.is_(False)).limit(200).all())
+        return context
+    shared = resources(rooms,None)
+    hidden = {w.slug for w in Withdrawal.query.all()}
+    items = shared + [dict(p, title=educational(p), resource="tests", source="Syntech Academy")
+                      for k,p in PAPERS.items() if k not in hidden and available_paper(k)]
+    items += [dict(d, topic=d["title"], resource="cards", source="Syntech Academy")
+              for k,d in DECKS.items() if k not in hidden]
+    if panel=="history":
+        return dict(page=history(uid,items))
+    if panel in ("tests","cards"):
+        items = [p for p in items if p["resource"]==panel]
+    knowledge = decorate(items, uid)
+    recent = sorted([p for p in items if p.get("updated")],key=lambda p:p["updated"],reverse=True)
+    context = dict(rooms=rooms, shared=shared, items=items, subjects=SUBJECT_PAIRS,knowledge=knowledge,
+        recent_sets=[p for p in recent if p["resource"]=="cards"],
+        continuing=[p for p in recent if not p.get("finished")])
+    if panel in ("home","analytics"):
+        scores = Sitting.result["stats"]["score"].as_float()
+        context["completed"], avg = query.filter(Sitting.completed.is_not(None)).with_entities(
+            db.func.count(),db.func.avg(scores)).one()
+        context.update(average=round(avg,1) if avg is not None else None,
+            reviewed=Rating.query.join(Study).filter(Study.student_id==uid).count(),
+            rounds=Study.query.filter(Study.student_id==uid,Study.completed.is_not(None)).count())
+    if panel=="analytics":
+        grade = request.args.get("grade",type=int)
+        if grade not in SUBJECT_PAIRS:
+            grade = current_user.grade
+        latest = query.join(Edition).filter(Edition.snapshot["grade"].as_integer()==grade).options(raiseload(Sitting.answers),raiseload(Sitting.marking)).filter(
+            Sitting.completed.is_not(None)).order_by(Sitting.completed.desc()).limit(100).all()
+        context.update(chart=activity(query,Study.query.filter_by(student_id=uid)),
+                       analytics=insights(latest,grade), performance_grade=grade)
+    return context
 
 
 @portal.get("/dashboard")
 @role()
 def dashboard():
-    uid = current_user.id
-    kind = current_user.role
-    context = dict(now=time(), events=Event.query.filter_by(user_id=uid).order_by(Event.id.desc()).limit(12).all())
-    if kind == "student":
-        query = Sitting.query.filter_by(student_id=uid)
-        expire_due(query)
-        rooms = Room.query.join(Enrollment).filter(Enrollment.student_id==uid, Enrollment.status=="active",
-                                                   Room.archived.is_(False)).all()
-        rooms = [r for r in rooms if not r.school_id or active_school(r.school_id, r.owner_id)]
-        work = assignment_rows([r.id for r in rooms])
-        history = query.order_by(Sitting.started.desc())
-        panel = request.args.get("view", "home")
-        page = db.paginate(history.statement, per_page=20, error_out=False)
-        sessions = Study.query.filter_by(student_id=uid, assignment_id=None).order_by(Study.id.desc()).limit(150).all()
-        decks = {}
-        for s in sessions:
-            if s.deck in DECKS and s.version == DECKS[s.deck]["version"]:
-                info = decks.setdefault(s.deck, dict(deck=DECKS[s.deck], latest=s, ratings={}))
-                for r in s.ratings:
-                    info["ratings"].setdefault(r.card,r.value)
-        context.update(rooms=rooms, work=work, page=page, panel=panel, decks=decks,
-                       active=query.filter_by(completed=None).all(),
-                       analytics=insights(history.limit(100).all()) if panel=="analytics" else [])
-    elif kind == "teacher":
+    uid, kind = current_user.id, current_user.role
+    if kind in ("school","platform"):
+        return redirect(url_for(".school" if kind=="school" else ".admin"))
+    panel = request.args.get("view","home")
+    titles = dict(home="Overview",tests="Practice Tests",cards="Flashcards",games="Game",
+                  analytics="My Progress",history="History",rooms="My Classrooms")
+    if kind=="student":
+        if panel=="games":
+            return render_template("game.html",title="Game",panel=panel)
+        rooms = eligible_rooms(Room.query.join(Enrollment).filter(Enrollment.student_id==uid,
+            Enrollment.status=="active",Room.archived.is_(False)).order_by(Room.id).limit(200).all())
+        context = student_view(uid,panel,rooms)
+    else:
+        titles = dict(home="Overview", rooms="Classrooms", tests="Practice Tests", cards="Flashcards", analytics="Student Progress", marking="Marking")
         schools = db.session.query(Membership, School).join(School).filter(
-            Membership.user_id==uid, Membership.status!="removed", School.active.is_(True)).all()
-        active = [s.id for m,s in schools if m.status=="active"]
-        rooms = Room.query.filter(Room.owner_id==uid, Room.archived.is_(False),
-                                  or_(Room.school_id.is_(None),Room.school_id.in_(active))).all()
+            Membership.user_id==uid, Membership.status!="removed", School.active.is_(True)).limit(200).all()
+        rooms = eligible_rooms(Room.query.filter_by(owner_id=uid,archived=False).order_by(Room.id).limit(200).all())
         ids = [r.id for r in rooms]
         query = Sitting.query.join(Assignment).filter(Assignment.room_id.in_(ids))
         expire_due(query)
-        submitted = query.filter(Sitting.completed.is_not(None)).order_by(Sitting.completed.desc()).limit(100).all()
-        context["names"] = dict(db.session.query(Account.id,Account.name).filter(
-            Account.id.in_({s.student_id for s in submitted})).all())
-        context.update(rooms=rooms, schools=schools, submissions=submitted,
-            learners=Enrollment.query.filter(Enrollment.room_id.in_(ids),Enrollment.status=="active")
-                       .with_entities(Enrollment.student_id).distinct().count(),
-            work=Assignment.query.filter(Assignment.room_id.in_(ids), Assignment.published.is_(True),
-                 or_(Assignment.due.is_(None), Assignment.due>time())).order_by(Assignment.due.asc().nullslast()).all(),
-            papers=Definition.query.filter_by(owner_id=uid, archived=False).all())
-    elif kind == "school":
-        return redirect(url_for(".school"))
-    else:
-        return redirect(url_for(".admin"))
-    return render_template("dashboard.html", title="My learning" if kind=="student" else "Teaching hub", **context)
+        context = dict(rooms=rooms, schools=schools)
+        if panel in ("analytics","marking"):
+            rid = request.args.get("room",type=int)
+            if rid and rid not in ids:
+                abort(404)
+            context.update(performance([rid] if rid else ids, queue=panel=="marking"))
+        else:
+            published = publications().filter(Room.id.in_(ids))
+            by_doc = defaultdict(list)
+            for did,name in published.with_entities(Definition.id,Room.title).order_by(Assignment.id.desc()).limit(2000):
+                by_doc[did].append(name)
+            context.update(by_doc=by_doc, subjects=SUBJECT_PAIRS)
+            if panel in ("tests","cards"):
+                docs = Definition.query.filter_by(owner_id=uid).order_by(Definition.id.desc()).limit(500).all()
+                context["papers"] = [d for d in docs if d.slug.startswith("deck-")== (panel=="cards")]
+            else:
+                counts = defaultdict(dict)
+                for rid,status,count in db.session.query(Enrollment.room_id,Enrollment.status,db.func.count()).filter(
+                    Enrollment.room_id.in_(ids)).group_by(Enrollment.room_id,Enrollment.status):
+                    counts[rid][status]=count
+                context.update(counts=counts, resource_counts=dict(published.with_entities(
+                    Room.id,db.func.count()).group_by(Room.id).all()))
+                if panel=="home":
+                    docs = Definition.query.filter_by(owner_id=uid)
+                    context.update(created=docs.count(),updated=docs.filter_by(archived=False).order_by(
+                        Definition.draft["updated"].as_float().desc().nullslast(),Definition.id.desc()).limit(5).all(),
+                        requests=[r for r in rooms if counts[r.id].get("requested")])
+                    context.update(performance(ids,preview=True))
+                    context.update(recent=published.with_entities(Definition.id,Assignment.title,Room.title,
+                        Assignment.starts).order_by(Assignment.id.desc()).limit(5).all(),
+                        live=published.with_entities(Definition.id).distinct().count(),
+                        pending=query.filter(Sitting.result["stats"]["pending"].as_integer()>0).count(),
+                        learners=Enrollment.query.filter(Enrollment.room_id.in_(ids),Enrollment.status=="active")
+                            .with_entities(Enrollment.student_id).distinct().count())
+    if panel not in titles:
+        abort(404)
+    return render_template("dashboard.html", title=titles[panel], panel=panel, **context)
 
 
 @portal.get("/continue/<deck>")
@@ -132,16 +190,6 @@ def continue_set(deck):
         abort(404)
     session["grade"] = DECKS[deck]["grade"]
     return redirect(url_for("practice.study", deck_id=deck))
-
-
-@portal.route("/notifications", methods=["GET","POST"])
-@role()
-def notifications():
-    query = Event.query.filter_by(user_id=current_user.id, notice=True)
-    if request.method=="POST":
-        query.update({"seen":True})
-        return saved("Notifications read.", "notifications")
-    return render_template("notifications.html", title="Notifications", events=query.order_by(Event.id.desc()).limit(100))
 
 
 @portal.post("/membership/<int:mid>")
@@ -237,13 +285,24 @@ def admin():
             db.get_or_404(School,number("school")).active = True
         elif action=="appoint":
             school = db.get_or_404(School,number("school"))
-            user = Account.query.filter_by(username=value("username").lower(),role="teacher",verified=True).first_or_404()
+            user = Account.query.filter_by(username=value("username").lower(),role="teacher",verified=True,
+                                           enabled=True).with_for_update().first_or_404()
             if not school.active or Room.query.filter_by(owner_id=user.id,archived=False).first():
                 abort(409,"Use a verified staff account without active classes.")
             user.role = "school"
             user.epoch += 1
-            db.session.add(Membership(school_id=school.id,user_id=user.id,status="active"))
+            memberships = Membership.query.filter_by(user_id=user.id).all()
+            for member in memberships:
+                member.status = "active" if member.school_id == school.id else "removed"
+            if not any(member.school_id==school.id for member in memberships):
+                db.session.add(Membership(school_id=school.id,user_id=user.id,status="active"))
             audit(f"Appointed {user.id} to {school.id}")
+        elif action=="revoke":
+            user = Account.query.filter_by(id=number("user"),role="school").with_for_update().first_or_404()
+            Membership.query.filter_by(user_id=user.id).update({"status":"removed"})
+            user.epoch += 1
+            user.role = "teacher"
+            audit(f"Revoked school administrator {user.id}")
         elif action=="toggle":
             user = db.get_or_404(Account,number("user"))
             if user.role=="platform":
@@ -269,4 +328,7 @@ def admin():
     return render_template("admin.html", title="Platform overview", users=db.paginate(query.statement,per_page=25),
         schools=School.query.all(), rooms=Room.query.all(), papers=PAPERS,decks=DECKS, provisional=PROVISIONAL_IDS,
         hidden={w.slug for w in Withdrawal.query.all()}, audits=Audit.query.order_by(Audit.id.desc()).limit(50).all(),
+        admins=dict(db.session.query(Membership.user_id,School.name).join(School).join(
+            Account,Account.id==Membership.user_id).filter(Account.role=="school",Membership.status=="active").all()),
+        failures=Audit.query.filter(Audit.action.like("Server error %")).order_by(Audit.id.desc()).limit(10).all(),
         attempts=Sitting.query.count())

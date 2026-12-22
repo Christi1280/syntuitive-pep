@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/assessment-workspace.css') }}">
   <script src="{{ url_for('static', filename='js/assessment.js') }}" defer></script>
 </head>
-<body class="assessment-run">
+<body class="assessment-run"{% if current_user.is_authenticated and current_user.role == 'student' %} data-resume{% endif %}>
 {% from "assessment_question.html" import question_panel, source_panel, source_content %}
 {% from "assessment_components.html" import icon %}
 {% set single_choice = paper.type != 'Performance Task' %}

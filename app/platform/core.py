@@ -15,7 +15,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm.exc import StaleDataError
 from sqlalchemy.exc import IntegrityError
 
-from .models import db, Account, Event, Audit, Throttle
+from .models import db, Account, Event, Audit, Throttle, Ticket
 
 portal = Blueprint("portal", __name__)
 login_manager = LoginManager()
@@ -31,7 +31,11 @@ def sqlite_integrity(connection, _):
 @login_manager.user_loader
 def identify(value):
     number, _, epoch = value.partition(":")
-    user = db.session.get(Account, int(number)) if number.isdigit() else None
+    nonce = session.get("login_nonce")
+    if not nonce or not number.isdigit():
+        return None
+    user = Account.query.join(Ticket).filter(Account.id==int(number), Ticket.purpose=="session",
+        Ticket.used.is_(False), Ticket.expires>time(), Ticket.digest==hashlib.sha256(nonce.encode()).hexdigest()).first()
     if user and user.enabled and user.verified and str(user.epoch) == epoch:
         return user
 
@@ -80,7 +84,8 @@ def record(uid, message, notice=False, key=None):
 
 def saved(message, endpoint="dashboard", **params):
     db.session.commit()
-    flash(message)
+    if message:
+        flash(message)
     return redirect(url_for("portal." + endpoint, **params), code=303)
 
 
@@ -88,13 +93,15 @@ def limit(bucket, maximum=15):
     now = time()
     raw = f"{bucket}:{request.remote_addr}:{int(now // 600)}"
     key = hashlib.sha256(raw.encode()).hexdigest()
-    row = db.session.get(Throttle, key, with_for_update=True)
-    if not row:
-        row = Throttle(id=key, expires=now+600, count=0)
-        db.session.add(row)
-    row.count += 1
+    if db.engine.dialect.name == "postgresql":
+        from sqlalchemy.dialects.postgresql import insert
+    else:
+        from sqlalchemy.dialects.sqlite import insert
+    statement = insert(Throttle).values(id=key, expires=now+600, count=1)
+    count = db.session.scalar(statement.on_conflict_do_update(
+        index_elements=[Throttle.id], set_={"count":Throttle.count+1}).returning(Throttle.count))
     db.session.commit()
-    if row.count > maximum:
+    if count > maximum:
         abort(429, "Please wait a few minutes before trying again.")
 
 
@@ -102,25 +109,31 @@ def limit(bucket, maximum=15):
 def protect_forms():
     if request.method == "POST":
         csrf.protect()
-        if request.endpoint in {"portal.login", "portal.register", "portal.recover",
-                                "portal.ticket", "portal.join", "portal.settings"}:
-            limit(request.endpoint)
+        if request.endpoint in {"portal.login", "portal.register", "portal.recover"}:
+            limit(request.endpoint, 150)
+            limit(request.endpoint+":"+value("username",40).lower())
+        elif request.endpoint in {"portal.ticket", "portal.join", "portal.settings"}:
+            limit(request.endpoint, 150)
+            limit(request.endpoint+":"+session["csrf_token"])
+        elif request.endpoint in {"portal.admin", "portal.school", "portal.builder","portal.mark"}:
+            limit(request.endpoint+":"+session["csrf_token"], 120)
 
 
 @portal.after_request
 def privacy(response):
     response.cache_control.no_store = True
-    response.headers["Referrer-Policy"] = "no-referrer"
+    # HTTPS CSRF checks require the origin. Keep confirmation codes out of referrers.
+    response.headers["Referrer-Policy"] = "strict-origin"
     return response
 
 
 @portal.app_template_filter("when")
 def when(timestamp):
-    return datetime.fromtimestamp(timestamp, timezone.utc).strftime("%d %b %Y, %H:%M UTC") if timestamp else "No deadline"
+    return datetime.fromtimestamp(timestamp - 18000, timezone.utc).strftime("%d %b %Y, %I:%M %p").replace(", 0", ", ") if timestamp else ""
 
 
 def setup(app, local):
-    app.config.setdefault("SQLALCHEMY_DATABASE_URI", os.getenv("DATABASE_URL") or "sqlite://")
+    app.config.setdefault("SQLALCHEMY_DATABASE_URI", "sqlite://" if app.testing else os.getenv("DATABASE_URL") or "sqlite://")
     app.config.setdefault("DEVELOPMENT", local)
     app.config.setdefault("PUBLIC_URL", os.getenv("PUBLIC_URL", "http://127.0.0.1:5000"))
     app.config.update(WTF_CSRF_CHECK_DEFAULT=False, SQLALCHEMY_TRACK_MODIFICATIONS=False)
@@ -129,11 +142,13 @@ def setup(app, local):
     Migrate(app, db)
     login_manager.init_app(app)
     csrf.init_app(app)
-    from . import auth, rooms, builder, learning, dashboards, commands
+    from . import titles, auth, rooms, builder, learning, dashboards, commands
     app.register_blueprint(portal)
     app.extensions["outbox"] = []
     if app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite:"):
         with app.app_context():
+            from weakref import finalize
+            finalize(app, db.engine.dispose)
             db.create_all()
 
     @app.get("/health")

@@ -70,6 +70,7 @@ def run(browser):
                         link = page.locator(".topic-group[open] .topic-row").first
                         href = link.get_attribute("href")
                         link.click()
+                        page.wait_for_load_state("load")
                         assert page.input_value("#topic") == href.split("topic=")[1]
                         page.go_back()
                     if i == 4 and width == 1440:

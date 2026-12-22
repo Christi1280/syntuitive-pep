@@ -37,6 +37,8 @@ def _csrf_owner():
 
 
 def _render(template, paper, **context):
+    from app.platform.titles import title
+    paper = dict(paper, title=title(paper))
     subject = get_subject(paper["grade"], paper["subject"])
     return render_template(template, title=paper["title"], paper=paper, subject=subject,
                            provisional=paper["id"] in PROVISIONAL_IDS,
@@ -222,9 +224,12 @@ def _submitted(token, reviewing):
         elapsed = max(0, int(state.completed - state.started))
         snapshot = dict(state.responses)
         expired = state.expired
-    context = report(paper, snapshot, state.feedback.get("scores"))
+    context = report(paper, snapshot, state.feedback.get("scores"), state.automatic)
     context["feedback"] = state.feedback
     context["assigned"] = state.assigned
+    context["review_locked"] = bool(state.assigned and context["stats"]["pending"])
+    if reviewing and context["review_locked"]:
+        abort(403, "Your teacher has not released the answer review yet.")
     if reviewing:
         items, sources, references = _workspace_items(paper)
         return _render("assessment_review.html", paper, token=token, items=items,
@@ -289,8 +294,8 @@ def save_batch(token):
         if action == "submit":
             state.completed = now
             return jsonify(complete=True, url=url_for(".results", token=token))
+        state.question_id = current
         if action == "exit":
-            state.question_id = current
             return jsonify(url=url_for("practice.practice"))
         counts = progress(paper, state.responses)
         return jsonify(complete=False, saved={

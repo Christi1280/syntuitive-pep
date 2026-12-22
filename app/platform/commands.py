@@ -42,7 +42,7 @@ def maintenance():
 
 
 def sample():
-    return dict(title="Garden planning", description="Plan a class garden.", grade=5, subject="mathematics",
+    return dict(title="Area", description="Plan a class garden.", grade=5, subject="mathematics",
                 instructions="Show your reasoning.", minutes=25, questions=[
         dict(section="Garden beds", kind="number", prompt="How many square metres cover a 2 m by 3 m bed?",
              marks=1, answer="6", topic="5.m.area", solution="Multiply the two side lengths."),
@@ -83,50 +83,93 @@ def seed(secret):
             for user in users.values():
                 if user.grade == grade and user.username!="independent":
                     db.session.add(Enrollment(room_id=room.id,student_id=user.id,status="active"))
-    paper = PAPERS["reading-garden-station"]
-    edition = publish(paper)
-    now = time()
-    doc = Definition(slug="demo-garden", owner_id=uid("taylor"),title=sample()["title"],draft=sample())
-    db.session.add(doc)
-    db.session.flush()
-    custom = publish(build(doc.draft,doc.slug),doc)
-    for n, version in enumerate([edition,custom,custom]):
-        a = Assignment(room_id=rooms[0].id,edition_id=version.id,title=["Reading garden","Garden planning","Friday revision"][n],
-                       due=now+86400*(n+2),published=n<2,starts=now-7200)
-        db.session.add(a)
-        db.session.flush()
-        if n==0:
-            first=a
     uid5 = uid("river")
-    row = Sitting(student_id=uid5,token=token_urlsafe(24),edition_id=edition.id,
-                  started=now-3600,completed=now-2700,assignment_id=first.id)
-    row.answers=[Response(question="counts",values_map={"counts.almond":"24","counts.cedar":"15"},flagged=False,revision=1),
-                 Response(question="area",values_map={"area.working":"I multiplied length by width."},flagged=False,revision=1)]
-    db.session.add(row)
-    from .storage import restore, answers
-    finish(row,restore(edition),answers(row))
+    db.session.flush()
+    fixtures()
     db.session.add(Sitting(student_id=uid5, token=token_urlsafe(24), edition_id=publish(PAPERS["books-without-the-wait"]).id,
-                           started=now-2000))
+                           started=time()-2000))
     deck = DECKS["g5-mathematics-area"]
     ids = [c["id"] for c in deck["cards"]]
     ratings = {ids[0]:"again",ids[1]:"got"}
     db.session.add(Study(student_id=uid5,deck=deck["id"],version=deck["version"],
         ratings=[Rating(card=k,value=v) for k,v in ratings.items()],
         state=dict(order=ids,index=2,practice=False,ratings=ratings,done=False,version=deck["version"])))
-    db.session.add(Event(user_id=uid5,message="Garden planning assigned",notice=True))
     db.session.add(Audit(actor_id=uid("platform"),action="Fictional demonstration created"))
     db.session.commit()
 
 
+def fixtures():
+    from .builder import build_cards
+    from .rooms import distribute
+    from .models import Mark
+    from .storage import answers, restore
+    if Definition.query.filter_by(slug="mvp-area-v1").first():
+        return
+    def person(name, role):
+        return Account.query.filter_by(username=name, role=role, email=name+"@example.invalid").one()
+    teacher, learner = person("taylor","teacher"), person("river","student")
+    room = Room.query.join(Enrollment).join(School, School.id==Room.school_id).filter(
+        School.name=="Blue Bay Primary", Room.grade==5, Room.owner_id==teacher.id,
+        Room.archived.is_(False), Enrollment.student_id==learner.id, Enrollment.status=="active").one()
+    for slug, data in [
+        ("mvp-area-v1", sample()),
+        ("deck-area-v1", dict(grade=5,subject="mathematics",title="Measuring Area",theme="Measurement",
+            questions=[dict(prompt=q,answer=a) for q,a in [
+                ("What unit measures the area of a floor?", "Square metres"),
+                ("What is the area of a 4 m by 3 m rectangle?", "12 square metres"),
+                ("How do you find the area of a rectangle?", "Multiply length by width.")]])),
+        ("mvp-draft-v1", dict(sample(),title="Rectangles"))]:
+        content = (build_cards if slug.startswith("deck") else build)(data,slug)
+        doc = Definition(slug=slug, owner_id=teacher.id, draft=data,title=content["title"])
+        db.session.add(doc)
+        db.session.flush()
+        if "draft" in slug:
+            continue
+        version = publish(content,doc)
+        distribute(doc,version,[room.id])
+        link = Assignment.query.filter_by(edition_id=version.id).one()
+        if content["resource"]=="cards":
+            ids = [card["id"] for card in content["cards"]]
+            for days in (21, 13, 11, 3):
+                end = time()-days*86400
+                ratings = dict.fromkeys(ids,"got")
+                ratings[ids[-1]] = "again"
+                db.session.add(Study(student_id=learner.id, deck=slug, version=content["version"],
+                    assignment_id=link.id, completed=end, updated=end,
+                    ratings=[Rating(card=k,value=v) for k,v in ratings.items()],
+                    state=dict(order=ids,index=len(ids)-1,practice=False,ratings=ratings,
+                               done=True,version=content["version"])))
+            continue
+        content = restore(version)
+        for days in (23, 16, 10, 8, 2, 1):
+            end = time()-days*86400
+            row = Sitting(student_id=learner.id, token=token_urlsafe(24), edition_id=version.id,
+                          assignment_id=link.id, started=end-300,completed=end)
+            row.answers=[Response(question=f"q0{i}", values_map={f"q0{i}.answer":v},flagged=False,revision=1)
+                         for i,v in enumerate(["6", "Measure both sides in metres and multiply."],1)]
+            if days != 1:
+                feedback = dict(scores={"q02.answer":1 if days>10 else 2},comment="Good use of units.")
+                row.marking = Mark(teacher_id=teacher.id, draft=feedback, released=feedback,final=False)
+            db.session.add(row)
+            finish(row, content, answers(row))
+    db.session.add(Audit(actor_id=teacher.id,action="Fictional MVP examples added"))
+
+
 @portal.cli.command("seed-demo")
 @click.option("--fictional", is_flag=True, required=True)
-def demo(fictional):
+@click.option("--refresh", is_flag=True)
+def demo(fictional, refresh):
     url = db.engine.url
     if (os.getenv("ALLOW_DEMO") != "1" or os.getenv("APP_ENV") != "development"
             or not current_app.config["DEVELOPMENT"]
             or (url.get_backend_name() != "sqlite" and
                 (url.host not in ("localhost", "127.0.0.1") or not url.database.endswith("_demo")))):
         raise click.UsageError("Use a local development database ending in _demo and enable ALLOW_DEMO.")
+    if refresh:
+        fixtures()
+        db.session.commit()
+        click.echo("MVP examples checked.")
+        return
     secret = token_urlsafe(18)
     seed(secret)
     click.echo("Fictional demo accounts only. Local password: " + secret)

@@ -12,6 +12,7 @@
   </div>
   <img src="{{ url_for('static', filename='images/library/clipboard.svg') }}" alt="" width="280" height="160">
 </section>
+{% if not current_user.is_authenticated %}<p class="guest-progress">Practice as a guest or <a href="/login">log in</a> to save your progress across devices.</p>{% endif %}
 <section class="library-filters" aria-labelledby="grade-title">
   <h2 id="grade-title">Select your grade</h2>
   <form class="library-grades" method="post" action="{{ url_for('main.set_grade') }}" aria-labelledby="grade-title">
@@ -27,26 +28,28 @@
     <a href="{{ url_for('practice.practice', subject=option.slug) }}"{% if option.slug == subject %} aria-current="page"{% endif %}>{{ option.name }}</a>
     {% endfor %}
   </nav>
+  <div class="paper-search"><input type="search" id="paper-query" placeholder="Search practice tests" aria-label="Search practice tests">
+  <select id="paper-topic" aria-label="Filter by topic"><option value="">All topics</option></select></div>
 </section>
 <section aria-labelledby="papers-title">
-  <h2 class="library-results-title" id="papers-title">Available practice papers <span aria-label="{{ papers|length }} available">{{ papers|length }}</span></h2>
+  <h2 class="library-results-title" aria-live="polite" id="papers-title">Available practice papers <span aria-label="{{ papers|length }} available">{{ papers|length }}</span></h2>
   {% if papers %}
   <div class="library-grid">
     {% for paper in papers %}
     {% set theme = themes[paper.subject] %}
-    <article class="library-card">
+    <article class="library-card" data-topics='{{ paper.topics|tojson }}'>
       <div class="library-card-art theme-{{ theme }}">
         <img src="{{ url_for('static', filename='images/library/' ~ theme ~ '.svg') }}" alt="" width="160" height="96">
       </div>
       <div class="library-card-body">
         <p class="library-subject theme-{{ theme }}">{{ subject_names[paper.subject] }}</p>
-        <h3>{{ paper.title }}</h3>
+        <h3>{{ paper|educational }}</h3>
         <p class="library-type">{{ paper.type }}</p>
         <ul class="library-meta">
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>{{ paper.minutes }} min</li>
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v5h4M9 12h7m-7 4h7"/></svg>{{ paper.questions|length }} {{ 'questions and subquestions' if paper.type == 'Performance Task' else 'questions' }}</li>
         </ul>
-        <a class="button" href="{{ url_for('assessment.overview', paper_id=paper.id) }}" aria-label="Start Paper: {{ paper.title }}">Start Paper {{ icon("right") }}</a>
+        <a class="button" href="{{ url_for('assessment.overview', paper_id=paper.id) }}" aria-label="Start Paper: {{ paper|educational }}">Start Paper {{ icon("right") }}</a>
       </div>
     </article>
     {% endfor %}
@@ -61,3 +64,4 @@
   {% endif %}
 </section>
 {% endblock %}
+{% block scripts %}<script defer src="/static/js/papers.js"></script>{% endblock %}

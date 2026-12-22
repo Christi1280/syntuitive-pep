@@ -133,8 +133,11 @@ def mark_question(question, responses):
     return results
 
 
-def summary(paper, responses):
-    questions = [(question, mark_question(question, responses)) for question in paper["questions"]]
+def summary(paper, responses, original=None):
+    # Report generation annotates rows. Always copy the immutable automatic marks.
+    questions = [(question, [dict(row) for row in original[question["id"]]]
+                  if original is not None else mark_question(question, responses))
+                 for question in paper["questions"]]
     rows = [row for _, items in questions for row in items]
     return dict(questions=questions,
                 marks=sum(row["marks"] for row in rows if row["marks"] is not None),

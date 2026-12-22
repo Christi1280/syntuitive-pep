@@ -46,6 +46,8 @@ def run(browser):
     page.fill("#topic-search", "fraction")
     assert page.locator(".decks article:visible").count() == 1
     page.click(".decks a:visible")
+    page.wait_for_selector("#flashcard")
+    page.evaluate("document.fonts.load('700 16px \"Plus Jakarta Sans\"')")
     page.evaluate("document.fonts.ready")
     requests.clear()
     for width, height in SIZES:
@@ -110,6 +112,8 @@ def run(browser):
         page.evaluate("bad=>sessionStorage.setItem('study:'+document.body.dataset.deck,bad)", bad)
         page.reload()
         assert page.inner_text("#position") == "Card 1 of 10"
+    page.wait_for_selector("#flashcard")
+    page.evaluate("document.fonts.load('700 16px \"Plus Jakarta Sans\"')")
     page.evaluate("document.fonts.ready")
     requests.clear()
     print(browser.version, page.evaluate("""async () => {

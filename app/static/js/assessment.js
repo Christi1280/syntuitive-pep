@@ -20,6 +20,9 @@ const materials = new Map([...panel.querySelectorAll("[data-material]")].map(nod
 const cachedReferences = new Map();
 const dirty = new Map();
 let current = initialForm.elements.question.value;
+const resume = document.body.hasAttribute("data-resume");
+let savedQuestion = current;
+let positionTimer;
 let currentReference = panel.querySelector(".paper-sources");
 let revision = 0;
 let debounce;
@@ -94,6 +97,10 @@ function mountQuestion(id, focus = true) {
   buttons.get(id).classList.add("current");
   buttons.get(id).setAttribute("aria-current", "step");
   history.replaceState({question: id}, "");
+  if (resume) {
+    clearTimeout(positionTimer);
+    positionTimer = setTimeout(save, 2000);
+  }
   if (focus) panel.querySelector("#question-title").focus({preventScroll: true});
   if (focus && panel.getBoundingClientRect().top < workspace.previousElementSibling.getBoundingClientRect().bottom) {
     panel.scrollIntoView({block: "start"});
@@ -165,11 +172,13 @@ async function request(action, changes = []) {
 function save() {
   clearTimeout(debounce);
   if (inFlight) return inFlight;
-  if (!dirty.size || leaving || stale) return Promise.resolve(!stale);
+  if ((!dirty.size && (!resume || savedQuestion === current)) || leaving || stale) return Promise.resolve(!stale);
   indicate("Saving\u2026");
   inFlight = (async () => {
     try {
+      const question = current;
       const result = await request("save", [...dirty.values()]);
+      savedQuestion = question;
       if (result.complete) {
         redirect(result.url);
         return true;
@@ -190,6 +199,10 @@ function save() {
   })();
   void inFlight.then(success => {
     if (success && dirty.size && !committing && !leaving) save();
+    else if (success && resume && savedQuestion !== current && !committing && !leaving) {
+      clearTimeout(positionTimer);
+      positionTimer = setTimeout(save, 2000);
+    }
   });
   return inFlight;
 }

@@ -1,11 +1,13 @@
 {% extends 'portal.html' %}{% import 'tools.html' as t with context %}{% block panel %}
-<header class="welcome"><div><p class="eyebrow">{{ room.title }}</p><h1>{{ paper.title }}</h1>Review submission</div><a href="/classrooms/{{ room.id }}">Classroom</a></header>
-<form method="post">{{ t.csrf() }}
-{% for q,f,result,key in items %}<section><h2>{{ q.label }}. {{ q.prompt }}</h2>
-<p>{{ f.label }} · {{ result.response }}</p><small>Expected · {{ result.expected }}</small>
-{% if result.status=='Awaiting review' %}<ul>{% for line in f.rubric %}<li>{{ line }}</li>{% endfor %}</ul>
+<header class="welcome"><div><p class="eyebrow">{{ room.title }}</p><h1>{{ paper.title }}</h1>{{ learner.name }} · {{ "Finalized, ready to release" if final else "Released" if released and draft==released else "Draft" if draft.comment is defined else "Awaiting review" }}</div><a href="/classrooms/{{ room.id }}">Classroom</a></header>
+{% if released %}<section><h2>Last Released Feedback</h2>{{ released.comment }}<small>Students see this version until you release another one.</small></section>{% endif %}
+<nav class="tabs">{% for q,f,result,key in items %}<a href="#response-{{ loop.index }}">Response {{ loop.index }}</a>{% endfor %}</nav>
+<form method="post" id="marks">{{ t.csrf() }}
+{% for q,f,result,key in items %}<section id="response-{{ loop.index }}"><h2>{{ q.label }}. {{ q.prompt }}</h2>
+<small>{{ f.label }} · {{ f.marks }} possible marks</small><blockquote>{{ result.response }}</blockquote><small>Expected · {{ result.expected }}</small>
+{% if result.status=='Awaiting review' %}{% if released and key in released.scores %}<small>Released score · {{ released.scores[key] }} / {{ f.marks }}</small>{% endif %}<strong>Marking Guide</strong><ul>{% for line in f.rubric %}<li>{{ line }}</li>{% endfor %}</ul>
 <label>Marks out of {{ f.marks }}<input name="{{ key }}" type="number" min="0" max="{{ f.marks }}" value="{{ draft.scores.get(key,'') }}"></label>
 {% else %}<b>{{ result.status }} · {{ result.marks or 0 }}/{{ result.maximum }}</b>{% endif %}</section>{% endfor %}
 <section class="stack"><label>Feedback for student<textarea name="comment">{{ draft.comment }}</textarea></label>
-<div class="actions">{{ t.submit('Save draft','save',true) }}{{ t.submit('Finalize marks','finalize') }}{% if final %}{{ t.submit('Release results','release') }}{% endif %}</div>
+<div class="actions">{{ t.submit('Save Draft','save',true) }}{{ t.submit('Finalize Marks','finalize') }}{% if final %}{{ t.submit('Release Results','release') }}{% endif %}</div>
 <p>Only released marks and feedback are visible to the student. Finalize any corrections before releasing again.</p></section></form>{% endblock %}

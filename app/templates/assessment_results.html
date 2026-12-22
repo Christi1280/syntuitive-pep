@@ -23,8 +23,8 @@
         {% endif %}
       </div>
       <div>
-        <h2>{{ 'Great work!' if stats.earned == stats.total else 'Keep practising!' }}</h2>
-        <p>{{ 'Use the marking guide in Review Answers to check your writing.' if stats.pending else 'Try answering more questions next time.' if stats.attempted < stats.count else 'Review the explanations to see how each answer works.' }}</p>
+        <h2>{{ 'Great work!' if stats.earned == stats.total else 'Keep practicing!' }}</h2>
+        <p>{{ 'Your teacher will release the answer review after marking.' if review_locked else 'Use the marking guide in Review Answers to check your writing.' if stats.pending else 'Try answering more questions next time.' if stats.attempted < stats.count else 'Review the explanations to see how each answer works.' }}</p>
         <div class="result-counts">
           {% for status, symbol in symbols.items() %}
           <div data-result="{{ status }}"><strong>{{ symbol }} {{ stats.counts[status] }}</strong> {{ status }}</div>
@@ -39,15 +39,15 @@
       </div>
     </div>
     <div class="result-actions">
-      <a class="button" href="{{ url_for('assessment.review', token=token) }}">Review Answers {{ icon('right') }}</a>
-      {% if assigned %}<a class="button secondary" href="/dashboard">My assignments</a>{% else %}
+      {% if not review_locked %}<a class="button" href="{{ url_for('assessment.review', token=token) }}">Review Answers {{ icon('right') }}</a>{% endif %}
+      {% if assigned %}<a class="button secondary" href="/dashboard">My learning</a>{% else %}
       <a class="button secondary" data-retake href="{{ url_for('assessment.overview', paper_id=paper.id) }}">Retake Test</a>{% endif %}
     </div>
   </section>
   <section class="result-card">
     <h2>Performance by topic</h2>
     {% macro performance(item) %}
-      <span class="skill-name">{{ item.name }}{% if item.pending %}<small>{{ item.pending }} marks pending</small>{% elif item.evidence == 'Limited evidence' %}<small>Limited evidence</small>{% endif %}</span>
+      <span class="skill-name">{{ item.name }}{% if item.pending %}<small>{{ item.pending }} mark{{ "s" if item.pending!=1 }} pending</small>{% elif item.evidence == 'Limited evidence' %}<small>Not enough data to assess performance.</small>{% endif %}</span>
       <span>{{ item.tried }} of {{ item.question_count }} question{{ 's' if item.question_count != 1 }} attempted</span>
       <span>{% if task %}{{ item.earned ~ ' / ' ~ item.marked ~ ' marks' if item.marked else '—' }}{% else %}{{ item.counts['Correct'] }} correct{% endif %}</span>
       <span class="skill-rate">
@@ -57,14 +57,13 @@
         {% else %}{{ 'Awaiting review' if item.pending else 'Not attempted' }}{% endif %}
       </span>
     {% endmacro %}
-    {% if strands %}<p>Accuracy is based on {{ 'scored marks from attempted responses' if task else 'questions you answered' }}. Select a topic to review it.</p>{% endif %}
+    {% if strands %}<p>Accuracy is based on {{ 'scored marks from attempted responses' if task else 'questions you answered' }}. {% if not review_locked %}Select a topic to review it.{% endif %}</p>{% endif %}
     {% for strand in strands %}
       <details class="topic-group" {% if loop.first and strand.tried %}open{% endif %}>
         <summary>{{ performance(strand) }}{{ icon('chevron') }}</summary>
         {% for topic in strand.topics %}
-        <a class="topic-row" href="{{ url_for('assessment.review',token=token,topic=topic.id) }}">
-          {{ performance(topic) }}{{ icon('chevron') }}
-        </a>
+        {% if review_locked %}<div class="topic-row">{% else %}<a class="topic-row" href="{{ url_for('assessment.review',token=token,topic=topic.id) }}">{% endif %}
+          {{ performance(topic) }}{% if review_locked %}</div>{% else %}{{ icon('chevron') }}</a>{% endif %}
         {% endfor %}
       </details>
     {% endfor %}

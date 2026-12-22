@@ -10,15 +10,16 @@
   <script defer src="{{ url_for('static', filename='js/flashcards.js') }}"></script>
 </head>
 {% from 'assessment_components.html' import icon %}
-{% set back = url_for('practice.flashcards', subject=deck.subject) %}
+{% set back = "/builder/" ~ preview if preview else url_for('practice.flashcards', subject=deck.subject) %}
 <body class="study" data-deck="{{ deck.id }}" data-version="{{ deck.version }}">
 <header class="study-head">
   <img src="{{ url_for('static', filename='images/branding/syntech-logo-light.png') }}" alt="Syntech Academy">
   <div><h1>{{ deck.title }}</h1>Grade {{ deck.grade }} · {{ subject.name }}</div>
-  <a href="{{ back }}">{{ icon('left') }} Back to Flashcards</a>
+  <a href="{{ back }}">{{ icon('left') }} {{ "Edit Draft" if preview else "Back to Flashcards" }}</a>
   <button id="shuffle" class="button secondary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 8 12 14 12h2m-4-4 4 4-4 4M3 18h2q3 0 5-4m4-5q2-3 5-3h2m-4-4 4 4-4 4"/></svg>Shuffle</button>
 </header>
 <main class="study-main">
+  {% if deck.description %}<p>{{ deck.description }}</p>{% endif %}
   <section aria-label="Study progress" aria-live="polite" aria-atomic="true">
     <div class="study-line"><b id="position"></b><span id="reviewed"></span></div>
     <progress id="flash-progress" aria-label="Reviewed cards" value="0" max="{{ cards|length }}"></progress>
@@ -45,7 +46,7 @@
   </div>
   <section id="complete" hidden>
     <p class="eyebrow">ROUND COMPLETE</p>
-    <h2 tabindex="-1">Nice work practising!</h2>
+    <h2 tabindex="-1">Nice work practicing!</h2>
     <p id="summary"></p>
     <button class="button" id="repeat">Study Again</button>
     <button class="button secondary" id="difficult">Review Cards Needing Practice</button>
@@ -53,10 +54,10 @@
   </section>
   {% if sync %}
   <p class="guest-note" id="overall"></p>
-  {% if not request.args.assignment %}<div class="ratings"><button class="button secondary" id="weak">Needs practice only</button><button class="button secondary" id="unrated-round">Unrated cards</button></div>{% endif %}
+  <div class="ratings"><button class="button secondary" id="weak">Needs practice only</button><button class="button secondary" id="unrated-round">Unrated cards</button></div>
   <p class="guest-note" id="sync-status" role="status">Your ratings are saved to your account.</p>
   <script type="application/json" id="sync" data-csrf="{{ csrf_token() }}">{{ sync|tojson }}</script>
-  {% else %}<p class="guest-note">These are your own ratings. Progress is temporary in this tab.</p>{% endif %}
+  {% else %}<p class="guest-note">{% if preview %}Teacher preview.{% else %}These are your own ratings.{% endif %} Progress is temporary in this tab.</p>{% endif %}
   <span id="announcement" class="visually-hidden" role="status"></span>
   <noscript>Enable JavaScript to study this set.</noscript>
 </main>

@@ -1,16 +1,14 @@
-from datetime import datetime, timezone
 from secrets import token_urlsafe
 from time import time
 
-from flask import abort, render_template, request, redirect, url_for, session, current_app
+from flask import abort, render_template, request, redirect, url_for, current_app
 from flask_login import current_user
+from sqlalchemy.orm import raiseload
 
-from app.assessment.catalog import PAPERS, available_paper
-from app.data.activities import DECKS
 from .core import portal, role, value, number, saved, audit, record
 from .models import (db, Room, School, Membership, Enrollment, Account, Assignment, Definition,
                      Edition, Sitting, Study, Withdrawal)
-from .storage import publish, restore, expire_due
+from .storage import restore, expire_due
 
 
 def active_school(sid, uid):
@@ -32,14 +30,37 @@ def enrolled(room, uid):
     return Enrollment.query.filter_by(room_id=room.id, student_id=uid, status="active").first_or_404()
 
 
+def publications():
+    return Assignment.query.join(Edition).join(Definition).join(
+        Room, Room.id == Assignment.room_id).filter(
+        Assignment.published.is_(True), Definition.archived.is_(False),
+        Definition.owner_id == Room.owner_id, Room.archived.is_(False),
+        Edition.snapshot["resource"].as_string().in_(("tests", "cards")))
+
+
 def authorized_assignment(aid, uid, starting=True):
-    a = Assignment.query.filter_by(id=aid, published=True).with_for_update().first_or_404()
-    if a.student_id and a.student_id != uid:
-        abort(404)
+    a = publications().filter(Assignment.id == aid).with_for_update().first_or_404()
     enrolled(db.get_or_404(Room, a.room_id), uid)
-    if starting and (a.starts > time() or (a.due and not a.late and a.due <= time())):
-        abort(403, "This assignment is outside its study window.")
     return a
+
+
+def distribute(doc, edition, rooms, managed=None):
+    # Preserve link IDs for unchanged publications and historical submissions.
+    prior = Assignment.query.join(Edition).filter(
+        Edition.definition_id == doc.id, Edition.snapshot["resource"].as_string().is_not(None),
+        Assignment.published.is_(True)).all()
+    keep = set(rooms)
+    for link in prior:
+        if managed is not None and link.room_id not in managed:
+            continue
+        if link.room_id in keep and link.edition_id == edition.id:
+            keep.remove(link.room_id)
+        else:
+            link.published = False
+    for rid in sorted(keep):
+        db.session.add(Assignment(room_id=rid, edition_id=edition.id,
+                                  published=True, title=edition.snapshot["title"]))
+    db.session.flush()
 
 
 @portal.post("/classrooms")
@@ -60,17 +81,22 @@ def create_room():
 @portal.post("/join")
 @role("student")
 def join():
-    room = Room.query.filter_by(code=value("code"), archived=False).first_or_404()
-    if room.school_id and not active_school(room.school_id, room.owner_id):
-        abort(404)
+    code = request.form.get("code","").strip()
+    if not code or len(code)>100 or chr(0) in code:
+        return saved("Enter the code your teacher gave you.",view="rooms",join="error")
+    room = Room.query.filter_by(code=code, archived=False).with_for_update().first()
+    if not room or (room.school_id and not active_school(room.school_id, room.owner_id)):
+        return saved("Check the class code with your teacher and try again.",view="rooms",join="error")
     entry = Enrollment.query.filter_by(room_id=room.id, student_id=current_user.id).first()
     if not entry or entry.status == "removed":
         if not entry:
             entry = Enrollment(room_id=room.id, student_id=current_user.id)
             db.session.add(entry)
         entry.status = "requested"
-        record(room.owner_id, "New enrolment request for " + room.title, True)
-    return saved("Request recorded. Your teacher can approve it.")
+        record(room.owner_id, "New enrollment request for " + room.title, True)
+        return saved("Request sent. Waiting for teacher approval.",view="rooms")
+    return saved("You already belong to this classroom." if entry.status=="active"
+                 else "Your request is already waiting for teacher approval.",view="rooms")
 
 
 @portal.route("/classrooms/<int:rid>", methods=["GET", "POST"])
@@ -83,6 +109,8 @@ def classroom(rid):
     if request.method == "POST":
         if not teacher:
             abort(403)
+        if room.archived:
+            abort(409)
         action = value("action")
         if action in ("approve", "remove"):
             row = Enrollment.query.filter_by(room_id=rid, id=number("member")).first_or_404()
@@ -90,9 +118,24 @@ def classroom(rid):
                 abort(409)
             row.status = "active" if action == "approve" else "removed"
             record(row.student_id, ("Joined " if action == "approve" else "Left ") + room.title, True)
-            audit(f"{action} enrolment {row.id}")
+            audit(f"{action} enrollment {row.id}")
         elif action in ("rotate", "revoke"):
             room.code = token_urlsafe(10) if action == "rotate" else None
+        elif action == "share":
+            from .builder import build, build_cards
+            from .storage import publish
+            doc = Definition.query.filter_by(id=number("document"),owner_id=current_user.id,
+                archived=False).with_for_update().first_or_404()
+            build_resource = build_cards if doc.slug.startswith("deck-") else build
+            paper = build_resource(doc.draft,doc.slug)
+            if paper["grade"] != room.grade:
+                abort(400)
+            distribute(doc,publish(paper,doc),[rid],managed={rid})
+            audit(f"Shared resource {doc.id} in {rid}")
+        elif action == "unshare":
+            link = publications().filter(Assignment.id==number("link"),Room.id==rid).with_for_update().first_or_404()
+            link.published = False
+            audit(f"Unshared link {link.id} from {rid}")
         elif action == "edit":
             room.title, room.description = value("title"), value("description", 500, True)
         elif action == "archive":
@@ -101,122 +144,45 @@ def classroom(rid):
             return saved("Classroom archived.")
         else:
             abort(400)
+        if action in ("share","unshare"):
+            return saved("Classroom updated.","classroom",rid=rid,tab=request.args.get("tab","tests"))
         return saved("Classroom updated.", "classroom", rid=rid)
-    from .dashboards import assignment_rows, insights
-    assignments = Assignment.query.filter_by(room_id=rid).order_by(Assignment.id.desc())
-    members, submissions, studies = [], [], []
-    counts, selected = {}, None
+    from .dashboards import resources
+    from .activity import performance
+    context = dict(room=room, teacher=teacher, owner=db.get_or_404(Account, room.owner_id),
+                   school=db.session.get(School,room.school_id) if room.school_id else None)
     if teacher:
-        members = db.session.query(Enrollment, Account).join(Account).filter(
-            Enrollment.room_id == rid, Enrollment.status != "removed").all()
-        query = Sitting.query.join(Assignment).filter(Assignment.room_id == rid)
-        study_query = Study.query.join(Assignment).filter(Assignment.room_id == rid)
-        selected = request.args.get("student", type=int)
+        members = db.session.query(Enrollment,Account).join(Account).filter(
+            Enrollment.room_id==rid,Enrollment.status!="removed").order_by(Account.name).limit(500).all()
+        selected = request.args.get("student",type=int)
         if selected:
-            enrolled(room, selected)
-            query = query.filter(Sitting.student_id == selected)
-            study_query = study_query.filter(Study.student_id == selected)
-        expire_due(query)
-        submissions = query.order_by(Sitting.started.desc()).limit(100).all()
-        studies = study_query.order_by(Study.updated.desc()).limit(100).all()
-        for model, source in ((Study,study_query),(Sitting,query)):
-            counts.update(dict(source.filter(model.completed.is_not(None)).with_entities(
-                model.assignment_id, db.func.count(db.distinct(model.student_id))
-            ).group_by(model.assignment_id).all()))
-        assignments = assignments.all()
-    else:
-        assignments = assignment_rows([rid])
-    names = {u.id: u.name for _, u in members}
-    scores = [r.result["stats"]["score"] for r in submissions if r.result and r.result["stats"]["score"] is not None]
-    return render_template("classroom.html", title=room.title, room=room, teacher=teacher,
-                           counts=counts, selected=names.get(selected), finalized=len(scores),
-                           average=round(sum(scores)/len(scores),1) if scores else None,
-                           members=members, assignments=assignments, submissions=submissions, studies=studies,
-                           names=names, analytics=insights(submissions))
+            enrolled(room,selected)
+        expire_due(Sitting.query.join(Assignment).filter(Assignment.room_id==rid))
+        context["shareable"] = Definition.query.filter_by(owner_id=current_user.id,archived=False).filter(
+            Definition.draft["grade"].as_integer()==room.grade).order_by(Definition.title).all()
+        context.update(members=members,selected=next((u.name for m,u in members if u.id==selected),None))
+        context.update(performance([rid],selected,request.args.get("pending")=="1"))
+    context["resources"] = resources([room], None if teacher else current_user.id)
+    return render_template("classroom.html",title=room.title,**context)
 
 
-def moment(field):
-    raw = value(field, 32, True)
-    try:
-        return datetime.strptime(raw, "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.utc).timestamp() if raw else None
-    except ValueError:
-        abort(400)
-
-
-def publish_work(a):
-    a.published = True
-    for member in Enrollment.query.filter_by(room_id=a.room_id, status="active"):
-        if not a.student_id or member.student_id == a.student_id:
-            record(member.student_id, "Assigned " + a.title, True, f"work:{a.id}:{member.student_id}")
-    audit(f"Published assignment {a.id}")
-
-
-@portal.route("/classrooms/<int:rid>/assign", methods=["GET", "POST"])
-@role("teacher")
-def assign(rid):
-    room = teacher_room(rid)
-    if room.archived:
-        abort(403)
-    hidden = {row.slug for row in Withdrawal.query.all()}
-    options = {"paper:" + k: p["title"] for k,p in PAPERS.items()
-               if p["grade"] == room.grade and available_paper(k) and k not in hidden}
-    options.update({"cards:" + k: d["title"] + " · Flashcards" for k,d in DECKS.items()
-                    if d["grade"] == room.grade and k not in hidden})
-    versions = Edition.query.join(Definition).filter(Definition.owner_id == current_user.id,
-                                                      Definition.archived.is_(False)).all()
-    options.update({"version:" + str(v.id): v.snapshot["title"] + f" · Version {v.id}"
-                    for v in versions if v.snapshot["grade"] == room.grade})
-    if request.method == "POST":
-        if request.form.get("publish"):
-            a = Assignment.query.filter_by(room_id=rid, id=number("publish"), published=False).first_or_404()
-            publish_work(a)
-        else:
-            resource = value("resource")
-            if resource not in options:
-                abort(400)
-            kind, key = resource.split(":")
-            uid = number("student") if request.form.get("student") else None
-            if uid:
-                enrolled(room, uid)
-            a = Assignment(room_id=rid, student_id=uid, title=value("title"),
-                           instructions=value("instructions", 1500, True), starts=moment("starts") or time(),
-                           due=moment("due"), late=bool(request.form.get("late")),
-                           timed=bool(request.form.get("timed")), attempts=number("attempts", 1, 10))
-            if a.due and a.due <= a.starts:
-                abort(400, "Set a deadline after the start.")
-            if kind == "cards":
-                a.deck = key
-            else:
-                a.edition_id = int(key) if kind == "version" else publish(PAPERS[key]).id
-            db.session.add(a)
-            db.session.flush()
-            if request.form.get("action") == "publish":
-                publish_work(a)
-        return saved("Assignment saved.", "classroom", rid=rid)
-    learners = Account.query.join(Enrollment, Enrollment.student_id == Account.id).filter(
-        Enrollment.room_id == rid, Enrollment.status == "active").all()
-    return render_template("assign.html", title="Create assignment", room=room, options=options, learners=learners)
-
-
-@portal.post("/assignments/<int:aid>/start")
+@portal.post("/resources/<int:aid>/start")
 @role("student")
 def start_work(aid):
     uid = current_user.id
     a = authorized_assignment(aid, uid)
-    if a.deck:
-        session["grade"] = DECKS[a.deck]["grade"]
-        return redirect(url_for("practice.study", deck_id=a.deck, assignment=aid))
     edition = db.get_or_404(Edition, a.edition_id)
+    if edition.snapshot["resource"] != "tests":
+        abort(404)
     paper = restore(edition)
     if db.session.get(Withdrawal, paper["id"]):
         abort(404)
     query = Sitting.query.filter_by(student_id=uid, assignment_id=aid)
+    expire_due(query)
     existing = query.filter_by(completed=None).first()
     if existing:
         token = existing.token
     else:
-        if query.count() >= a.attempts:
-            abort(409, "No attempts remaining.")
         token = current_app.extensions["assessment_attempts"].start(
-            None, paper["id"], timed=a.timed, minutes=paper["minutes"], edition=edition, assignment=a)
+            None, paper["id"], timed=paper.get("timing")=="timed" or (paper.get("timing","optional")=="optional" and request.form.get("timer")=="on"), minutes=paper["minutes"], edition=edition, assignment=a)
     return redirect(url_for("assessment.attempt", token=token))

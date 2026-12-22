@@ -1,0 +1,28 @@
+{% set queue=panel=='marking' or request.args.get('pending')=='1' %}
+<form class="filters auto">
+{% if room %}<input type="hidden" name="tab" value="performance">{% endif %}
+{% if queue %}
+{{ ui.select('assessment','Assessment',assessments) }}
+{{ ui.select('learner','Student',learners) }}
+{{ ui.select('status','Status',[('pending','Awaiting marking'),('new','Unmarked'),('draft','Draft'),('final','Finalized'),('released','Released')],'pending',false) }}
+{% endif %}
+{% if room %}{% if selected %}<input type="hidden" name="student" value="{{ request.args.student }}">{% endif %}
+{% if queue %}<input type="hidden" name="pending" value="1">{% endif %}
+{% else %}<input type="hidden" name="view" value="{{ panel }}"><label>Classroom<select name="room"><option value="">All classrooms</option>{% for r in rooms %}<option value="{{ r.id }}" {{ 'selected' if request.args.room==r.id|string }}>{{ r.title }}</option>{% endfor %}</select></label>{% endif %}
+{{ ui.subject() }}{% if queue %}{{ ui.dates() }}{% else %}{{ ui.select('span','Date range',[('all','All time'),('4','Last 4 weeks'),('12','Last 12 weeks')],'all',false) }}{% endif %}
+</form>
+{% if not queue %}
+<div class="metrics">{{ ui.metric('tests',completed,'Tests completed') }}{{ ui.metric('analytics',average|string ~ '%' if average is not none else '—','Average final score') }}{{ ui.metric('marking',completed-finalized,'Awaiting marking') }}{{ ui.metric('cards',rounds,'Rounds completed') }}</div>
+{% if selected %}
+<section><h2>Shared resources</h2><small>Completion for the selected period and subject</small>
+{% for p in resources if not request.args.subject or request.args.subject==p.subject %}<div class="line">{{ p.title }} {{ ui.state('Completed' if p.link in finished else 'No completion') }}</div>{% else %}No matching resources.{% endfor %}</section>
+{% else %}
+<section><div class="line"><h2>Enrolled students · {{ enrolled_count }}</h2><input type="search" id="find-student" placeholder="Search students" aria-label="Search students"></div>
+<table class="records"><thead><tr><th>Student</th><th>Tests submitted</th><th>Average final score</th><th>Card rounds</th><th>Last activity</th><th>Details</th></tr></thead><tbody>
+{% for rid,title,uid,name,n,avg,c,last in roster %}<tr data-learner="{{ name }}"><td><strong>{{ name }}</strong><small>{{ title }}</small></td><td>{{ n }}</td><td>{{ avg|string ~ '%' if avg is not none else '—' }}</td><td>{{ c }}</td><td>{{ last|when if last else '—' }}</td><td><a href="/classrooms/{{ rid }}?student={{ uid }}">View Progress</a></td></tr>{% endfor %}</tbody></table>
+<p id="no-learners" {{ 'hidden' if roster }}>No matching students.</p></section>{% endif %}
+<p>Accuracy uses answered, graded questions. Final scores exclude pending submissions. Flashcard self-ratings show study activity.</p>
+{{ ui.chart(chart,false) }}{{ ui.insights(analytics) }}
+{% endif %}
+{% include 'submissions.html' %}
+{% if not queue %}{% include 'rounds.html' %}{% endif %}

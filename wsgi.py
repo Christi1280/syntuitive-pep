@@ -52,4 +52,12 @@ def safe_error(error):
     if isinstance(error, HTTPException):
         return error
     app.logger.error(json.dumps(dict(endpoint=request.endpoint, error=type(error).__name__)))
+    from app.platform.models import Audit, db
+    from sqlalchemy.exc import SQLAlchemyError
+    try:
+        db.session.rollback()
+        db.session.add(Audit(action=f"Server error {request.endpoint} {type(error).__name__}"))
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
     return "We could not complete your request. Please try again.", 500

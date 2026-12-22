@@ -1,32 +1,53 @@
 from time import time
 from flask import abort, request, jsonify, url_for
-from flask_login import current_user
+from collections import defaultdict
 
 from app.data.activities import DECKS
 from .core import portal, role, record, student
-from .models import db, Study, Rating, Withdrawal, Room
+from .models import db, Study, Rating, Withdrawal, Room, Edition
 from .rooms import authorized_assignment
 
 
-def study_context(deck):
-    aid = request.args.get("assignment", type=int)
-    if "assignment" in request.args and (not aid or not student()):
+def latest_ratings(uid, aid=None, deck=None, version=None):
+    """One current self-rating per card, including cards absent from recent rounds."""
+    query = db.session.query(Study.deck, Study.version, Rating.card, Rating.value,
+        db.func.row_number().over(partition_by=(Study.deck, Study.version, Rating.card),
+                                 order_by=Study.id.desc()).label("rank")
+    ).join(Rating, Rating.study_id == Study.id).filter(Study.student_id == uid, Study.assignment_id == aid)
+    if deck:
+        query = query.filter(Study.deck == deck)
+    ranked = query.subquery()
+    result = defaultdict(dict)
+    for row in db.session.execute(db.select(ranked).where(ranked.c.rank == 1)):
+        if row.version == (version or DECKS.get(row.deck, {}).get("version")):
+            result[row.deck][row.card] = row.value
+    return result
+
+
+def resolve(deck_id):
+    if "assignment" in request.args:
         abort(404)
+    if "resource" in request.args:
+        aid = request.args.get("resource", type=int)
+        if not aid or not student():
+            abort(404)
+        link = authorized_assignment(aid, student())
+        deck = db.get_or_404(Edition, link.edition_id).snapshot
+        if deck["resource"] != "cards" or deck["id"] != deck_id:
+            abort(404)
+        return deck, aid
+    if deck_id not in DECKS or db.session.get(Withdrawal, deck_id):
+        abort(404)
+    return DECKS[deck_id], None
+
+
+def study_context(deck, aid):
     if not student():
         return None
-    if aid:
-        assignment = authorized_assignment(aid, student())
-        if assignment.deck != deck["id"]:
-            abort(404)
-    sessions = Study.query.filter_by(student_id=student(), deck=deck["id"], version=deck["version"],
-                                     assignment_id=aid).order_by(Study.id.desc()).limit(100).all()
-    overall = {}
-    for row in reversed(sessions):
-        overall.update({r.card:r.value for r in row.ratings})
-    latest = sessions[0] if sessions else None
-    return dict(url=url_for("portal.save_study", deck_id=deck["id"], assignment=aid),
-                can_repeat=bool(aid and Study.query.filter_by(assignment_id=aid,student_id=student(),
-                    version=deck["version"]).filter(Study.completed.is_not(None)).count() < assignment.attempts),
+    latest = Study.query.filter_by(student_id=student(), deck=deck["id"], version=deck["version"],
+                                   assignment_id=aid).order_by(Study.id.desc()).first()
+    overall = latest_ratings(student(), aid, deck["id"], deck["version"])[deck["id"]]
+    return dict(url=url_for("portal.save_study", deck_id=deck["id"], resource=aid),
                 overall=overall, state=latest.state if latest else None,
                 id=latest.id if latest else None, revision=latest.revision if latest else None)
 
@@ -34,13 +55,7 @@ def study_context(deck):
 @portal.post("/study/<deck_id>")
 @role("student")
 def save_study(deck_id):
-    deck = DECKS.get(deck_id)
-    if not deck or db.session.get(Withdrawal, deck_id):
-        abort(404)
-    aid = request.args.get("assignment", type=int)
-    assignment = authorized_assignment(aid, student()) if aid else None
-    if assignment and assignment.deck != deck_id:
-        abort(404)
+    deck, aid = resolve(deck_id)
     payload = request.get_json()
     if not isinstance(payload,dict) or not isinstance(payload.get("state"),dict):
         abort(400)
@@ -61,8 +76,6 @@ def save_study(deck_id):
     if (row.id if row else None, row.revision if row else None) != (payload.get("id"), payload.get("revision")):
         abort(409)
     if not row or payload.get("new"):
-        if assignment and query.filter(Study.completed.is_not(None)).count() >= assignment.attempts:
-            abort(409)
         row = Study(student_id=student(), deck=deck_id, version=deck["version"], assignment_id=aid)
         db.session.add(row)
     elif row.completed:
@@ -77,13 +90,7 @@ def save_study(deck_id):
         else:
             row.ratings.append(Rating(card=card, value=rating))
     if state["done"]:
-        if assignment and (set(ratings)!=ids or state["practice"]):
-            abort(400, "Rate every assigned card to finish.")
         row.completed = time()
         record(student(), "Finished " + deck["title"])
-        if assignment:
-            room = db.session.get(Room, assignment.room_id)
-            record(room.owner_id, "Flashcards submitted in " + room.title, True)
     db.session.commit()
-    return jsonify(id=row.id, revision=row.revision, can_repeat=bool(
-        assignment and query.filter(Study.completed.is_not(None)).count() < assignment.attempts))
+    return jsonify(id=row.id, revision=row.revision)

@@ -29,6 +29,19 @@ def digest(raw):
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
+def issue_session(user):
+    nonce = token_urlsafe(32)
+    db.session.add(Ticket(user_id=user.id, purpose="session", digest=digest(nonce),
+                          expires=time()+current_app.permanent_session_lifetime.total_seconds()))
+    return nonce
+
+
+def revoke_session():
+    nonce = session.get("login_nonce")
+    if nonce:
+        Ticket.query.filter_by(purpose="session",digest=digest(nonce)).update({"used":True})
+
+
 def send_ticket(user, purpose):
     code = token_urlsafe(32)
     db.session.add(Ticket(user_id=user.id, digest=digest(code), purpose=purpose,
@@ -90,19 +103,23 @@ def login():
         valid = check_password_hash(user.password if user else DUMMY, request.form.get("password", "")[:129])
         if not valid or not user or not user.enabled or not user.verified:
             return render_template("account.html", title="Log in", error="Check your details and account confirmation."), 401
+        revoke_session()
         session.clear()
         login_user(user)
+        session["login_nonce"] = issue_session(user)
         session["grade_csrf_token"] = token_urlsafe(32)
         if user.grade:
             session["grade"] = user.grade
         audit("Signed in")
-        return saved("Welcome back!")
+        return saved("")
     return render_template("account.html", title="Log in")
 
 
 @portal.post("/logout")
 @role()
 def logout():
+    revoke_session()
+    db.session.commit()
     logout_user()
     session.clear()
     return redirect(url_for("main.index"))
@@ -120,7 +137,8 @@ def recover():
 
 @portal.route("/confirm/<code>", methods=["GET", "POST"])
 def ticket(code):
-    item = Ticket.query.filter_by(digest=digest(code), used=False).with_for_update().first_or_404()
+    item = Ticket.query.filter_by(digest=digest(code), used=False).filter(
+        Ticket.purpose.in_(("verify","reset"))).with_for_update().first_or_404()
     user = db.session.get(Account, item.user_id, with_for_update=True)
     if item.expires < time() or not user.enabled:
         abort(410)
@@ -136,6 +154,7 @@ def ticket(code):
             user.epoch += 1
         Ticket.query.filter_by(user_id=user.id).update({"used": True})
         audit("Account " + item.purpose, user.id)
+        revoke_session()
         session.clear()
         return saved("Account updated. Log in to continue.", "login")
     return render_template("account.html", title="Confirm account" if item.purpose == "verify" else "Reset password",
@@ -145,19 +164,34 @@ def ticket(code):
 @portal.route("/settings", methods=["GET", "POST"])
 @role()
 def settings():
+    from flask import flash
+    user = current_user
+    editable = user.role == "student" and not user.managed_by
     if request.method == "POST":
-        if not check_password_hash(current_user.password, request.form.get("current", "")):
-            abort(400, "Check your current password.")
-        current_user.name = value("name", 60)
-        if current_user.role == "student":
-            current_user.grade = number("grade", 4, 6)
-        if request.form.get("password"):
-            current_user.password = password()
-        if request.form.get("deactivate") == "yes":
-            current_user.enabled = False
-        current_user.epoch += 1
-        Ticket.query.filter_by(user_id=current_user.id).update({"used": True})
-        audit("Settings changed" if current_user.enabled else "Account deactivated")
+        action = value("action")
+        if action == "profile":
+            name = request.form.get("name","").strip()
+            if not name or len(name)>60 or chr(0) in name or (editable and request.form.get("grade") not in ("4","5","6")):
+                flash("Enter a display name of up to 60 characters and select a supported grade.")
+                return render_template("settings.html",title="Settings",editable=editable),400
+            user.name = name
+            if editable:
+                user.grade = number("grade", 4, 6)
+                session["grade"] = user.grade
+            return saved("Profile updated.", "settings")
+        if not check_password_hash(user.password, request.form.get("current", "")):
+            flash("Check your current password.")
+            return render_template("settings.html", title="Settings", editable=editable), 400
+        if action == "security" and request.form.get("password") == request.form.get("confirm"):
+            user.password = password()
+        elif action == "deactivate" and user.role != "student" and request.form.get("deactivate") == "yes":
+            user.enabled = False
+        else:
+            flash("Check your confirmation and try again.")
+            return render_template("settings.html", title="Settings", editable=editable), 400
+        user.epoch += 1
+        Ticket.query.filter_by(user_id=user.id).update({"used": True})
+        audit("Password changed" if user.enabled else "Account deactivated")
         session.clear()
         return saved("Settings saved. All sessions have ended.", "login")
-    return render_template("account.html", title="Account settings")
+    return render_template("settings.html", title="Settings", editable=editable)

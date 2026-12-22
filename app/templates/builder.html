@@ -1,29 +1,39 @@
 {% extends 'portal.html' %}{% import 'tools.html' as t with context %}
 {% block panel %}
-<header class="welcome"><div><p class="eyebrow">Teacher tools</p><h1>Assessment builder</h1></div><a href="/dashboard">My assessments</a></header>
+<div class="line heading"><a href="/dashboard?view={{ 'cards' if cards else 'tests' }}">← My {{ 'Flashcards' if cards else 'Practice Tests' }}</a><small id="save-status" role="status">{{ 'Saved draft' if doc else 'New draft' }}</small></div>
 <form id="builder" method="post">{{ t.csrf() }}<input name="data" type="hidden">
-<section class="stack">
-{{ t.field('title','Assessment title') }}
+<section class="stack"><h2>{{ "Set" if cards else "Test" }} Details</h2>
+{{ t.field('title','Set title' if cards else 'Topic or title (optional)', 'text','',cards) }}
+{% if cards %}{{ t.field('theme','Topic') }}{% endif %}<strong id="suggestion"></strong>
 <div class="pair">{{ t.grade() }}<label>Subject<select name="subject"></select></label></div>
-{{ t.field('description','Introduction','text','',false) }}
-<label>Instructions · one per line<textarea name="instructions"></textarea></label>
-<label>Suggested minutes<input type="number" name="minutes" value="30" min="1" max="180" required></label></section>
+<label>Description<textarea name="description" maxlength="1000"></textarea></label>
+{% if not cards %}<label>Timing<select name="timing"><option value="optional">Student chooses</option><option value="timed">Timed</option><option value="untimed">Untimed</option></select></label>
+<label>Instructions · one per line<textarea maxlength="1500" name="instructions"></textarea></label>
+<label>Duration in minutes<input type="number" name="minutes" value="30" min="1" max="180" required></label>{% endif %}</section>
+<div class="editor-nav actions"><strong id="item-count"></strong><label>Jump to<select id="jump"></select></label><button type="button" id="add" class="button secondary">+ Add {{ 'Card' if cards else 'Question' }}</button>{{ t.submit('Save Draft','save',true) }}<a href="#publish">Publication ↓</a></div>
 <div id="questions"></div>
-<div class="actions"><button type="button" id="add" class="button secondary">+ Add question</button>
-{{ t.submit('Save draft','save',true) }}{{ t.submit('Preview','preview',true) }}{{ t.submit('Publish version','publish') }}
-{% if doc %}{{ t.submit('Duplicate','duplicate',true) }}{{ t.submit('Archive','archive',true) }}{% endif %}</div></form>
+<section id="publish"><h2>Publish to Classrooms</h2><strong id="publication-title"></strong>
+<p>Select all classrooms that should receive this version. Publishing replaces prior versions and removes access for unchecked classrooms. Unfinished work on retired versions closes. Completed history stays available.</p>
+<small>Saving a draft leaves the current publication unchanged.</small>
+{% for room in rooms if room.id in selected_rooms %}<small>Currently available in {{ room.title }}</small>{% endfor %}
+<p role="status" id="selection"></p>
+{% for room in rooms %}<label class="line"><input type="checkbox" name="room" value="{{ room.id }}" data-grade="{{ room.grade }}" {{ 'checked' if room.id in selected_rooms }}>{{ room.title }} · Grade {{ room.grade }}</label>{% else %}<a href="/dashboard?view=rooms">Create a classroom</a>{% endfor %}
+<div class="actions">{{ t.submit('Save Draft','save',true) }}{{ t.submit('Preview','preview',true) }}{{ t.submit('Publish','publish') }}
+{% if doc %}{{ t.submit('Duplicate','duplicate',true) }}{{ t.submit('Archive','archive',true) }}{% endif %}</div></section></form>
 <template id="question">
 <section class="stack">
-<div class="line"><h2></h2><div class="actions"><button type="button" class="button secondary" data-op="up">Move up</button><button type="button" class="button secondary" data-op="down">Move down</button><button type="button" class="button secondary" data-op="remove">Remove</button></div></div>
-<div class="pair">{{ t.field('section','Section title','text','Part 1') }}
+<div class="line"><h2></h2><div class="actions"><button type="button" class="button secondary" data-op="up">Move Up</button><button type="button" class="button secondary" data-op="down">Move Down</button><button type="button" class="button secondary" data-op="duplicate">Duplicate</button><button type="button" class="button secondary" data-op="remove">Remove</button></div></div>
+<div class="pair">{% if cards %}<label>Front · Prompt<textarea name="prompt" maxlength="{{ 1000 if cards else 1500 }}" required></textarea></label><label>Back · Answer<textarea name="answer" maxlength="{{ 2000 if cards else 1000 }}" required></textarea></label></div>
+{% else %}{{ t.field('section','Section title','text','Part 1') }}
 <label>Response type<select name="kind">{% for key,label in kinds.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label></div>
-<label>Question<textarea name="prompt" required></textarea></label>
-<label>Choices · one per line<textarea name="choices"></textarea></label>
-<label><span class="hint"></span><textarea name="answer" required></textarea></label>
-<label>Rubric · one line per mark<textarea name="rubric"></textarea></label>
+<label>Question<textarea name="prompt" maxlength="{{ 1000 if cards else 1500 }}" required></textarea></label>
+<fieldset class="options"><legend>Options · select the correct answer(s)</legend><div></div><button type="button" class="button secondary" data-op="option">Add option</button></fieldset>
+<textarea name="choices" hidden></textarea>
+<label><span class="hint"></span><textarea name="answer" maxlength="{{ 2000 if cards else 1000 }}" required></textarea></label>
+<label>Marking rubric · one line per mark<textarea maxlength="2500" name="rubric"></textarea></label>
 <div class="pair"><label>Marks<input type="number" min="1" max="20" name="marks" value="1" required></label>
 <label>Topic<select name="topic"></select></label></div>
-<label>Worked solution<textarea name="solution"></textarea></label>
+<label>Answer explanation<textarea maxlength="2000" name="solution"></textarea></label>{% endif %}
 </section></template>
-<script type="application/json" id="config">{{ dict(draft=doc.draft if doc else none, subjects=subjects,topics=topics)|tojson }}</script>
+<script type="application/json" id="config">{{ dict(cards=cards,draft=doc.draft if doc else none, subjects=subjects,topics=topics)|tojson }}</script>
 <script src="/static/js/builder.js" defer></script>{% endblock %}

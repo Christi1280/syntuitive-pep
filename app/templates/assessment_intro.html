@@ -5,7 +5,7 @@
 {% block content %}
 {% set descriptions = {
   'literacy': 'Test your literacy skills and prepare for PEP.',
-  'numeracy': 'Practise using numbers to solve everyday problems.',
+  'numeracy': 'Practice using numbers to solve everyday problems.',
   'language-arts': 'Build your reading and language skills for PEP.',
   'mathematics': 'Put your maths skills to work and prepare for PEP.'
 } %}
@@ -22,7 +22,7 @@
     </svg>
     <div>
     <p class="eyebrow">Grade {{ paper.grade }} &middot; {{ subject.name }}</p>
-    <h1 id="intro-title" class="paper-heading">{{ subject.name }} {{ 'Practice Test' if single_choice else 'Performance Task' }}</h1>
+    <h1 id="intro-title" class="paper-heading">{{ paper.title }}</h1>
     <p class="intro-summary">{{ descriptions.get(paper.subject, 'Build your skills and prepare for PEP.') }}</p>
     </div>
     </div>

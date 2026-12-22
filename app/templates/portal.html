@@ -2,14 +2,6 @@
 {% block page_class %}hub{% endblock %}
 {% block page_styles %}<link rel="stylesheet" href="/static/css/platform.css">{% endblock %}
 {% block content %}
-{% if current_user.is_authenticated %}
-<nav class="hub-nav" aria-label="Account">
-  <a href="/dashboard">Dashboard</a>
-  {% if current_user.role == 'student' %}<a href="/dashboard?view=history">History</a><a href="/dashboard?view=analytics">Progress</a>
-  {% elif current_user.role == 'teacher' %}<a href="/builder">Assessment builder</a>{% endif %}
-  <a href="/notifications">Notifications</a><a href="/settings">Settings</a>
-</nav>
-{% endif %}
 {% block panel %}{% endblock %}
 <script defer src="/static/js/portal.js"></script>
 {% endblock %}

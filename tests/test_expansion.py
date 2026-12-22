@@ -47,7 +47,7 @@ class PublicationTests(unittest.TestCase):
                 client = create_app(config, local=local).test_client()
                 with client.session_transaction() as session:
                     session["grade"] = 5
-                self.assertNotIn(b"Reading Garden Station", client.get("/practice").data)
+                self.assertNotIn(b"Grade 5 Mathematics Practice Test 1", client.get("/practice").data)
                 self.assertEqual(client.get(path).status_code, 404)
                 self.assertEqual(client.post(path + "/start").status_code, 404)
                 self.assertEqual(client.get(path + "/art/reading-panel.svg").status_code, 404)

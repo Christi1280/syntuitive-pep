@@ -291,7 +291,7 @@ class MvpRouteTests(unittest.TestCase):
             self.post_grade({"grade": str(grade)}).close()
             response = self.client.get(f"/practice?subject={subject}")
             self.assertEqual(response.status_code, 200)
-            expected = {4: b"Grade 4 Literacy Practice", 5: b"Reading Garden Station", 6: b"No practice papers available yet"}
+            expected = {4: b"Grade 4 Literacy Practice", 5: b"Grade 5 Mathematics Practice Test 1", 6: b"No practice papers available yet"}
             self.assertIn(expected[grade], response.data)
             self.assertNotIn(b"March 2025 Grade 6 Mathematics Performance Task", response.data)
             response.close()
@@ -303,7 +303,7 @@ class MvpRouteTests(unittest.TestCase):
         self.assertEqual(list(choices.values()), ["2/6", "3/4", "1/6", "2/4"])
         self.assertEqual(choices[question["correct_answer"]], "3/4")
         with self.client.get("/practice?subject=unknown") as response:
-            self.assertIn(b"Grade 6 Mathematics CBT Practice", response.data)
+            self.assertIn(b"Grade 6 Mathematics Practice Test 1", response.data)
         self.assertNotIn("science", FLASHCARDS[6])
 
     def test_game_page_embeds_the_unity_player(self):

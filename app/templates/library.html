@@ -1,0 +1,32 @@
+{% set teacher=current_user.role=='teacher' %}{% set cards=panel=='cards' %}
+<form class="filters" id="library" data-kind="{{ panel }}" data-user="{{ current_user.id }}" data-default="{{ '' if teacher else current_user.grade }}">
+{{ ui.search('Find a set' if cards else 'Find a test') }}
+{{ ui.select('grade','Grade',[(4,'Grade 4'),(5,'Grade 5'),(6,'Grade 6')],'' if teacher else current_user.grade) }}{{ ui.subject() }}
+{% if teacher %}{{ ui.select('status','Status',['Draft','Published','Archived']) }}{{ ui.select('sort','Sort by',[('recent','Last updated'),('title','Title A–Z')],'recent',false) }}
+{% else %}{% if cards %}{{ ui.select('topic','Topic',items|map(attribute='topic')|unique(case_sensitive=true)|sort) }}{% endif %}{{ ui.source() }}{% endif %}
+<button class="button secondary" type="reset">Reset</button></form>
+<div class="heading line"><strong id="matches" aria-live="polite"></strong></div>
+{% if cards and not teacher and request.args.get('review')=='weak' %}<p id="weak-note">Sets with cards marked Needs Practice. Reset to see all sets.</p>{% endif %}
+<div id="collection" class="tiles">
+{% if teacher %}
+{% for d in papers %}{% set draft=d.draft %}{% set live=by_doc.get(d.id,[]) %}{% set status='Archived' if d.archived else 'Published' if live else 'Draft' %}
+{% set name=d.title if d.title.startswith('Grade ') else dict(draft,id=d.slug)|educational %}
+<article class="resource" data-grade="{{ draft.grade }}" data-subject="{{ draft.subject }}" data-status="{{ status }}" data-title="{{ name }}" data-updated="{{ draft.updated or 0 }}">
+<div class="caption">{{ ui.subject_icon(draft.subject) }}{{ ui.state(status) }}</div>
+<h3>{{ name }}</h3><small>Grade {{ draft.grade }} · {{ draft.subject|replace("-"," ")|title }}{% if cards %} · {{ draft.theme }}{% endif %}</small><small>{{ draft.questions|length }} {{ 'cards' if cards else 'questions · ' ~ ('Untimed' if draft.timing=='untimed' else draft.minutes ~ ' min') }}</small>
+{% if live %}<small>Available in {{ live|join(', ') }}</small>{% endif %}
+<small>{{ 'Updated ' ~ draft.updated|when if draft.updated else 'Update date unavailable' }}</small>
+{% if not d.archived %}<div class="foot"><a class="button" href="/builder/{{ d.id }}">Edit</a>
+<a href="/builder/{{ d.id }}#publish">Publish &amp; Share</a>
+<details class="more"><summary>More</summary><form method="post" action="/builder/{{ d.id }}">{{ t.csrf() }}<input type="hidden" name="stored" value="1">{{ t.submit('Preview','preview',true) }}{{ t.submit('Duplicate','duplicate',true) }}{{ t.submit('Archive','archive',true) }}</form></details></div>{% endif %}
+</article>{% endfor %}
+{% elif cards %}
+{% for key,sets in items|groupby('subject') %}
+<h2 class="subject-group" data-group="{{ key }}">{{ key|replace('-',' ')|title }} <small></small></h2>
+{% for p in sets if p.updated and not p.finished %}{{ ui.resource(p) }}{% endfor %}
+{% for p in sets if not p.updated or p.finished %}{{ ui.resource(p) }}{% endfor %}
+{% endfor %}
+{% else %}{% for p in items %}{{ ui.resource(p) }}{% endfor %}{% endif %}
+</div>
+<div id="empty" hidden>{{ ui.empty('No matches. Reset the filters or try a different search.',panel) }}</div>
+<button id="more-results" class="button secondary" hidden>Show More</button>

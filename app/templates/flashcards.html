@@ -14,6 +14,7 @@
   </div>
   <img src="{{ url_for('static', filename='images/library/cards.svg') }}" alt="" width="280" height="160">
 </section>
+{% if not current_user.is_authenticated %}<p class="guest-progress">Practice as a guest or <a href="/login">log in</a> to save your progress across devices.</p>{% endif %}
 <section class="library-filters">
   <h2 id="grade-title">Select your grade</h2>
   <form class="library-grades" method="post" action="{{ url_for('main.set_grade') }}" aria-labelledby="grade-title">

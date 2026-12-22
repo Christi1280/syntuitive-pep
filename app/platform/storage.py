@@ -11,6 +11,7 @@ from flask_login import current_user
 from app.assessment.attempts import Attempt
 from app.assessment.catalog import PAPERS, available_paper
 from app.assessment.results import report
+from app.assessment.scoring import mark_question
 from app.data.nsc import classification, TOPICS
 from .core import record, student
 from .models import db, Definition, Edition, Sitting, Response, Withdrawal
@@ -40,7 +41,7 @@ def publish(paper, definition=None):
     raw = encode(paper)
     data = decode(raw)
     topics = {}
-    for q in data["questions"]:
+    for q in data.get("questions", []):
         for field in q["fields"]:
             mapping = classification(paper, q, field)
             topic = field.get("topic") or (mapping["topic"] if mapping["verified"] else None)
@@ -72,6 +73,8 @@ def publish(paper, definition=None):
 
 def restore(edition):
     paper = decode(edition.snapshot)
+    from .titles import title
+    paper["title"] = title(paper)
     questions = {q["id"]: q for q in paper["questions"]}
     for section in paper["sections"]:
         section["questions"] = [questions[q["id"]] for q in section["questions"]]
@@ -87,8 +90,12 @@ def released(row):
 
 
 def calculate(row, paper, responses):
-    data = report(paper, responses, released(row).get("scores"))
+    automatic = (row.result or {}).get("automatic")
+    if automatic is None:
+        automatic = {q["id"]: mark_question(q, responses) for q in paper["questions"]}
+    data = report(paper, responses, released(row).get("scores"), automatic)
     row.result = {k: data[k] for k in ("stats", "strands", "unclassified")}
+    row.result["automatic"] = automatic
 
 
 def finish(row, paper, responses):
@@ -128,13 +135,12 @@ class DatabaseStore:
             uid = uid or owner_id()
             edition = edition or publish(PAPERS[paper_id])
             deadline = now + minutes * 60 if timed else None
-            if assignment and assignment.due and not assignment.late:
-                deadline = min(deadline or assignment.due, assignment.due)
             row = Sitting(token=token_urlsafe(24), student_id=uid, guest=None if uid else hashed(owner),
                           started=now, deadline=deadline, edition_id=edition.id,
                           assignment_id=assignment.id if assignment else None)
             db.session.add(row)
-            record(uid, "Started " + edition.snapshot["title"])
+            from .titles import title
+            record(uid, "Started " + title(edition.snapshot))
             db.session.commit()
             return row.token
 
@@ -143,7 +149,7 @@ class DatabaseStore:
         with nullcontext() if has_app_context() else self.app.app_context():
             uid = owner_id()
             now = self.clock()
-            if not token or not owner:
+            if not token or (not uid and not owner):
                 yield None, now
                 return
             query = Sitting.query.filter_by(token=token, student_id=uid)
@@ -165,6 +171,7 @@ class DatabaseStore:
                             row.position, row.generation,
                             {a.question: a.revision for a in row.answers if a.revision})
             state.paper, state.feedback = paper, released(row)
+            state.automatic = (row.result or {}).get("automatic")
             state.assigned = bool(row.assignment_id)
             state.expire(now)
             yield state, now

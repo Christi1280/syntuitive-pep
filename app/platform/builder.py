@@ -11,7 +11,9 @@ from app.data.activities import SUBJECT_PAIRS
 from .core import role, portal, saved, value, audit, record
 from .models import db, Definition, Assignment, Sitting, Mark
 from .storage import publish, answers, restore, calculate
-from .rooms import teacher_room
+from .rooms import teacher_room, distribute
+from .models import Room, Account
+from hashlib import sha256
 
 KINDS = {"choice":"Multiple choice", "boolean":"True or false", "multiple":"Select several",
          "number":"Number", "short":"Short text", "blank":"Fill in the blank", "written":"Written response"}
@@ -31,6 +33,9 @@ def build(data, slug):
         abort(400, "Choose a subject for this grade.")
     duration = data.get("minutes")
     if type(duration) != int or not 1 <= duration <= 180:
+        abort(400)
+    timing = data.get("timing","optional")
+    if timing not in ("optional","timed","untimed"):
         abort(400)
     questions, sections = [], []
     rows = data.get("questions")
@@ -80,17 +85,61 @@ def build(data, slug):
                  solution=clean(row.get("solution",""), 2000, False), fields=[field])
         questions.append(q)
         sections[-1]["questions"].append(q)
-    return dict(id=slug, title=clean(data.get("title"),100), grade=grade, subject=subject, minutes=duration,
+    paper = dict(resource="tests", id=slug, title=heading(data), grade=grade, subject=subject, minutes=duration,
                 type="Performance Task", intro=clean(data.get("description",""),1000,False),
                 instructions=clean(data.get("instructions",""),1500,False).splitlines(), references=[],
                 sections=sections, questions=questions, topics=[])
+    # Preserve existing edition digests for unchanged student-choice tests.
+    if timing != "optional":
+        paper["timing"] = timing
+    return paper
+
+
+def heading(data):
+    prefix = f"Grade {data['grade']} {data['subject'].replace('-', ' ').title()}"
+    topic = clean(data.get("title", ""), 100, False)
+    if topic.startswith(prefix + " — "):
+        topic = topic[len(prefix)+3:]
+    return prefix + (" — " + topic if topic else " Practice Test")
+
+
+def build_cards(data, slug):
+    if not isinstance(data, dict) or type(data.get("grade")) != int or data.get("subject") not in SUBJECT_PAIRS.get(data["grade"], ()):
+        abort(400)
+    topic = clean(data.get("theme"), 100)
+    rows = data.get("questions")
+    if not isinstance(rows, list) or not rows:
+        abort(400, "Add a card.")
+    cards, seen = [], set()
+    for row in rows:
+        if not isinstance(row, dict):
+            abort(400)
+        front, back = clean(row.get("prompt"), 1000), clean(row.get("answer"), 2000)
+        key = sha256((front + chr(0) + back).encode()).hexdigest()[:24]
+        if key in seen:
+            abort(400, "Remove duplicate cards.")
+        seen.add(key)
+        cards.append(dict(id=key, question=front, answer=back))
+    clean(data.get("title"), 100)
+    deck = dict(resource="cards", id=slug, title=heading(data), grade=data["grade"],
+                subject=data["subject"], topic=topic, cards=cards)
+    if description := clean(data.get("description",""),1000,False):
+        deck["description"] = description
+    deck["version"] = sha256(json.dumps(deck, sort_keys=True).encode()).hexdigest()
+    return deck
 
 
 @portal.route("/builder", defaults={"did":None}, methods=["GET","POST"])
 @portal.route("/builder/<int:did>", methods=["GET","POST"])
 @role("teacher")
 def builder(did):
-    doc = Definition.query.filter_by(id=did, owner_id=current_user.id, archived=False).first_or_404() if did else None
+    doc = Definition.query.filter_by(id=did, owner_id=current_user.id, archived=False).with_for_update().first_or_404() if did else None
+    cards = doc.slug.startswith("deck-") if doc else request.args.get("kind") == "cards"
+    rooms = Room.query.filter_by(owner_id=current_user.id, archived=False).order_by(Room.title).limit(200).all()
+    from .dashboards import eligible_rooms
+    rooms = eligible_rooms(rooms)
+    from .rooms import publications
+    selected_rooms = {r for r, in publications().filter(Definition.id==did).with_entities(Room.id)} if doc else set()
     if request.method == "POST":
         action = value("action")
         if action not in {"publish","preview","save","duplicate","archive"} or (action=="archive" and not doc):
@@ -98,26 +147,37 @@ def builder(did):
         if doc and action == "archive":
             doc.archived = True
             audit(f"Archived assessment {did}")
-            return saved("Assessment archived.")
+            return saved("Resource archived.",view="cards" if cards else "tests")
         try:
-            data = json.loads(value("data", 500000))
+            stored = doc and action in {"preview","duplicate"} and request.form.get("stored")=="1"
+            data = doc.draft if stored else json.loads(value("data", 500000))
         except (ValueError, RecursionError):
             abort(400)
         if not doc or action == "duplicate":
-            doc = Definition(owner_id=current_user.id, slug="custom-" + token_hex(12))
+            doc = Definition(owner_id=current_user.id, slug=("deck-" if cards else "custom-") + token_hex(12))
             db.session.add(doc)
-        paper = build(data, doc.slug)
-        doc.draft, doc.title = data, paper["title"]
+        paper = (build_cards if cards else build)(data, doc.slug)
+        if not stored or action=="duplicate":
+            doc.draft, doc.title = dict(data, updated=time()), paper["title"]
         db.session.flush()
         if action == "publish":
+            selected = set(request.form.getlist("room"))
+            allowed = {str(r.id) for r in rooms if r.grade == paper["grade"]}
+            if not selected or not selected <= allowed:
+                abort(400, "Select your classrooms for this grade.")
             edition = publish(paper, doc)
+            distribute(doc, edition, {int(i) for i in selected}, managed={r.id for r in rooms})
             audit(f"Published assessment version {edition.id}")
-            return saved("Version ready to assign from a classroom.")
+            suffix = "s" if len(selected)!=1 else ""
+            return saved(f"{doc.title} published to {len(selected)} classroom{suffix}.")
         if action == "preview":
             db.session.commit()
-            return render_template("preview.html", title="Assessment preview", paper=paper, doc=doc)
+            if cards:
+                return render_template("study.html",deck=paper,cards=paper["cards"],sync=None,
+                    subject={"name":paper["subject"].replace("-"," ").title()},preview=doc.id)
+            return render_template("preview.html", title="Flashcard Preview" if cards else "Practice Test Preview", paper=paper, doc=doc)
         return saved("Draft saved.", "builder", did=doc.id)
-    return render_template("builder.html", title="Assessment builder", doc=doc, topics=TOPICS,
+    return render_template("builder.html", title="Flashcard Builder" if cards else "Practice Test Builder", cards=cards, selected_rooms=selected_rooms, rooms=rooms, doc=doc, topics=TOPICS,
                            subjects=SUBJECT_PAIRS, kinds=KINDS)
 
 
@@ -131,7 +191,8 @@ def mark(sid):
     paper, responses = restore(row.edition), answers(row)
     items = []
     for q in paper["questions"]:
-        for f, result in zip(q["fields"], mark_question(q, responses)):
+        rows = row.result.get("automatic", {}).get(q["id"]) or mark_question(q, responses)
+        for f, result in zip(q["fields"], rows, strict=True):
             items.append((q, f, result, q["id"]+"."+f["id"]))
     mark = row.marking or Mark(teacher_id=current_user.id)
     if request.method == "POST":
@@ -164,5 +225,5 @@ def mark(sid):
             mark.draft = data
             audit(f"{action} marking {sid} {scores}")
         return saved("Marking updated.", "mark", sid=sid)
-    return render_template("mark.html", title="Review submission", items=items, room=room,
-                           paper=paper, draft=mark.draft or {"scores":{}}, final=mark.final)
+    return render_template("mark.html", title="Manual Marking", items=items, room=room,
+                           learner=db.get_or_404(Account,row.student_id), released=mark.released, paper=paper, draft=mark.draft or {"scores":{}}, final=mark.final)

@@ -1,0 +1,30 @@
+{% if panel in ['marking','analytics'] %}{% include 'performance.html' %}
+{% elif panel in ['tests','cards'] %}
+<div class="heading line"><p>Manage your private drafts and classroom publications.</p><a class="button" href="/builder{{ '?kind=cards' if panel=='cards' }}">{{ 'Create Flashcard Set' if panel=='cards' else 'Create Practice Test' }}</a></div>
+{% include 'library.html' %}
+{% else %}
+{% if panel=='home' %}
+<header class="hello room-banner"><div>Teacher overview<h1>Welcome back, {{ current_user.name }}!</h1>Manage your classrooms and follow your students’ progress.</div>{{ symbol('book') }}</header>
+<div class="metrics">{{ ui.metric('rooms',rooms|length,'Active classrooms') }}{{ ui.metric('book',learners,'Enrolled students') }}{{ ui.metric('tests',created,'Resources created') }}{{ ui.metric('marking',pending,'Tests awaiting marks') }}</div>
+<div class="actions"><a class="button" href="?view=rooms#create">Create Classroom</a><a class="button secondary" href="/builder">Create Practice Test</a><a class="button secondary" href="/builder?kind=cards">Create Flashcard Set</a><a class="button secondary" href="?view=marking">Manual Marking</a><a class="button secondary" href="?view=analytics">Student Progress</a></div>
+{% endif %}
+{% if panel=='home' %}<div class="heading line"><h2>Classrooms</h2><a href="?view=rooms">All Classrooms →</a></div>{% endif %}
+{% if panel=='rooms' %}<div class="line heading"><p>Manage enrolment, class codes and shared resources.</p><a href="#create" class="button">Create Classroom</a></div>{% endif %}
+{% if requests %}<section><h2>Pending join requests</h2>{% for r in requests %}<div class="line">{{ r.title }}<a href="/classrooms/{{ r.id }}#requests">Review {{ counts[r.id].requested }}</a></div>{% endfor %}</section>{% endif %}
+<div class="tiles">{% for r in (rooms[:3] if panel=='home' else rooms) %}
+<article class="resource"><div class="caption"><span class="stamp">{{ symbol('rooms') }}</span> Grade {{ r.grade }}</div><h3>{{ r.title }}</h3>
+<small>{% set n=counts[r.id].get('active',0) %}{{ n }} student{{ 's' if n!=1 }} · {{ resource_counts.get(r.id,0) }} resource{{ 's' if resource_counts.get(r.id,0)!=1 }}</small>
+<a href="/classrooms/{{ r.id }}#requests">{{ counts[r.id].get('requested',0) }} pending request{{ 's' if counts[r.id].get('requested',0)!=1 }}</a>
+<div class="foot"><a class="button secondary" href="/classrooms/{{ r.id }}">Manage Classroom</a></div></article>
+{% else %}{{ ui.empty('Create a classroom to start sharing resources.','rooms') }}{% endfor %}</div>
+{% if panel=='rooms' %}<div class="pair"><section id="create"><h2>Create Classroom</h2>
+<form method="post" action="/classrooms" class="stack">{{ t.csrf() }}{{ t.field('title','Class name') }}{{ t.grade() }}
+{{ t.field('description','Description','text','',false) }}
+<label>School<select name="school"><option value="">Independent</option>{% for m,s in schools if m.status=='active' %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></label>{{ t.submit('Create Classroom') }}</form></section>
+{% for m,s in schools %}<section>{{ s.name }} · {{ m.status }}{% if m.status=='invited' %}<form method="post" action="/membership/{{ m.id }}">{{ t.csrf() }}{{ t.submit('Accept invitation') }}</form>{% endif %}</section>{% endfor %}</div>
+{% else %}
+<section><h2>Recently updated resources</h2>{% for d in updated %}<div class="line"><a href="/builder/{{ d.id }}">{{ d.title }}</a><small>{{ d.draft.updated|when if d.draft.updated else 'Update date unavailable' }}</small></div>{% else %}{{ ui.empty('Create your first test or flashcard set.') }}{% endfor %}</section>
+<div class="pair"><section><h2>Recently Published</h2>{% for did,name,class_name,date in recent %}<div class="line"><div><a href="/builder/{{ did }}">{{ name }}</a><small>{{ class_name }} · {{ date|when }}</small></div></div>{% else %}{{ ui.empty('Your publications will appear here.') }}{% endfor %}</section>
+<section><h2>Pending Marking</h2>{% for r in waiting %}<div class="line"><div><b>{{ names[r.student_id] }}</b><small>{{ r.edition.snapshot|educational }} · {{ r.completed|when }}</small></div><a href="/mark/{{ r.id }}">Mark</a></div>{% else %}{{ ui.empty('No responses waiting for marking.','marking') }}{% endfor %}</section></div>
+{% include 'submissions.html' %}{% include 'rounds.html' %}
+{% endif %}{% endif %}

@@ -10,16 +10,9 @@
 {{ t.field('name','First name or nickname') }}{{ t.grade() }}
 {{ t.field('email','Guardian email for students or work email for teachers','email') }}
 <p>Students, ask your guardian to set up your account. Teachers can ignore the grade selection.</p>
-{% elif title=='Account settings' %}
-{{ t.field('name','Display name','text',current_user.name) }}
-{% if current_user.role=='student' %}{{ t.grade(current_user.grade) }}{% endif %}
-{{ t.field('current','Current password','password') }}
-{{ t.field('password','New password · optional, at least 12 characters','password','',false) }}
-<label><input type="checkbox" name="deactivate" value="yes"> Deactivate my account and end access</label>
-<p>Saving ends all current sessions.</p>
 {% elif title=='Confirm account' %}
 <p>Confirm {{ target.username }} to activate this account.</p>
-{% if guardian %}<label><input type="checkbox" name="consent" required> I am the parent or guardian and agree to storing the student’s nickname, grade, learning records and classroom activity. Teachers can see work assigned in their classes.</label>{% endif %}
+{% if guardian %}<label><input type="checkbox" name="consent" required> I am the parent or guardian and agree to storing the student’s nickname, grade, learning records and classroom activity. Teachers can see activity on their classroom resources.</label>{% endif %}
 {% elif title=='Recover access' %}<p>Request a private link by email. For school-managed accounts, contact your school administrator.</p>{% endif %}
 {% if title in ['Log in','Sign up','Recover access'] %}{{ t.field('username','Username' ~ (' · 4–40 letters, digits, _ or -' if title=='Sign up' else '')) }}{% endif %}
 {% if title in ['Sign up','Reset password'] %}{{ t.field('password','Password · at least 12 characters','password') }}{% elif title=='Log in' %}
