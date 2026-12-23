@@ -2,7 +2,9 @@ document.addEventListener('submit', event => {
   const button = event.submitter;
   const prompts = {
     unshare: 'Stop sharing with this class? Completed work will remain in history.',
-    archive: 'Archive this item and close it to new work?',
+    archive: event.target.id === 'builder'
+      ? 'Archive this resource? Students will lose access and unsaved changes will be discarded.'
+      : 'Archive this item and close it to new work?',
     remove: 'Remove access for this member?',
     revoke: location.pathname === '/admin' ? 'Remove school access and return this account to the teacher role?' : 'Close this class code to new requests?',
     rotate: 'Replace this code? The previous code will stop working.',

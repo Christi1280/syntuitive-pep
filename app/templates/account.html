@@ -1,6 +1,8 @@
 {% extends 'portal.html' %}
 {% import 'tools.html' as t with context %}
 {% block panel %}
+<div class="access-layout">
+<div class="access-art"><img src="/static/images/home/studying-together.svg" alt="" width="560" height="420"><p>Learn. Interact. Excel.</p></div>
 <section class="identity">
 <p class="eyebrow">SYNTECH ACADEMY</p><h1>{{ title }}</h1>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
@@ -21,5 +23,5 @@
 {{ t.submit('Save settings' if title=='Account settings' else title) }}
 </form>
 {% if title=='Log in' %}<div class="line"><a href="/recover">Forgot password?</a><a href="/register">Create account</a></div>{% endif %}
-</section>
+</section></div>
 {% endblock %}

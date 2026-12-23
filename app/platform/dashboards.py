@@ -187,13 +187,16 @@ def dashboard():
                     rooms.sort(key=lambda r:last.get(r.id,0),reverse=True)
                     context.update(last=last,request_count=sum(n.get("requested",0) for n in counts.values()))
                     docs = Definition.query.filter_by(owner_id=uid)
-                    context.update(created=docs.count(),updated=docs.filter_by(archived=False).order_by(
+                    context.update(updated=docs.filter_by(archived=False).order_by(
                         Definition.draft["updated"].as_float().desc().nullslast(),Definition.id.desc()).limit(5).all(),
                         requests=[r for r in rooms if counts[r.id].get("requested")])
                     context.update(performance(ids,preview=True))
-                    context.update(recent=published.with_entities(Definition.id,Assignment.title,Room.title,
-                        Assignment.starts).order_by(Assignment.id.desc()).limit(5).all(),
-                        live=published.with_entities(Definition.id).distinct().count(),
+                    # Compare both activity types by the timestamp displayed to teachers.
+                    events = [(row.completed or row.started, row, "Submitted" if row.completed else "Started",
+                               educational(row.edition.snapshot)) for row in context["submissions"]]
+                    events.extend((row.updated, row, "Studied", context["deck_names"][row.assignment_id])
+                                  for row in context["studies"])
+                    context.update(events=sorted(events, key=lambda event: event[0], reverse=True)[:5],
                         pending=query.filter(Sitting.result["stats"]["pending"].as_integer()>0).count(),
                         learners=Enrollment.query.filter(Enrollment.room_id.in_(ids),Enrollment.status=="active")
                             .with_entities(Enrollment.student_id).distinct().count())

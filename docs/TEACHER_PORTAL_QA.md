@@ -10,29 +10,31 @@ The live title suggestion and server heading helper both assumed a practice test
 
 ## Chrome captures
 
-The populated pages used synthetic school data. Each screenshot shows the visible viewport. Open the linked files to inspect full resolution.
+The populated pages used synthetic school data. The table links to viewport captures. Additional workflow screenshots can include the full page.
+
+For a six-screen desktop review, run `python -m tests.check_teacher_browser` using the isolated browser environment in [Verification](VERIFICATION.md). This refreshes the viewport captures and copies Overview, Classrooms, both builders, Student Progress and Manual Marking into `docs/platform/portal-qa/review/`. Run `python -m tests.check_platform_browser` to refresh the teacher workflow captures. Both scripts overwrite stable filenames. The local review copies and alternate workflow captures are ignored by Git.
 
 | Page | Desktop 1440 | Mobile 390 | Empty desktop / mobile |
 | --- | --- | --- | --- |
-| Overview | [Desktop](platform/portal-qa/volume-overview-1440.png) | [Mobile](platform/portal-qa/volume-overview-390.png) | [Desktop](platform/portal-qa/empty-overview.png) / [Mobile](platform/portal-qa/empty-overview-390.png) |
-| Classrooms | [Desktop](platform/portal-qa/volume-directory-1440.png) | [Mobile](platform/portal-qa/volume-directory-390.png) | [Desktop](platform/portal-qa/empty-directory.png) / [Mobile](platform/portal-qa/empty-directory-390.png) |
-| Practice tests | [Desktop](platform/portal-qa/volume-tests-1440.png) | [Mobile](platform/portal-qa/volume-tests-390.png) | [Desktop](platform/portal-qa/empty-tests.png) / [Mobile](platform/portal-qa/empty-tests-390.png) |
-| Flashcards | [Desktop](platform/portal-qa/volume-sets-1440.png) | [Mobile](platform/portal-qa/volume-sets-390.png) | [Desktop](platform/portal-qa/empty-sets.png) / [Mobile](platform/portal-qa/empty-sets-390.png) |
-| Student progress | [Desktop](platform/portal-qa/volume-progress-1440.png) | [Mobile](platform/portal-qa/volume-progress-390.png) | [Desktop](platform/portal-qa/empty-progress.png) / [Mobile](platform/portal-qa/empty-progress-390.png) |
-| Marking queue | [Desktop](platform/portal-qa/volume-queue-1440.png) | [Mobile](platform/portal-qa/volume-queue-390.png) | [Desktop](platform/portal-qa/empty-queue.png) / [Mobile](platform/portal-qa/empty-queue-390.png) |
-| Test builder with 30 questions | [Desktop](platform/portal-qa/volume-test_editor-1440.png) | [Mobile](platform/portal-qa/volume-test_editor-390.png) | — |
-| Flashcard builder with 24 cards | [Desktop](platform/portal-qa/volume-set_editor-1440.png) | [Mobile](platform/portal-qa/volume-set_editor-390.png) | — |
-| Manual marking | [Desktop](platform/portal-qa/volume-grading-1440.png) | [Mobile](platform/portal-qa/volume-grading-390.png) | — |
-| Roster and invitations | [Desktop](platform/portal-qa/volume-students-1440.png) | [Mobile](platform/portal-qa/volume-students-390.png) | — |
-| Classroom tests | [Desktop](platform/portal-qa/volume-papers-1440.png) | [Mobile](platform/portal-qa/volume-papers-390.png) | — |
-| Classroom flashcards | [Desktop](platform/portal-qa/volume-cards-1440.png) | [Mobile](platform/portal-qa/volume-cards-390.png) | — |
-| Classroom analytics | [Desktop](platform/portal-qa/volume-classroom-1440.png) | [Mobile](platform/portal-qa/volume-classroom-390.png) | — |
-| Individual progress | [Desktop](platform/portal-qa/volume-individual-1440.png) | [Mobile](platform/portal-qa/volume-individual-390.png) | — |
-| Profile | [Desktop](platform/portal-qa/volume-profile-1440.png) | [Mobile](platform/portal-qa/volume-profile-390.png) | — |
-| Security | [Desktop](platform/portal-qa/volume-security-1440.png) | [Mobile](platform/portal-qa/volume-security-390.png) | — |
-| Account | [Desktop](platform/portal-qa/volume-account-1440.png) | [Mobile](platform/portal-qa/volume-account-390.png) | — |
+| Overview | [Desktop](platform/portal-qa/Desktop/volume-overview-1440.png) | [Mobile](platform/portal-qa/Mobile/volume-overview-390.png) | [Desktop](platform/portal-qa/Empty%20States/empty-overview.png) / [Mobile](platform/portal-qa/Empty%20States/empty-overview-390.png) |
+| Classrooms | [Desktop](platform/portal-qa/Desktop/volume-directory-1440.png) | [Mobile](platform/portal-qa/Mobile/volume-directory-390.png) | [Desktop](platform/portal-qa/Empty%20States/empty-directory.png) / [Mobile](platform/portal-qa/Empty%20States/empty-directory-390.png) |
+| Practice tests | [Desktop](platform/portal-qa/Desktop/volume-tests-1440.png) | [Mobile](platform/portal-qa/Mobile/volume-tests-390.png) | [Desktop](platform/portal-qa/Empty%20States/empty-tests.png) / [Mobile](platform/portal-qa/Empty%20States/empty-tests-390.png) |
+| Flashcards | [Desktop](platform/portal-qa/Desktop/volume-sets-1440.png) | [Mobile](platform/portal-qa/Mobile/volume-sets-390.png) | [Desktop](platform/portal-qa/Empty%20States/empty-sets.png) / [Mobile](platform/portal-qa/Empty%20States/empty-sets-390.png) |
+| Student progress | [Desktop](platform/portal-qa/Desktop/volume-progress-1440.png) | [Mobile](platform/portal-qa/Mobile/volume-progress-390.png) | [Desktop](platform/portal-qa/Empty%20States/empty-progress.png) / [Mobile](platform/portal-qa/Empty%20States/empty-progress-390.png) |
+| Marking queue | [Desktop](platform/portal-qa/Desktop/volume-queue-1440.png) | [Mobile](platform/portal-qa/Mobile/volume-queue-390.png) | [Desktop](platform/portal-qa/Empty%20States/empty-queue.png) / [Mobile](platform/portal-qa/Empty%20States/empty-queue-390.png) |
+| Test builder with 30 questions | [Desktop](platform/portal-qa/Desktop/volume-test_editor-1440.png) | [Mobile](platform/portal-qa/Mobile/volume-test_editor-390.png) | — |
+| Flashcard builder with 24 cards | [Desktop](platform/portal-qa/Desktop/volume-set_editor-1440.png) | [Mobile](platform/portal-qa/Mobile/volume-set_editor-390.png) | — |
+| Manual marking | [Desktop](platform/portal-qa/Desktop/volume-grading-1440.png) | [Mobile](platform/portal-qa/Mobile/volume-grading-390.png) | — |
+| Roster and invitations | [Desktop](platform/portal-qa/Desktop/volume-students-1440.png) | [Mobile](platform/portal-qa/Mobile/volume-students-390.png) | — |
+| Classroom tests | [Desktop](platform/portal-qa/Desktop/volume-papers-1440.png) | [Mobile](platform/portal-qa/Mobile/volume-papers-390.png) | — |
+| Classroom flashcards | [Desktop](platform/portal-qa/Desktop/volume-cards-1440.png) | [Mobile](platform/portal-qa/Mobile/volume-cards-390.png) | — |
+| Classroom analytics | [Desktop](platform/portal-qa/Desktop/volume-classroom-1440.png) | [Mobile](platform/portal-qa/Mobile/volume-classroom-390.png) | — |
+| Individual progress | [Desktop](platform/portal-qa/Desktop/volume-individual-1440.png) | [Mobile](platform/portal-qa/Mobile/volume-individual-390.png) | — |
+| Profile | [Desktop](platform/portal-qa/Desktop/volume-profile-1440.png) | [Mobile](platform/portal-qa/Mobile/volume-profile-390.png) | — |
+| Security | [Desktop](platform/portal-qa/Desktop/volume-security-1440.png) | [Mobile](platform/portal-qa/Mobile/volume-security-390.png) | — |
+| Account | [Desktop](platform/portal-qa/Desktop/volume-account-1440.png) | [Mobile](platform/portal-qa/Mobile/volume-account-390.png) | — |
 
-Additional captures include [classroom creation](platform/portal-qa/create-class.png), [sharing](platform/portal-qa/publication.png), [test preview](platform/portal-qa/preview.png), [card preview](platform/portal-qa/card-preview.png), [tablet test builder](platform/portal-qa/volume-test_editor-768.png), [tablet marking](platform/portal-qa/volume-grading-768.png), [tablet learner progress](platform/portal-qa/volume-individual-768.png).
+Additional captures include [classroom creation](platform/portal-qa/Desktop/create-class.png), [sharing](platform/portal-qa/Desktop/publication.png), [test preview](platform/portal-qa/Desktop/preview.png), [card preview](platform/portal-qa/Desktop/card-preview.png), [tablet test builder](platform/portal-qa/Tablet/volume-test_editor-768.png), [tablet marking](platform/portal-qa/Tablet/volume-grading-768.png), [tablet learner progress](platform/portal-qa/Tablet/volume-individual-768.png).
 
 ## Verification
 

@@ -3,10 +3,27 @@
   const menu = document.getElementById('account');
   const trigger = menu.querySelector('summary');
   const links = [...menu.querySelectorAll('a,button')];
+  const sections = [...document.querySelectorAll('#rail a[href*="#"]')];
+  if (sections.length) {
+    function locateSection() {
+      const active = sections.find(link => link.hash === location.hash && link.pathname === location.pathname);
+      for (const link of sections) {
+        if (link === active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
+      const overview = document.querySelector('#rail a[href$="view=home"]');
+      if (active) overview.removeAttribute('aria-current');
+      else if (document.querySelector('.operations')) overview.setAttribute('aria-current','page');
+    }
+    window.addEventListener('hashchange', locateSection);
+    locateSection();
+    for (const link of sections) link.addEventListener('click', () => drawer.setAttribute('aria-expanded','false'));
+  }
   const expanded = () => drawer.getAttribute('aria-expanded') === 'true';
   drawer.onclick = () => {
     menu.open = false;
     drawer.setAttribute('aria-expanded', !expanded());
+    if (expanded()) document.querySelector('#rail a:not(:first-child)')?.focus();
   };
   function closeOutside(event) {
     if (!menu.contains(event.target)) menu.open = false;
@@ -200,13 +217,14 @@
       const toggle = document.createElement('button');
       toggle.type = 'button';
       toggle.textContent = 'Show';
-      toggle.setAttribute('aria-label','Show ' + field.parentNode.textContent.trim());
+      const label = field.parentNode.textContent.trim();
+      toggle.setAttribute('aria-label','Show ' + label);
       field.parentNode.classList.add('password');
       field.after(toggle);
       toggle.onclick = () => {
         field.type = field.type === 'password' ? 'text' : 'password';
         toggle.textContent = field.type === 'password' ? 'Show' : 'Hide';
-        toggle.setAttribute('aria-label',toggle.textContent+' '+field.name+' password');
+        toggle.setAttribute('aria-label',toggle.textContent+' '+label);
       };
     }
     const confirm = profile.querySelector('[name=confirm]');
@@ -232,7 +250,8 @@
   const editor = document.querySelector('#marks,#builder');
   if (editor) {
     let dirty = false;
-    editor.addEventListener('input', () => {
+    editor.addEventListener('input', event => {
+      if (editor.id === 'builder' && (event.target.id === 'jump' || event.target.name === 'room')) return;
       dirty = true;
       const note = document.getElementById('save-status');
       if (note) note.textContent = 'Unsaved changes';
@@ -254,8 +273,14 @@
         if (!response.ok) throw Error();
         const result = await response.json();
         if (!result.next) throw Error();
+        const next = new URL(result.next, location.href);
+        if (editor.id === 'builder' && e.submitter?.value === 'save') {
+          // A fragment-only navigation leaves the old editor inert after saving.
+          const item = document.getElementById('jump')?.selectedIndex;
+          if (item > 0) next.searchParams.set('item', item + 1);
+        }
         dirty = false;
-        location.replace(result.next);
+        location.replace(next);
       } catch {
         editor.inert = false;
         note.textContent = 'Not saved. Check your entries and connection, then try again.';

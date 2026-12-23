@@ -290,3 +290,16 @@
   .test-workspace .question-controls .button { min-width: 6.5rem; }
   .dialog-actions > .button { flex: 1 0 100%; }
 }
+
+.test-workspace .question-panel {border:none; border-radius:16px}
+.test-workspace .question-prompt {font-weight:700; letter-spacing:-.015em; text-wrap:pretty; color:var(--color-text-primary)}
+.test-section-context {font-size:1rem;line-height:1.65}
+.test-question-header {padding-bottom:.8rem; border-bottom:1px solid var(--color-border)}
+.test-workspace .scenario-details {margin-block:.6rem}
+.test-workspace .paper-nav-grid .question-number {font-size:.9rem;border-radius:9px}
+.test-workspace .question-controls {padding-top:1rem}
+.test-title {font-size:clamp(.9rem,1.45vw,1.12rem);letter-spacing:-.02em}
+@media(max-width:48rem){
+ .test-section-context {font-size:.95rem}
+ .test-question-header {padding-bottom:.5rem}
+}

@@ -2,25 +2,27 @@
 {% from "icons.html" import icon %}
 {% block page_class %}home-page{% endblock %}
 {% block content %}
-<section class="hero home-inner" aria-labelledby="hero-title">
+<section class="hero" aria-labelledby="hero-title">
+  <div class="home-inner hero-layout">
+  <div class="hero-copy">
+    <p class="eyebrow">Jamaica · Grades 4–6</p>
+    <h1 id="hero-title">Get ready for <span>PEP.</span><br>One step at a time.</h1>
+    <p class="hero-description">Practice with exam-style questions, flip through flashcards and learn through play.</p>
+    <a class="button" href="#choose-grade">Start learning {{ icon('arrow') }}</a>
+  </div>
   <img class="hero-art" src="{{ url_for('static', filename='images/home/studying-together.svg') }}"
        alt="Two students working together in an open workbook" width="560" height="420">
-  <div class="hero-copy">
-    <p class="eyebrow">PEP preparation for Grades 4–6</p>
-    <h1 id="hero-title">Learn today.<br> <span>Excel tomorrow.</span></h1>
-    <p class="hero-description">Build confidence and prepare for PEP with interactive learning tools designed for Jamaican students.</p>
-    <a class="button" href="#choose-grade">Start learning {{ icon('arrow') }}</a>
   </div>
 </section>
 
 <section class="curriculum" id="choose-grade" aria-labelledby="curriculum-title">
   <div class="home-inner">
     <h2 id="curriculum-title">Explore by grade</h2>
-    <p class="section-intro">Browse the subjects for your grade and see which activities are available.</p>
+    <p class="section-intro">Pick a subject to start a practice test or study with flashcards.</p>
     <div class="curriculum-grid">
       {% for grade, subjects in subjects_by_grade.items() %}
       <section class="grade-group" id="grade-{{ grade }}" aria-labelledby="grade-title-{{ grade }}">
-        <h3 id="grade-title-{{ grade }}">Grade {{ grade }}</h3>
+        <h3 id="grade-title-{{ grade }}"><span aria-hidden="true">{{ grade }}</span>Grade {{ grade }}</h3>
         <form action="{{ url_for('main.set_grade') }}" method="post">
           <input type="hidden" name="grade_csrf_token" value="{{ grade_csrf_token }}">
           <input type="hidden" name="grade" value="{{ grade }}">
@@ -52,24 +54,24 @@
   </div>
 </section>
 
-<section class="home-inner home-section" aria-labelledby="activities-heading">
-  <h2 id="activities-heading">Learning tools</h2>
-  <ul class="learning-tools">
-    {% for title, description, action, endpoint, symbol in [
-      ('Practice Tests', 'Work through PEP-style questions and review your answers with explanations.', 'Browse practice tests', 'practice.practice', 'practice'),
-      ('Flashcards', 'Review key concepts at your own pace and flip each card to check your answer.', 'Browse flashcards', 'practice.flashcards', 'cards'),
-      ('Educational Games', 'Put what you know into play with PEP Space Race.', 'Explore games', 'practice.game', 'game')
-    ] %}
-    <li class="learning-tool tool-{{ symbol }}">
-      <span class="activity-icon">{{ icon(symbol) }}</span>
-      <div>
-        <h3>{{ title }}</h3>
-        <p>{{ description }}</p>
-        <a class="card-link" href="{{ url_for(endpoint) }}">{{ action }} {{ icon('arrow') }}</a>
-      </div>
-    </li>
-    {% endfor %}
-  </ul>
+<section class="sample home-inner home-section" aria-labelledby="activities-heading">
+  <div>
+    <p class="eyebrow">Learning tools</p>
+    <h2 id="activities-heading">Try a flashcard</h2>
+    <p>Think through the question, then check your answer. In a study set, mark tricky cards to practise again.</p>
+    <div class="sample-links">
+      <a class="card-link" href="{{ url_for('practice.flashcards') }}">Browse flashcards {{ icon('arrow') }}</a>
+      <a class="card-link" href="{{ url_for('practice.practice') }}">Browse practice tests {{ icon('arrow') }}</a>
+    </div>
+  </div>
+  <details class="example-card">
+    <summary>
+      <span class="eyebrow">Mathematics · Area</span>
+      <strong>A rectangular garden is 6 m long and 4 m wide. What is its area?</strong>
+      <span class="reveal">Show answer</span><span class="conceal">Hide answer</span>
+    </summary>
+    <p><strong>24 m²</strong>Multiply the length by the width. 6 × 4 = 24.</p>
+  </details>
 </section>
 
 <section class="featured home-inner home-section" aria-labelledby="featured-title">
@@ -77,7 +79,7 @@
     <img src="{{ url_for('static', filename='images/home/space-race.png') }}" alt="Single-player race inside PEP Space Race" width="960" height="600" loading="lazy">
   </figure>
   <div>
-    <p class="eyebrow">Featured game</p>
+    <p class="eyebrow">Educational Games</p>
     <h2 id="featured-title">PEP Space Race</h2>
     <p>Race through a futuristic space station, answering PEP questions to unlock doors on your way to the finish line.</p>
     <a class="button" href="{{ url_for('practice.game') }}">Play now {{ icon('arrow') }}</a>

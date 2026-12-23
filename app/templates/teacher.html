@@ -15,39 +15,51 @@
 <a class="button" href="{{ new }}">{{ action }}</a></section>
 {% endif %}
 {% elif panel=='rooms' %}
+{% for m,s in schools if m.status in ['invited','accepted'] %}
+<section class="line"><strong>{{ s.name }}</strong>
+{% if m.status=='invited' %}<form method="post" action="/membership/{{ m.id }}">{{ t.csrf() }}{{ t.submit('Accept invitation') }}</form>
+{% else %}Awaiting school approval{% endif %}</section>
+{% endfor %}
 {% if not rooms %}
 <section class="first-use">{{ symbol('rooms') }}<h1>Create your first classroom</h1><p>Invite students with a join code and share tests and flashcards.</p><button class="button" data-open="create">Create Classroom</button></section>
 {% else %}
-<header class="heading line"><p>{{ f.count(rooms|rejectattr('archived')|list|length,'active classroom') }}</p><button class="button" data-open="create">＋ Create Classroom</button></header>
-<div class="filters" data-directory>{{ ui.search('Classroom or school') }}{{ ui.select('grade','Grade',[4,5,6]) }}{{ ui.select('status','Status',['Active','Archived'],'Active') }}</div>
+<header class="heading line"><strong id="room-count" aria-live="polite">{{ f.count(rooms|rejectattr('archived')|list|length,'active classroom') }}</strong><button class="button" data-open="create">＋ Create Classroom</button></header>
+<form class="filters" data-directory>{{ ui.search('Classroom or school') }}{{ ui.select('grade','Grade',[4,5,6]) }}{{ ui.select('status','Status',['Active','Archived'],'Active') }}<button type="reset" class="button secondary">Reset</button></form>
 <div class="rows" id="rooms">
 {% for r in rooms %}{% set n=counts[r.id].get('active',0) %}{% set pending=counts[r.id].get('requested',0) %}
 <article class="class-row" data-grade="{{ r.grade }}" data-status="{{ 'Archived' if r.archived else 'Active' }}">
-<span class="grade-tag">G{{ r.grade }}</span>
-<div><h3>{% if r.archived %}{{ r.title }}{% else %}<a href="/classrooms/{{ r.id }}">{{ r.title }}</a>{% endif %}</h3><small>{{ school_names.get(r.school_id,'Independent') }} · Grade {{ r.grade }}</small></div>
+<span class="grade-tag" aria-label="Grade {{ r.grade }}">G{{ r.grade }}</span>
+<div class="room-name"><h3>{% if r.archived %}{{ r.title }}{% else %}<a href="/classrooms/{{ r.id }}">{{ r.title }}</a>{% endif %}</h3>
+<small>{{ school_names.get(r.school_id,'Independent') }}</small></div>
 {% if r.archived %}{{ ui.state('Archived') }}{% else %}
-<span>{{ f.count(n,'student') }}</span><span>{{ f.count(resource_counts.get(r.id,0),'resource') }}</span>
-{% if pending %}<a href="/classrooms/{{ r.id }}#requests">{{ pending }} pending</a>{% else %}{{ ui.state('Active') }}{% endif %}
-<a href="/classrooms/{{ r.id }}" aria-label="Open {{ r.title }}">Open →</a>{% endif %}</article>
-{% endfor %}</div><p id="room-empty" hidden>{{ 'No classes match these filters.' if rooms else 'Create your first classroom to invite students with a join code.' }}</p><button class="button secondary" id="more-rooms" hidden>Show more</button>
+<div class="room-stats"><span>{{ f.count(n,'student') }}</span><span>{{ f.count(resource_counts.get(r.id,0),'resource') }}</span></div>
+{% if pending %}<a class="room-requests" href="/classrooms/{{ r.id }}#requests">{{ pending }} pending</a>{% else %}{{ ui.state('Active') }}{% endif %}
+<a class="room-open" href="/classrooms/{{ r.id }}" aria-label="Open {{ r.title }}">Open →</a>{% endif %}</article>
+{% endfor %}</div><p id="room-empty" hidden>No classrooms match. Reset the filters or try a different search.</p><button class="button secondary" id="more-rooms" hidden>Show more</button>
 {% endif %}
 {% call f.dialog('create','Create classroom') %}
-<form method="post" action="/classrooms" class="stack">{{ t.csrf() }}{{ t.field('title','Class name') }}{{ t.grade() }}
-{{ t.field('description','Description','text','',false) }}
+<form method="post" action="/classrooms" class="stack">{{ t.csrf() }}{{ f.classroom_fields() }}{{ t.grade() }}
 <label>School<select name="school"><option value="">Independent</option>{% for m,s in schools if m.status=='active' %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></label><button class="button">Create Classroom</button></form>{% endcall %}
-{% for m,s in schools if m.status in ['invited','pending'] %}<section class="line">{{ s.name }} · {{ m.status }}{% if m.status=='invited' %}<form method="post" action="/membership/{{ m.id }}">{{ t.csrf() }}{{ t.submit('Accept invitation') }}</form>{% endif %}</section>{% endfor %}
 {% else %}
-<header class="heading line intro-row"><div><h1>Welcome back, {{ current_user.name }}</h1><p>{{ 'Review outstanding work and catch up with your classes.' if pending or requests else 'You’re up to date. What would you like to create?' }}</p></div>
+<header class="heading line intro-row"><div><h1>Welcome back, {{ current_user.name }}</h1>{% if (rooms or updated) and not pending and not requests %}<p>You’re all caught up.</p>{% endif %}</div>
 <details class="more quick"><summary class="button">＋ Create</summary><div class="menu-items"><a href="?view=rooms#create">Classroom</a><a href="/builder">Practice Test</a><a href="/builder?kind=cards">Flashcard Set</a></div></details></header>
-<div class="metrics">{{ f.metric('marking',pending,'Manual Marking','?view=marking') }}{{ f.metric('person',request_count,'Join requests','#requests') }}{{ f.metric('rooms',rooms|length,'Active classrooms','?view=rooms') }}{{ f.metric('book',learners,'Enrolled students','?view=analytics') }}</div>
-<div class="split"><div><section id="requests"><h2>Needs attention</h2>
+{% if not rooms and not updated and not pending and not requests and not events %}
+<section class="first-use">{{ symbol('rooms') }}
+<h2>Set up your teaching workspace</h2>
+<p>Start a classroom to invite students, or prepare resources to share later.</p>
+<div class="actions"><a class="button" href="?view=rooms#create">Create Classroom</a><a class="button secondary" href="/builder">Create Practice Test</a></div></section>
+{% else %}
+<div class="metrics workload">{{ f.metric('marking',pending,'Manual Marking','?view=marking') }}{{ f.metric('person',request_count,'Join requests','#requests' if requests else '?view=rooms') }}{{ f.metric('rooms',rooms|length,'Active classrooms','?view=rooms') }}{{ f.metric('book',learners,'Enrolled students','?view=analytics') }}</div>
+<div class="overview-lists"><div><section id="requests"><header><h2>Needs attention {% if pending or requests %}<span class="queue-count">{{ pending + request_count }}</span>{% endif %}</h2>{% if pending %}<a href="?view=marking">Marking queue →</a>{% endif %}</header>
 {% for r in requests %}<div class="line"><strong>{{ r.title }}</strong><a href="/classrooms/{{ r.id }}#requests">Review requests · {{ counts[r.id].requested }}</a></div>{% endfor %}
-{% for r in waiting %}<div class="line"><div><strong>{{ names[r.student_id] }}</strong><small>{{ r.edition.snapshot|educational }} · {{ r.completed|when }}</small></div><a href="/mark/{{ r.id }}">Mark</a></div>{% endfor %}
+{% for r in waiting %}<div class="line"><div class="submission"><span aria-hidden="true">{{ names[r.student_id][:1]|upper }}</span><div><strong>{{ names[r.student_id] }}</strong><small>{{ r.edition.snapshot|educational }}</small><small>{{ classes[r.assignment_id] }} · {{ r.completed|when }}</small></div></div>
+<a class="mark-action" href="/mark/{{ r.id }}" aria-label="Mark {{ names[r.student_id] }} · {{ r.edition.snapshot|educational }}">Mark</a></div>{% endfor %}
 {% if not requests and not waiting %}{{ ui.empty('No pending requests or marking.','marking') }}{% endif %}</section>
-<section><h2>Recent classrooms</h2>{% for r in rooms[:5] %}<div class="line"><div><a href="/classrooms/{{ r.id }}">{{ r.title }}</a><small>Grade {{ r.grade }} · {{ f.count(counts[r.id].get("active",0),"student") }}</small></div><small>{{ last[r.id]|when if last.get(r.id) else 'No activity yet' }}</small></div>{% else %}{{ ui.empty('Create a classroom to get started.','rooms') }}{% endfor %}</section></div>
-<div><section><h2>Learning activity</h2>
-{% for r in submissions[:3] %}<div class="line"><div>{{ names[r.student_id] }} · {{ 'Submitted' if r.completed else 'Started' }}<small>{{ r.edition.snapshot|educational }}</small></div><small>{{ (r.completed or r.started)|when }}</small></div>{% endfor %}
-{% for r in studies[:2] %}<div class="line"><div>{{ names[r.student_id] }} · Studied<small>{{ deck_names[r.assignment_id] }}</small></div><small>{{ r.updated|when }}</small></div>{% endfor %}
-{% if not submissions and not studies %}{{ ui.empty('Student activity will appear here.') }}{% endif %}</section>
-<section><h2>Recent resources</h2>{% for d in updated %}<div class="line"><a href="/builder/{{ d.id }}">{{ d.title }}</a><small>{{ f.date(d,shared_at) or ('Flashcard set' if d.slug.startswith('deck-') else 'Practice test') }}</small></div>{% else %}{{ ui.empty('Create a test or flashcard set to begin.') }}{% endfor %}</section></div></div>
+<section><header><h2>Recent classrooms</h2><a href="?view=rooms">View all →</a></header>{% for r in rooms[:5] %}<div class="line"><div><a href="/classrooms/{{ r.id }}">{{ r.title }}</a><small>{{ f.count(counts[r.id].get("active",0),"student") }} · {{ school_names.get(r.school_id,'Independent') }}</small></div><small>{{ last[r.id]|when if last.get(r.id) else 'No activity yet' }}</small></div>{% else %}{{ ui.empty('Create a classroom to get started.','rooms') }}{% endfor %}</section><section class="recent-work"><h2>Recent resources</h2>{% for d in updated %}<div class="line"><a href="/builder/{{ d.id }}">{{ d.title }}</a><small>{{ f.date(d,shared_at) or ('Flashcard set' if d.slug.startswith('deck-') else 'Practice test') }}</small></div>{% else %}{{ ui.empty('Create a test or flashcard set to begin.') }}{% endfor %}</section></div>
+<div class="activity-side"><section id="learning-activity"><header><h2>Learning activity</h2><a href="?view=analytics">Progress →</a></header>
+{% for stamp,row,action,resource in events %}
+<div class="line"><div><strong>{{ names[row.student_id] }}</strong> · {{ action }}<small>{{ resource }}</small><small>{{ classes[row.assignment_id] }} · {{ stamp|when }}</small></div></div>
+{% else %}{{ ui.empty('Student activity will appear here.') }}{% endfor %}</section>
+</div></div>
+{% endif %}
 {% endif %}

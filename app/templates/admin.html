@@ -1,19 +1,19 @@
 {% extends 'portal.html' %}{% import 'tools.html' as t with context %}{% block panel %}
 <header class="welcome"><h1>Platform overview</h1><a href="/health">Check database health</a></header>
-<div class="metrics"><b>{{ users.total }} accounts</b><b>{{ schools|length }} schools</b><b>{{ rooms|length }} classrooms</b><b>{{ attempts }} attempts</b></div>
-<div class="columns"><div><section><h2>Schools</h2>
-<form method="post" class="stack">{{ t.csrf() }}{{ t.field('name','School name') }}{{ t.submit('Register school','school') }}</form>
+<div class="metrics totals">{% for n,label in [(users.total,'Accounts'),(schools|length,'Schools'),(rooms|length,'Classrooms'),(attempts,'Attempts')] %}<div><strong>{{ n }}</strong> {{ label }}</div>{% endfor %}</div>
+<div class="columns operations"><div><section id="schools"><h2>Schools</h2>
+<details class="setup"><summary>＋ Register school</summary><form method="post" class="stack">{{ t.csrf() }}{{ t.field('name','School name') }}{{ t.submit('Register school','school') }}</form></details>
 {% for s in schools %}<details><summary>{{ s.name }} · {{ 'Approved' if s.active else 'Pending' }}</summary><form class="stack" method="post">{{ t.csrf() }}<input type="hidden" name="school" value="{{ s.id }}">
 {% if s.active %}{{ t.field('username','Verified staff username') }}{{ t.submit('Appoint administrator','appoint') }}{% else %}{{ t.submit('Approve school','approve') }}{% endif %}</form></details>{% endfor %}</section>
-<section><h2>Learning resources</h2>
+<section id="resources"><h2>Learning resources</h2>
 {% for label,items in [('Assessments',papers),('Flashcard sets',decks)] %}<details><summary>{{ label }} · {{ items|length }}</summary>
 {% for k,item in items.items() %}<div class="line"><div>{{ item.title if item.cards else item|educational }}<small>Grade {{ item.grade }} · {{ item.subject }} · {{ item.cards|length ~ ' cards' if item.cards else item.questions|length ~ ' questions' }} · {{ 'Provisional' if k in provisional else 'Catalogue validated' }}</small></div>
 <form method="post">{{ t.csrf() }}<input type="hidden" name="slug" value="{{ k }}">{{ t.submit('Restore' if k in hidden else 'Withdraw','content',true) }}</form></div>{% endfor %}</details>{% endfor %}</section>
-<section><h2>Classrooms</h2>{% for r in rooms %}<div class="line">{{ r.title }} · Grade {{ r.grade }} · {{ 'Archived' if r.archived else 'Open' }}</div>{% else %}None yet{% endfor %}</section>
-<section><h2>Audit trail</h2>{% for a in audits %}<div class="line">{{ a.action }}<small>Account {{ a.actor_id }} · {{ a.created|when }}</small></div>{% endfor %}</section></div>
+<section id="classrooms"><h2>Classrooms</h2>{% for r in rooms %}<div class="line">{{ r.title }} · Grade {{ r.grade }} · {{ 'Archived' if r.archived else 'Open' }}</div>{% else %}None yet{% endfor %}</section>
+<section id="audit"><h2>Audit trail</h2>{% for a in audits %}<div class="line">{{ a.action }}<small>Account {{ a.actor_id }} · {{ a.created|when }}</small></div>{% endfor %}</section></div>
 <div><section><h2>Operational checks</h2>
 {% for a in failures %}<div class="line">{{ a.action }}<small>{{ a.created|when }}</small></div>{% else %}<p>No recorded server errors. Check service logs for database outages.</p>{% endfor %}</section>
-<section><h2>Accounts</h2>{% for u in users.items %}<div class="line"><div>{{ u.username }}<small>{{ u.role }} · {{ 'Verified' if u.verified else 'Pending' }}</small></div>
-{% if u.role=='school' %}<form method="post">{{ admins.get(u.id,'') }} {{ t.csrf() }}<input type="hidden" name="user" value="{{ u.id }}">{{ t.submit('Revoke administrator','revoke',true) }}</form>{% endif %}
+<section id="accounts"><h2>Accounts</h2>{% for u in users.items %}<div class="line"><div><strong>{{ u.username }}</strong>{% if u.role=='school' %}<small>{{ admins.get(u.id,'') }}</small>{% endif %}<small>{{ u.role }} · {{ 'Verified' if u.verified else 'Pending' }}</small></div>
+{% if u.role=='school' %}<form method="post"> {{ t.csrf() }}<input type="hidden" name="user" value="{{ u.id }}">{{ t.submit('Revoke administrator','revoke',true) }}</form>{% endif %}
 {% if u.role!='platform' %}<form method="post">{{ t.csrf() }}<input type="hidden" name="user" value="{{ u.id }}">{{ t.submit('Disable' if u.enabled else 'Enable','toggle',true) }}</form>{% endif %}</div>{% endfor %}{{ t.pages(users) }}</section></div>
 </div>{% endblock %}

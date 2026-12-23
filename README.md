@@ -12,7 +12,7 @@ The project is currently in active development.
 
 Students use Practice Tests, Flashcards and PEP Space Race. Sign in at /login to resume learning, explore classroom resources, review history and track progress. Teachers can save and preview private tests or flashcards, publish directly to their own classrooms and review classroom activity. Assignment scheduling, deadlines, attempt limits and the notification inbox are deferred. Existing records remain in place.
 
-From your existing configured development environment, run `python run.py` in the repository root and open [the local sign-in page](http://127.0.0.1:5000/login). This dashboard update needs no migration, package installation or demo refresh. [Current screenshots](docs/platform/refined/) show the student and teacher workspaces.
+With [local PostgreSQL configured](docs/PLATFORM.md#existing-local-installation), run `.\.venv\Scripts\python.exe run.py` in the repository root and open [the local sign-in page](http://127.0.0.1:5000/login). This dashboard update needs no migration, package installation or demo refresh. [Current screenshots](docs/platform/refined/) show the student and teacher workspaces.
 
 The top-right account menu contains Home, Settings and Log Out. Students also find My Classroom there. The sidebar opens the learning libraries, Game, My Progress and History. Teachers use Classrooms, Student Performance and Manual Marking for authorized classroom activity. See the [dashboard guide](docs/PLATFORM.md#dashboard-workflows) for filters and metric definitions.
 
@@ -129,10 +129,10 @@ Install the required dependencies:
 pip install -r requirements.txt
 ```
 
-Start the application:
+Follow the [one-time database setup](docs/PLATFORM.md#existing-local-installation), then start the application from the repository root.
 
-```bash
-python run.py
+```powershell
+.\.venv\Scripts\python.exe run.py
 ```
 
 Open the following address in your browser:

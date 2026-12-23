@@ -1,18 +1,27 @@
 // Local controls never change server authorization or save state.
 const directory = document.querySelector('[data-directory]');
 if (directory) {
-  const [query,grade,status] = directory.querySelectorAll('input,select');
+  const {q:query,grade,status} = directory.elements;
   let limit = 20;
   function filter() {
     let count = 0;
     for (const row of document.querySelectorAll('#rooms article')) {
       row.hidden = Boolean((grade.value && row.dataset.grade !== grade.value) ||
         (status.value && row.dataset.status !== status.value) ||
-        !row.textContent.toLowerCase().includes(query.value.trim().toLowerCase()) || ++count > limit);
+        !row.querySelector('.room-name').textContent.toLowerCase().includes(query.value.trim().toLowerCase()) || ++count > limit);
     }
+    const qualifier = status.value ? status.value.toLowerCase() + ' ' : '';
+    document.getElementById('room-count').textContent = count + ' ' + qualifier + (count===1 ? 'classroom' : 'classrooms');
     document.querySelector('#room-empty').hidden = count > 0;
     document.querySelector('#more-rooms').hidden = count <= limit;
   }
+  directory.onsubmit = event => event.preventDefault();
+  directory.onreset = event => {
+    event.preventDefault();
+    query.value = grade.value = '';
+    status.value = 'Active';
+    directory.oninput();
+  };
   directory.oninput = () => { limit = 20; filter(); };
   document.querySelector('#more-rooms').onclick = () => { limit += 20; filter(); };
   filter();
@@ -45,6 +54,10 @@ if (marking) {
     marking.querySelector('[value=finalize]').disabled = remaining>0;
   }
   buttons.forEach((button,i) => button.onclick=()=>{select(i);fields[i].focus();});
+  marking.addEventListener('invalid', event => {
+    const index = fields.indexOf(event.target);
+    if (index >= 0) select(index);
+  }, true);
   marking.oninput = () => {
     const release = marking.querySelector('[value=release]');
     if (release) release.disabled=true;
@@ -64,6 +77,8 @@ for (const group of document.querySelectorAll('[data-switch]')) {
   function display() {
     const current = new URLSearchParams(location.search).get(key);
     const index = Math.max(0,panels.findIndex(panel=>panel.dataset.title===current));
+    const currentFilter = document.querySelector('form.auto input[name="activity"]');
+    if (key === 'activity' && currentFilter) currentFilter.value = panels[index].dataset.title;
     panels.forEach((panel,i)=>{
       panel.hidden = index!==i;
       nav.children[i].setAttribute('aria-pressed',String(i===index));
@@ -86,16 +101,15 @@ for (const group of document.querySelectorAll('[data-switch]')) {
   display();
 }
 
-document.addEventListener('click',event=>{
-  for (const menu of document.querySelectorAll('.more[open]'))
-    if (!menu.contains(event.target)) menu.open=false;
-});
-document.addEventListener('keydown',event=>{
-  if (event.key==='Escape') for (const menu of document.querySelectorAll('.more[open]')) {
-    menu.open=false;
-    menu.querySelector('summary').focus();
-  }
-});
+// Open long action menus upwards if the row is near the viewport edge.
+for (const menu of document.querySelectorAll('.more')) {
+  menu.addEventListener('toggle', () => {
+    if (!menu.open) return;
+    const trigger = menu.querySelector('summary').getBoundingClientRect();
+    const height = menu.querySelector('.menu-items').offsetHeight;
+    menu.classList.toggle('above', trigger.top > height && innerHeight - trigger.bottom < height);
+  });
+}
 // Keep the originating filters for direct marking and profile links.
 for (const link of document.querySelectorAll('a[href^="/mark/"],a[href*="?student="]')) {
   const target = new URL(link.href);
@@ -150,21 +164,28 @@ if (sorter) sorter.onchange=()=>{
   rows[0].parentNode.append(...rows);
   finder.oninput();
 };
-const memberSearch=document.getElementById('member-search');
-if (memberSearch) {
-  const more=document.getElementById('member-more');
-  const rows=[...document.querySelectorAll('#students [data-name]')];
-  let limit=15;
-  function showMembers() {
-    let n=0;
-    for (const row of rows) row.hidden=!row.dataset.name.toLowerCase().includes(memberSearch.value.trim().toLowerCase()) || ++n>limit;
-    more.hidden=n<=limit;
-    document.getElementById('member-none').hidden=n>0||!rows.length;
+function filterRows(key, selector, batch) {
+  const search = document.getElementById(key + '-search');
+  if (!search) return;
+  const more = document.getElementById(key + '-more');
+  const none = document.getElementById(key + '-none');
+  const rows = document.querySelectorAll(selector);
+  let limit = batch;
+  function showRows() {
+    const term = search.value.trim().toLowerCase();
+    let count = 0;
+    for (const row of rows) {
+      row.hidden = !row.dataset.name.toLowerCase().includes(term) || ++count > limit;
+    }
+    more.hidden = count <= limit;
+    none.hidden = count > 0;
   }
-  more.onclick=()=>{limit+=15;showMembers();};
-  memberSearch.oninput=()=>{limit=15;showMembers();};
-  showMembers();
+  more.onclick = () => { limit += batch; showRows(); };
+  search.oninput = () => { limit = batch; showRows(); };
+  showRows();
 }
+filterRows('member', '#students [data-name]', 15);
+filterRows('draft', '#available [data-name]', 8);
 for (const select of document.querySelectorAll('.faculty .filters select')) {
   const fit = () => {
     select.title=select.selectedOptions[0]?.text || '';
@@ -178,6 +199,7 @@ for (const select of document.querySelectorAll('.faculty .filters select')) {
   };
   new ResizeObserver(fit).observe(select);
   select.addEventListener('change',fit);
+  select.form?.addEventListener('reset', () => requestAnimationFrame(fit));
 }
 
 // Classroom changes invalidate dependent choices before the form auto-submits.

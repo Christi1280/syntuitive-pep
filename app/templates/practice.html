@@ -28,7 +28,7 @@
     <a href="{{ url_for('practice.practice', subject=option.slug) }}"{% if option.slug == subject %} aria-current="page"{% endif %}>{{ option.name }}</a>
     {% endfor %}
   </nav>
-  <div class="paper-search"><input type="search" id="paper-query" placeholder="Search practice tests" aria-label="Search practice tests">
+  <div class="paper-search"><input type="search" id="paper-query" placeholder="Search tests" aria-label="Search practice tests">
   <select id="paper-topic" aria-label="Filter by topic"><option value="">All topics</option></select></div>
 </section>
 <section aria-labelledby="papers-title">

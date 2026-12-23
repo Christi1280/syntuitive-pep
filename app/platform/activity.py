@@ -170,6 +170,15 @@ def performance(ids, student=None, queue=False, preview=False):
     if student:
         tests = tests.filter(Sitting.student_id==student)
         studies = studies.filter(Study.student_id==student)
+    filters = {}
+    if queue:
+        # Keep the selected learner and test visible even if the chosen dates or
+        # subject yield no submissions. Classroom scope has already been applied.
+        tests = tests.filter(Sitting.completed.is_not(None))
+        filters["assessments"] = tests.with_entities(Edition.definition_id,Assignment.title).distinct().order_by(
+            Assignment.title, Edition.definition_id).all()
+        filters["learners"] = tests.join(Account,Account.id==Sitting.student_id).with_entities(
+            Account.id,Account.name).distinct().order_by(Account.name,Account.id).all()
     subject = request.args.get("subject")
     if subject and not preview:
         tests = tests.filter(Edition.snapshot["subject"].as_string()==subject)
@@ -185,11 +194,8 @@ def performance(ids, student=None, queue=False, preview=False):
     from app.data.activities import SUBJECT_PAIRS
     choices = sorted({key for grade, in db.session.query(Room.grade).filter(Room.id.in_(ids)).distinct()
                       for key in SUBJECT_PAIRS[grade]})
-    filters = dict(subject_choices=choices)
+    filters["subject_choices"] = choices
     if queue:
-        tests = tests.filter(Sitting.completed.is_not(None))
-        filters["assessments"] = tests.with_entities(Edition.definition_id,Assignment.title).distinct().all()
-        filters["learners"] = tests.join(Account,Account.id==Sitting.student_id).with_entities(Account.id,Account.name).distinct().all()
         if did := request.args.get("assessment",type=int):
             tests = tests.filter(Edition.definition_id==did)
         if uid := request.args.get("learner",type=int):
@@ -203,6 +209,9 @@ def performance(ids, student=None, queue=False, preview=False):
     listing = tests.options(raiseload(Sitting.answers)).order_by(
         db.func.coalesce(Sitting.completed,Sitting.started).desc(),Sitting.id.desc())
     page = db.paginate(listing.statement,per_page=20,max_per_page=20,error_out=False) if not preview else None
+    # Releasing the last submission on a page can make the return URL stale.
+    if page and 0 < page.pages < page.page:
+        page = db.paginate(listing.statement,page=page.pages,per_page=20,max_per_page=20,error_out=False)
     rows = page.items if page else listing.limit(5).all()
     waiting = tests.filter(pending).order_by(Sitting.completed).limit(4).all() if preview or (student and not queue) else []
     rounds = [] if queue else studies.order_by(Study.updated.desc()).limit(5 if preview else 20).all()

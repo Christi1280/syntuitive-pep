@@ -11,3 +11,8 @@
 {% macro count(n,noun) %}{{ n }} {{ noun }}{{ 's' if n!=1 }}{% endmacro %}
 {% macro metric(key,n,label,url) %}<a class="signal" href="{{ url }}"><span class="stamp {{ key }}">{{ symbol(key) }}</span><div><strong>{{ n }}</strong><small>{{ label }}</small></div><span aria-hidden="true">↗</span></a>{% endmacro %}
 {% macro op(key,label,glyph) %}<button type="button" data-op="{{ key }}" class="quiet" aria-label="{{ label }}" title="{{ label }}">{{ glyph }}</button>{% endmacro %}
+
+{% macro classroom_fields(room=none) %}
+<label>Class name<input name="title" value="{{ room.title if room else '' }}" maxlength="100" required pattern=".*\S.*" title="Enter a class name" autofocus></label>
+<label>Description (optional)<textarea name="description" rows="2" maxlength="500">{{ room.description if room else '' }}</textarea></label>
+{% endmacro %}

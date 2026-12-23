@@ -6,18 +6,25 @@ See [public site and teacher review](TEACHER_REVIEW.md), [verification and imple
 
 ## Existing local installation
 
-Use the same configured terminal and virtual environment you normally use. This refinement requires no migration, dependency changes, new environment variables or demonstration data refresh.
+From the repository root in PowerShell, run
 
-~~~bat
-cd /d D:\GitHub\syntuitive-pep
-set "APP_ENV=development"
-set "DATABASE_URL=postgresql+psycopg://academy@localhost:5432/academy_demo"
-.venv\Scripts\python.exe run.py
+~~~powershell
+.\.venv\Scripts\python.exe run.py
 ~~~
 
-Open [Syntech Academy](http://127.0.0.1:5000/login). The commands above use the local PostgreSQL demo installation. Preserve your usual signing key and use your own database URL for other installations. The setup steps below are for a new installation.
+Confirm the terminal shows `PostgreSQL / academy_demo` and open [Syntech Academy](http://127.0.0.1:5000/login). Stop an old server with Ctrl+C before restarting. For another port, append `--port 5002`.
 
-## Local setup on Windows
+Both `run.py` and `flask --app dev` read the Git-ignored `instance/development.toml` (Python 3.11+). On a new checkout with the existing database, create this file once using UTF-8 and the following content.
+
+~~~toml
+DATABASE_URL = "postgresql+psycopg://academy@localhost:5432/academy_demo"
+~~~
+
+PostgreSQL uses the local password file described below. A shell `DATABASE_URL` takes precedence, even if empty. To clear an old override in PowerShell, run `Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue`. Missing settings or connection failures stop startup. Neither entry point creates a SQLite database. Isolated tests and production do not read the local file.
+
+The local fictional login reference is in `instance/DEV_ACCOUNTS.md`. Keep it private and update it if demo credentials change. Routine startup requires no migration or seed command.
+
+## New database setup on Windows
 
 Run in PowerShell from the repository root. Tested with Python 3.14, PostgreSQL 17 and desktop Chrome. Install PostgreSQL with its command-line tools on PATH. Use an existing local development role with database creation privileges or have a database administrator create the role and database. The example assumes the local administrator is postgres. The password prompt for academy is interactive. Keep local credentials in the PostgreSQL password file outside the repository, or supply a URL-encoded password via your secret store.
 
@@ -31,7 +38,7 @@ createdb -h localhost -U postgres -O academy academy_demo
 $env:APP_ENV = "development"
 $env:FLASK_SECRET_KEY = (& $python -c "import secrets; print(secrets.token_urlsafe(48))")
 $env:PUBLIC_URL = "http://127.0.0.1:5000"
-$env:DATABASE_URL = "postgresql+psycopg://academy@localhost/academy_demo"
+# Create instance/development.toml as shown above before continuing.
 & $python -m flask --app dev db upgrade
 & $python -m flask --app dev db current
 $env:ALLOW_DEMO = "1"
@@ -41,8 +48,6 @@ $env:ALLOW_DEMO = "0"
 ~~~
 
 For password file authentication on Windows use %APPDATA%\postgresql\pgpass.conf with an entry matching localhost, port 5432, the database and role. Supply the same signing key on every restart to preserve browser sessions. The application reads process environment variables. Copying .env.example alone does not configure it.
-
-A quick local alternative is to leave DATABASE_URL unset and run the development commands with SQLite. The dev entry point creates instance/academy.db directly. Skip Alembic on auto-created SQLite schemas. Use PostgreSQL for concurrent writers and migration testing.
 
 ### Optional sample data for older demo installations
 

@@ -1,7 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="560" height="420" viewBox="0 0 560 420" fill="none">
-  <path fill="#F1EAFE" d="M62 149C90 58 228 23 343 45c116 22 184 82 176 177-7 91-119 151-253 151-143 0-242-84-204-224Z"/>
-  <path fill="#FFE6AD" d="M396 70a31 31 0 1 0 62 0 31 31 0 0 0-62 0Z"/>
-  <path stroke="#9C75D9" stroke-width="3" stroke-linecap="round" d="M58 113v24m-12-12h24m410 21v18m-9-9h18M318 67v14m-7-7h14"/>
+  <path fill="#dcd4ff" d="M62 149C90 58 228 23 343 45c116 22 184 82 176 177-7 91-119 151-253 151-143 0-242-84-204-224Z"/>
+  <path fill="#ffcb61" d="M396 70a31 31 0 1 0 62 0 31 31 0 0 0-62 0Z"/>
+  <clipPath id="hills"><path d="M62 149C90 58 228 23 343 45c116 22 184 82 176 177-7 91-119 151-253 151-143 0-242-84-204-224Z"/></clipPath>
+  <g clip-path="url(#hills)">
+    <path fill="#b4a1f5" d="M0 213Q136 84 244 173T559 107V410H0Z"/>
+    <path fill="#8e79e8" d="M0 147Q62 141 160 213T335 236T567 165V410H0Z"/>
+    <path fill="#6350bc" d="M0 261Q86 192 269 276T560 187V410H0Z"/>
+    <path fill="#fff" d="M192 84q0-12 18-10c5-27 42-24 44 1q20-2 20 9zM402 167q1-12 16-11c3-26 36-23 37-2q16-3 19 13z"/>
+  </g>
+  <g stroke="#5228aa" stroke-width="2.5" stroke-linejoin="round">
+    <path stroke-dasharray="5 6" d="M4 72Q56 107 77 58C95 16 40 25 65 46Q86 60 117 34"/>
+    <path fill="#fff" d="M102 24l61-13-34 43-6-19Z"/>
+    <path fill="#aa94f4" d="M123 35l40-24-35 32-4 10z"/>
+  </g>
+  <path stroke="#633ec5"  stroke-width="3" stroke-linecap="round" d="M58 113v24m-12-12h24m410 21v18m-9-9h18M318 67v14m-7-7h14"/>
   <circle cx="112" cy="91" r="5" fill="#EDAA63"/>
   <circle cx="463" cy="217" r="5" fill="#7464CF"/>
   <circle cx="80" cy="206" r="4" fill="#7464CF"/>

@@ -89,7 +89,7 @@
 {% else %}<small>Based on up to 100 recent submitted tests</small>{% endif %}</div>
 {% if grade %}<p>Accuracy uses points from answered, marked responses on your latest 100 Grade {{ grade }} submissions across all dates. Skipped answers and pending marks are left out.</p>{% endif %}
 <div class="pair">{% for subject,node in data.items() %}{% set v=node['values'] %}
-<section><div class="caption">{{ subject_icon(subject|lower|replace(' ','-')) }}<h3>{{ subject }}</h3></div>
+<section class="{{ 'with-data' if v else 'no-data' }}"><div class="caption">{{ subject_icon(subject|lower|replace(' ','-')) }}<h3>{{ subject }}</h3></div>
 {% if v %}{% set score=(100*v[0]/v[1])|round(1) if v[1] else none %}
 <div class="caption"><div class="ring" style="--score:{{ score or 0 }}%"><b>{{ score|string ~ '%' if score is not none else '—' }}</b></div>
 <div><strong>{{ 'Accuracy' if v[1] else 'Awaiting marking' if v[4] else 'Not enough questions answered' }}</strong>

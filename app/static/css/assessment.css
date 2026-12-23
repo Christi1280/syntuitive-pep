@@ -257,12 +257,21 @@
 .intro-resume { margin-bottom: .75rem; }
 .intro-resume p { margin-bottom: .4rem; color: var(--color-text-secondary); }
 
-.page.test-intro-page { padding-block: clamp(.75rem, 1.6vw, 1.15rem) 1.5rem; }
-.assessment-intro section { margin-top: .4rem; padding: clamp(.85rem, 2vw, 1.35rem); }
-.intro-header { gap: .75rem; margin-bottom: .85rem; }
-.intro-header .intro-subject-icon { width: clamp(2.6rem, 7vw, 3.3rem); }
-.assessment-intro .intro-header .paper-heading { font-size: clamp(1.35rem, 4vw, 1.9rem); }
-.intro-tiles { margin-bottom: .85rem; }
-.intro-tiles > div { padding-block: .45rem; }
-.intro-checks { gap: .2rem; margin-bottom: .85rem; }
-.timer-setting { padding-block: .45rem; margin-bottom: .75rem; }
+
+.page.test-intro-page {padding-block:1.5rem 2rem}
+.assessment-intro section {margin-top:1rem;padding:clamp(1rem,3vw,2rem);border:0;box-shadow:none}
+.assessment-intro .intro-header .paper-heading {text-wrap:balance;letter-spacing:-.035em}
+.assessment-intro .intro-tiles {background:#f4f5fa;margin-block:1.35rem}
+.assessment-intro .intro-checks {gap:.55rem;margin-bottom:1.5rem}
+.assessment-intro .timer-setting {border:0;border-top:1px solid var(--color-border);border-radius:0;padding:1rem 0 0}
+@media(min-width:62rem){
+ .assessment-intro {max-width:66rem}
+ .assessment-intro section {display:grid;grid-template-columns:1.45fr 1fr;column-gap:2.75rem;align-items:start}
+ .assessment-intro .intro-header,.assessment-intro .intro-tiles {grid-column:1/-1}
+ .assessment-intro h2,.intro-checks {grid-column:1}
+ .assessment-intro #start-test {grid-column:2;grid-row:3/5}
+ .assessment-intro .timer-setting {border:none;padding-top:0}
+ .assessment-intro .intro-resume {grid-column:1/-1;grid-row:3}
+ .assessment-intro .intro-resume+#start-test {grid-row:4/6}
+ .assessment-intro .intro-disclaimer {grid-column:1/-1}
+}

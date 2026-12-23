@@ -2,29 +2,46 @@
 {% import 'components.html' as ui with context %}
 {% block panel %}
 {% if current_user.role=='teacher' %}{% include 'teacher.html' %}{% else %}
-{% if panel=='home' %}
-<div class="hello"><div>Grade {{ current_user.grade }}<h1>Welcome back, {{ current_user.name }}!</h1>What would you like to practice today?</div>
-<svg viewBox="0 0 180 100" aria-hidden="true"><g stroke="#fff" stroke-width="3" stroke-linejoin="round" fill="none"><path fill="#baa1ff" d="M31 60l85-24 33 27-86 24z"/><path fill="#9967f3" d="M31 49l85-24 33 27-86 24z"/><path d="M63 76v11m85-35v11"/><path fill="#fff" d="M116 10L69 52l-15 4 6-14 46-40z"/><path d="M22 14v17m-8-8h16m119-11v18m-9-9h18m-2 53v14m-7-7h14"/></g></svg></div>
-{% endif %}
-{% if panel in ['home','analytics'] %}
+{% macro summary() %}
 <div class="metrics">
 {{ ui.metric('tests',completed,'Tests completed','All submitted tests, including those waiting for marks.') }}
 {{ ui.metric('analytics',average|string ~ '%' if average is not none else 'No graded tests yet','Average test score','Average of final scores, including retakes. Tests awaiting marks are left out.') }}
 {{ ui.metric('cards',reviewed,'Flashcards reviewed','A card counts once each round you rate it.') }}
 {% if panel=='analytics' %}{{ ui.metric('history',rounds,'Flashcard rounds completed','Finished flashcard rounds, including focused reviews.') }}{% endif %}
-</div>{% endif %}
+</div>
+{% endmacro %}
 {% if panel=='home' %}
-<div class="tiles">{% for k,name,desc,action in [('tests','Practice Tests','Prepare for PEP at your own pace.','Explore Tests'),('cards','Flashcards','Flip cards and revisit tricky topics.','Start Studying'),('games','PEP Space Race','Race through a space station by answering PEP questions.','Play Now')] %}
-<a class="tool {{ k }}" href="{{ '/game' if k=='games' else '/dashboard?view=' ~ k }}">{{ symbol(k) }}<h2>{{ name }}</h2><p>{{ desc }}</p>{{ action }} →</a>{% endfor %}</div>
-<h2>Continue Learning</h2><div class="tiles">{% for p in continuing[:6] %}{{ ui.resource(p) }}{% else %}{{ ui.empty('Start a test or study a set to pick up here later.','history') }}{% endfor %}</div>
-<div class="line heading"><h2>From Your Teacher</h2><a href="?view=rooms{{ '&join=open' if not rooms }}">{{ 'All Classroom Resources' if rooms else 'Join Classroom' }} →</a></div>
-<div class="tiles">{% for p in shared[:3] %}{{ ui.resource(p) }}{% else %}{{ ui.empty('New classroom resources will appear here.','rooms') }}{% endfor %}</div>
+<header class="student-heading">
+  <h1>Welcome back, {{ current_user.name }}!</h1><span>Grade {{ current_user.grade }}</span>
+</header>
+<div class="study-home">
+  <div class="today">
+    {% if continuing %}
+    <h2>Continue Learning</h2>
+    <div class="resume-list">{% for p in continuing[:2] %}{{ ui.resource(p) }}{% endfor %}</div>
+    {% if continuing|length > 2 %}
+    <details class="other-work"><summary>More in progress</summary>
+      <div class="tiles">{% for p in continuing[2:6] %}{{ ui.resource(p) }}{% endfor %}</div>
+    </details>
+    {% endif %}
+    {% endif %}
+    <div class="line heading"><h2>From Your Teacher</h2><a href="?view=rooms{{ '&join=open' if not rooms }}">{{ 'All Classroom Resources' if rooms else 'Join Classroom' }} →</a></div>
+    <div class="tiles">{% for p in shared[:3] %}{{ ui.resource(p) }}{% else %}{{ ui.empty('New classroom resources will appear here.','rooms') }}{% endfor %}</div>
+  </div>
+  <div class="study-side">
+    <h2>Start something new</h2>
+    {% for k,name in [('tests','Practice Tests'),('cards','Flashcards'),('games','PEP Space Race')] %}
+    <a class="tool {{ k }}" href="{{ '/game' if k=='games' else '/dashboard?view=' ~ k }}">{{ symbol(k) }}{{ name }}<span aria-hidden="true">→</span></a>
+    {% endfor %}
+    <div class="study-summary"><div class="line heading"><h2>My Progress</h2><a href="?view=analytics">Details →</a></div>{{ summary() }}</div>
+  </div>
+</div>
 {% elif panel in ['tests','cards'] %}
 <p class="lead">{{ 'Prepare for PEP with a practice test. Choose a subject and work at your own pace.' if panel=='tests' else 'Practice recalling key ideas. Flip each card and mark what you want to review.' }}</p>
 {% include 'library.html' %}
 {% elif panel=='history' %}{% include 'history.html' %}
 {% elif panel=='analytics' %}
-{{ ui.chart(chart) }}{{ ui.insights(analytics,performance_grade) }}
+{{ summary() }}{{ ui.chart(chart) }}{{ ui.insights(analytics,performance_grade) }}
 <h2>Flashcard Progress</h2>
 <p>These are your own ratings, not test scores. Each available card counts once across rounds.</p>
 <div class="metrics self-ratings">{{ ui.metric('cards',knowledge.total,'Cards rated') }}{{ ui.metric('analytics',knowledge.got,'Got It') }}{{ ui.metric('history',knowledge.again,'Needs Practice') }}</div>

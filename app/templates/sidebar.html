@@ -4,7 +4,7 @@
 {% set links=[('home','Overview')] %}
 {% if student %}{% set links=links+[('tests','Practice Tests'),('cards','Flashcards'),('games','Game'),('analytics','My Progress'),('history','History')] %}
 {% elif current_user.role=='teacher' %}{% set links=links+[('rooms','Classrooms'),('tests','Practice Tests'),('cards','Flashcards'),('analytics','Student Progress'),('marking','Marking')] %}{% endif %}
-<header class="bar"><button type="button" aria-expanded="false" aria-controls="rail" id="drawer">Menu</button><strong>{{ title }}</strong>
+<header class="bar"><button type="button" aria-expanded="false" aria-controls="rail" id="drawer">Menu</button><strong>{{ 'Administration' if current_user.role in ['school','platform'] and request.endpoint in ['portal.school','portal.admin'] else title }}</strong>
 <details id="account">
 <summary aria-label="Account for {{ current_user.name }}"><b>{{ current_user.name[:1]|upper }}</b><span>{{ current_user.name }}</span>{{ symbol('down') }}</summary>
 <div class="popover"><strong>{{ current_user.name }}</strong><small>{{ current_user.role|title }}</small>
@@ -15,6 +15,11 @@
 </div></details></header>
 <nav id="rail" aria-label="Workspace">
 <a href="/dashboard"><img width="166" src="/static/images/branding/syntech-logo-light.png" alt="Syntech Academy"></a>
-<small>{{ 'Learning' if student else 'Workspace' }}</small>
-{% for key,label in links %}<a href="{{ '/game' if key=='games' else '/dashboard?view=' ~ key }}" {% if active==key %}aria-current="page"{% endif %}>{{ symbol(key) }}{{ label }}</a>{% endfor %}
+<small>{{ 'Learning' if student else 'Teaching' if current_user.role=='teacher' else 'Administration' }}</small>
+{% for key,label in links %}
+{% if key=='analytics' %}<small>{{ 'My activity' if student else 'Review' }}</small>{% endif %}<a href="{{ '/game' if key=='games' else '/dashboard?view=' ~ key }}" {% if active==key %}aria-current="page"{% endif %}>{{ symbol(key) }}{{ label }}</a>{% endfor %}
+{% if current_user.role in ['school','platform'] %}
+{% set sections=[('teachers','Teachers'),('classrooms','Classrooms'),('students','Students'),('profile','School profile')] if current_user.role=='school' else [('schools','Schools'),('resources','Learning resources'),('classrooms','Classrooms'),('accounts','Accounts'),('audit','Audit trail')] %}
+{% for id,label in sections %}<a href="{{ '/school' if current_user.role=='school' else '/admin' }}#{{ id }}" >{{ symbol('rooms' if id=='classrooms' else 'book' if id=='resources' else 'history' if id=='audit' else 'settings' if id=='profile' else 'person') }}{{ label }}</a>{% endfor %}
+{% endif %}
 </nav>

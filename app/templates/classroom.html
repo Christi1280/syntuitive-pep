@@ -7,11 +7,11 @@
 {% if selected %}
 <a data-return href="?tab=performance">← Back to student list</a>
 <header class="heading line" id="performance"><div class="actions"><span class="avatar">{{ selected[:1]|upper }}</span><div><h2>{{ selected }}</h2>
-<small>Grade {{ room.grade }} · {{ room.title }} · {{ school.name if school else 'Independent' }}</small></div></div>
+<small>{% if not room.title.startswith('Grade ' ~ room.grade ~ ' ') %}Grade {{ room.grade }} · {% endif %}{{ room.title }} · {{ school.name if school else 'Independent' }}</small></div></div>
 <small>Last activity · {{ last_seen|when if last_seen else 'No activity' }}</small></header>
 {% else %}
 <header class="class-head line"><div class="actions"><span class="grade-tag">G{{ room.grade }}</span>
-<div><strong>Grade {{ room.grade }} · {{ school.name if school else 'Independent classroom' }}</strong><small>{{ room.description }}</small></div></div>
+<div><strong>{{ school.name if school else 'Independent classroom' }}</strong><small>{{ room.description }}</small></div></div>
 <div>{{ f.count(members|selectattr('0.status','equalto','active')|list|length,'student') }} · {{ f.count(resources|length,'resource') }}</div><a href="/dashboard?view=rooms">All classrooms</a></header>
 <nav class="tabs" aria-label="Classroom sections">{% for k,label in [('students','Students'),('tests','Practice Tests'),('cards','Flashcards'),('performance','Progress')] %}<a href="?tab={{ k }}" {{ 'aria-current=page' if tab==k }}>{{ label }}</a>{% endfor %}</nav>
 {% endif %}
@@ -19,17 +19,31 @@
 <div class="strip join-strip"><div class="actions"><strong>Join code</strong><span class="code" id="code">{{ room.code or 'Closed' }}</span>{% if room.code %}<button class="quiet" id="copy">Copy Code</button>{% endif %}</div>
 <button type="button" class="quiet" data-open="class-settings">Classroom settings</button></div>
 {% call f.dialog('class-settings','Classroom settings') %}
-<form class="stack" method="post">{{ t.csrf() }}{{ t.field('title','Name','text',room.title) }}{{ t.field('description','Description','text',room.description,false) }}{{ t.submit('Save Changes','edit') }}</form>
+<form class="stack" method="post">{{ t.csrf() }}{{ f.classroom_fields(room) }}{{ t.submit('Save Changes','edit') }}</form>
 <h3>Join code</h3><p>Changes affect future requests only. Existing students stay enrolled.</p>
 <form class="actions" method="post">{{ t.csrf() }}{{ t.submit('Generate New Code','rotate',true) }}{% if room.code %}{{ t.submit('Revoke Code','revoke',true) }}{% endif %}{{ t.submit('Archive Classroom','archive',true) }}</form>
 {% endcall %}
 {% for status,id,label in [('requested','requests','Enrollment requests'),('active','students','Students')] %}
-{% if status=='requested' and not members|selectattr('0.status','equalto',status)|list %}<small id="requests">No pending enrollment requests.</small>{% else %}
-<section id="{{ id }}"><div class="line"><h2>{{ label }} · {{ members|selectattr('0.status','equalto',status)|list|length }}</h2>{% if status=='active' %}<input type="search" id="member-search" placeholder="Search students" aria-label="Search students">{% endif %}</div>
-{% for m,user in members if m.status==status %}<div class="line" data-name="{{ user.name }}">{% if status=='active' %}<strong>{{ user.name }}</strong><a href="?student={{ user.id }}">View Progress</a>{% else %}{{ user.name }}{% endif %}
+{% set rows = members|selectattr('0.status','equalto',status)|list %}
+{% if rows or status=='active' %}
+<section id="{{ id }}">
+<header class="roster-head"><h2>{{ label }} · {{ rows|length }}</h2>
+{% if status=='active' and rows %}<input type="search" id="member-search" placeholder="Search students" aria-label="Search students">{% endif %}</header>
+{% for m,user in rows %}
+<div class="line member-row" data-name="{{ user.name }}">
+<strong>{{ user.name }}</strong>
+{% if status=='active' %}
+<a href="?student={{ user.id }}" aria-label="View progress for {{ user.name }}">View Progress</a>
+<details class="more"><summary aria-label="Manage {{ user.name }}">•••</summary>
+<form class="menu-items" method="post">{{ t.csrf() }}<input type="hidden" name="member" value="{{ m.id }}">
+{{ t.submit('Remove Student','remove',true) }}</form></details>
+{% else %}
 <form method="post" class="actions">{{ t.csrf() }}<input type="hidden" name="member" value="{{ m.id }}">
-{% if status=='requested' %}{{ t.submit('Approve','approve') }}{% endif %}{{ t.submit('Reject' if status=='requested' else 'Remove Student','remove',true) }}</form></div>
-{% else %}{{ ui.empty('No pending requests.' if status=='requested' else 'Share the code to invite students.','rooms') }}{% endfor %}{% if status=='active' %}<p id="member-none" hidden>No students match this name.</p><button type="button" class="button secondary" id="member-more" hidden>More students</button>{% endif %}</section>{% endif %}{% endfor %}
+{{ t.submit('Approve','approve') }}{{ t.submit('Reject','remove',true) }}</form>
+{% endif %}</div>
+{% else %}{{ ui.empty('Share the code to invite students.' if room.code else 'Generate a join code in Classroom settings to invite students.','rooms') }}{% endfor %}
+{% if status=='active' and rows %}<p id="member-none" hidden>No students match this name.</p><button type="button" class="button secondary" id="member-more" hidden>More students</button>{% endif %}
+</section>{% endif %}{% endfor %}
 {% elif tab in ['tests','cards'] %}
 {% set cards_tab=tab=='cards' %}
 {% set choices=[] %}{% for d in shareable if d.slug.startswith('deck-')==cards_tab %}{% set _=choices.append(d) %}{% endfor %}
@@ -42,9 +56,12 @@
 <form method="post">{{ t.csrf() }}<input type="hidden" name="link" value="{{ p.link }}">{{ t.submit('Stop sharing','unshare',true) }}</form></article>
 {% else %}<p>Nothing shared yet. Choose a Grade {{ room.grade }} {{ 'set' if cards_tab else 'test' }} below or create one in your library.</p>{% endfor %}</div>
 {% set available=choices|rejectattr('id','in',resources|map(attribute='document')|list)|list %}
-<div class="line heading"><h2>Available to share · {{ available|length }}</h2><a href="/builder{{ '?kind=cards' if cards_tab }}">＋ Create {{ 'a set' if cards_tab else 'a test' }}</a></div>
-<div class="rows">{% for d in available %}<form method="post" class="strip">{{ t.csrf() }}<input type="hidden" name="document" value="{{ d.id }}"><div><strong>{{ d.title }}</strong><small>{{ f.count(d.draft.questions|length,'card' if cards_tab else 'question') }}</small></div>
+<div class="line heading share-tools"><h2>Available to share · {{ available|length }}</h2>
+{% if available|length>8 %}<input type="search" id="draft-search" placeholder="Search drafts" aria-label="Search available drafts">{% endif %}
+<a href="/builder?grade={{ room.grade }}{{ '&kind=cards' if cards_tab }}">＋ Create {{ 'a set' if cards_tab else 'a test' }}</a></div>
+<div class="rows" id="available">{% for d in available %}<form method="post" class="strip" data-name="{{ d.title }}">{{ t.csrf() }}<input type="hidden" name="document" value="{{ d.id }}"><div><strong>{{ d.title }}</strong><small>{{ f.count(d.draft.questions|length,'card' if cards_tab else 'question') }}</small></div>
 {{ t.submit('Share Flashcard Set' if cards_tab else 'Share Practice Test','share',true) }}</form>{% else %}<p>No other drafts for this grade.</p>{% endfor %}</div>
+{% if available|length>8 %}<p id="draft-none" hidden>No drafts match this search.</p><button type="button" class="button secondary" id="draft-more" hidden>More drafts</button>{% endif %}
 {% else %}
 {% if not selected %}<div id="performance" class="line heading"><h2>Class performance</h2><a href="/dashboard?view=marking&room={{ room.id }}">Awaiting Marking</a></div>{% endif %}
 {% include 'performance.html' %}

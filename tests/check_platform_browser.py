@@ -10,7 +10,7 @@ from app import create_app
 from app.platform.commands import seed
 
 out = Path("docs/platform/portal-qa")
-out.mkdir(parents=True, exist_ok=True)
+teacher = False
 app = create_app(dict(TESTING=True, SQLALCHEMY_DATABASE_URI="sqlite://"), local=True)
 secret = secrets.token_urlsafe()
 with app.app_context():
@@ -34,7 +34,11 @@ def shot(name, path=""):
     broken = page.evaluate("""Array.from(document.querySelectorAll('a[href^="#"]')).filter(a=>a.hash && !document.getElementById(a.hash.slice(1))).map(a=>a.hash)""")
     if broken:
         errors.append((name,broken))
-    page.screenshot(path=out / (name+".png"), full_page=True)
+    if teacher:
+        width = page.viewport_size["width"]
+        folder = out / ("Mobile" if width < 768 else "Tablet" if width < 1024 else "Desktop")
+        folder.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=folder / (name + ".png"), full_page=True)
     original = page.viewport_size
     for width in (1920,1440,1280,1024,768,390,320):
         page.set_viewport_size(dict(width=width,height=900))
@@ -121,7 +125,6 @@ with sync_playwright() as pw:
             touch.goto(base+"/game")
             assert touch.locator("#game-player").is_hidden()
             assert not touch.locator("iframe").get_attribute("src")
-            touch.screenshot(path=out/"mobile-game.png")
             touch.close()
             frame = page.locator("#space-race-frame").element_handle().content_frame()
             for width,height in [(1920,1080),(1440,900),(1366,768),(1280,720),(1024,768)]:
@@ -209,6 +212,7 @@ with sync_playwright() as pw:
             assert "Provisional results" in page.inner_text("body")
             student_page = page
         elif username=="taylor":
+            teacher = True
             shot("teacher")
             draft = page.locator('a[href^="/builder/"]:has-text("— Area")').first.get_attribute("href",timeout=3000)
             shot("teacher-tests","/dashboard?view=tests")
@@ -243,7 +247,6 @@ with sync_playwright() as pw:
             member.fill("[name=password]",secret)
             member.click(".identity button")
             assert "No graded tests yet" in member.inner_text("body")
-            member.screenshot(path=out/"empty.png",full_page=True)
             member.goto(base+"/dashboard?view=rooms")
             member.click("#open-join")
             member.fill("[name=code]",code)
@@ -343,6 +346,7 @@ with sync_playwright() as pw:
             shot("verified-progress")
             page.goto(room_url)
             page.once("dialog",lambda d:d.accept())
+            page.click("#students .more summary")
             page.click("#students [value=remove]")
             assert member.goto(room_url).status==404
             member.close()
@@ -393,6 +397,7 @@ with sync_playwright() as pw:
             shot("mobile-queue","/dashboard?view=marking")
             shot("mobile-class","/classrooms/1")
             shot("mobile-builder",draft)
+            teacher = False
             page.set_viewport_size(dict(width=1440,height=900))
             page.goto(base+"/classrooms/1?pending=1")
             page.locator('tr:has-text("— Area") a[href^="/mark/"]').first.click()

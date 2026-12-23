@@ -1,14 +1,14 @@
 {% extends 'portal.html' %}{% import 'tools.html' as t with context %}{% block panel %}
 <header class="welcome"><div><p class="eyebrow">School administration</p><h1>{{ school.name }}</h1>{{ school.description }}</div><b>{{ population }} enrolled students</b></header>
-<div class="columns"><div><section><h2>Teachers</h2>
-<form method="post" class="stack">{{ t.csrf() }}{{ t.field('username','Teacher username') }}{{ t.submit('Invite teacher','invite') }}</form>
+<div class="columns operations"><div><section id="teachers"><h2>Teachers</h2>
+<details class="setup"><summary>＋ Invite teacher</summary><form method="post" class="stack">{{ t.csrf() }}{{ t.field('username','Teacher username') }}{{ t.submit('Invite teacher','invite') }}</form></details>
 {% for m,u in members %}<div class="line">{{ u.name }} · {{ m.status }}
 <form method="post" class="actions">{{ t.csrf() }}<input type="hidden" name="member" value="{{ m.id }}">{% if m.status=='accepted' %}{{ t.submit('Approve','approve') }}{% endif %}{{ t.submit('Revoke','remove',true) }}</form></div>{% endfor %}</section>
-<section><h2>Classrooms</h2>{% for r in rooms %}<div class="line">{{ r.title }} · Grade {{ r.grade }}
+<section id="classrooms"><h2>Classrooms</h2>{% for r in rooms %}<div class="line">{{ r.title }} · Grade {{ r.grade }}
 {% if not r.archived %}<form method="post">{{ t.csrf() }}<input type="hidden" name="room" value="{{ r.id }}">{{ t.submit('Archive','archive',true) }}</form>{% else %}Archived{% endif %}</div>{% else %}No classes yet.{% endfor %}</section>
 {{ t.insights(analytics) }}</div><div>
-<section><h2>School-managed students</h2><form class="stack" method="post">{{ t.csrf() }}{{ t.field('username','Username') }}{{ t.field('name','Nickname') }}{{ t.grade() }}
-<label><input type="checkbox" name="authority" required> I have documented authority to create this account.</label>{{ t.submit('Create student','provision') }}</form>
-{% for student in students %}<div class="line">{{ student.name }}<form method="post">{{ t.csrf() }}<input name="student" type="hidden" value="{{ student.id }}">{{ t.submit('Reset access','recover',true) }}</form></div>{% endfor %}</section>
-<section><h2>School profile</h2><form method="post" class="stack">{{ t.csrf() }}{{ t.field('name','Name','text',school.name) }}{{ t.field('description','Description','text',school.description,false) }}{{ t.submit('Save profile','edit') }}</form></section></div></div>
+<section id="students"><h2>School-managed students</h2><details class="setup"><summary>＋ Create student</summary><form class="stack" method="post">{{ t.csrf() }}{{ t.field('username','Username') }}{{ t.field('name','Nickname') }}{{ t.grade() }}
+<label><input type="checkbox" name="authority" required> I have documented authority to create this account.</label>{{ t.submit('Create student','provision') }}</form></details>
+{% for student in students %}<div class="line">{{ student.name }}<form method="post">{{ t.csrf() }}<input name="student" type="hidden" value="{{ student.id }}">{{ t.submit('Reset access','recover',true) }}</form></div>{% else %}<p>No school-managed students yet.</p>{% endfor %}</section>
+<section id="profile"><h2>School profile</h2><details class="setup"><summary>＋ Edit profile</summary><form method="post" class="stack">{{ t.csrf() }}{{ t.field('name','Name','text',school.name) }}{{ t.field('description','Description','text',school.description,false) }}{{ t.submit('Save profile','edit') }}</form></details></section></div></div>
 {% endblock %}

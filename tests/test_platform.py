@@ -290,7 +290,9 @@ class Platform(unittest.TestCase):
         with self.app.app_context():
             mid = Membership.query.filter_by(status="invited").one().id
         self.post(self.client("ellis"),f"/membership/{mid}",404)
+        self.assertIn(b"Accept invitation", t.get("/dashboard?view=rooms").data)
         self.post(t,f"/membership/{mid}")
+        self.assertIn(b"Awaiting school approval", t.get("/dashboard?view=rooms").data)
         self.post(self.client("director"),"/school",404,action="approve",member=mid)
         self.post(p,"/school",action="approve",member=mid)
         self.post(t,"/classrooms",school=1,title="Private",grade=4)
