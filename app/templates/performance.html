@@ -1,0 +1,53 @@
+{% set queue=panel=='marking' or request.args.get('pending')=='1' %}
+{% if queue %}
+{% set filtered = request.args.subject or request.args.assessment or request.args.learner or request.args.room or request.args.days or request.args.get('status','pending')!='pending' %}
+<div class="heading line">
+  <h2>{{ 'Released results' if request.args.status=='released' else 'Marking queue' }}</h2>
+  <strong>{{ page.total }} submission{{ 's' if page.total!=1 }}</strong>
+  {% if filtered %}<a href="{{ '?tab=performance&pending=1' if room else '?view=marking' }}{% if selected %}&amp;student={{ request.args.student|urlencode }}{% endif %}">Reset filters</a>{% endif %}
+</div>
+{% endif %}
+<form class="filters auto {{ 'queue-filter' if queue else 'progress-filter' }}">
+{% if not queue %}<input type="hidden" name="activity" value="{{ request.args.get('activity','Practice Tests') }}">{% endif %}
+{% if request.args.back %}<input type="hidden" name="back" value="{{ request.args.back }}">{% endif %}
+{% if room %}<input type="hidden" name="tab" value="performance">{% endif %}
+{% if queue %}
+{{ ui.select('assessment','Assessment',assessments) }}
+{{ ui.select('learner','Student',learners) }}
+{{ ui.select('status','Status',[('pending','Awaiting marking'),('new','Unmarked'),('draft','Marking in progress'),('final','Awaiting release'),('released','Released')],'pending',false) }}
+{% endif %}
+{% if room %}{% if selected %}<input type="hidden" name="student" value="{{ request.args.student }}">{% endif %}
+{% if queue %}<input type="hidden" name="pending" value="1">{% endif %}
+{% else %}<input type="hidden" name="view" value="{{ panel }}"><label>Classroom<select name="room"><option value="">All classrooms</option>{% for r in rooms %}<option value="{{ r.id }}" {{ 'selected' if request.args.room==r.id|string }}>{{ r.title }}{{ " (archived)" if r.archived }}</option>{% endfor %}</select></label>{% endif %}
+{{ ui.select('subject','Subject',subject_choices) }}{% if queue %}{{ ui.dates() }}{% else %}{{ ui.select('span','Date range',[('all','All time'),('4','Last 4 weeks'),('12','Last 12 weeks')],'all',false) }}{% endif %}
+</form>
+{% if not queue %}
+<div class="metrics progress-metrics">{{ ui.metric('tests',completed,'Tests submitted') }}{{ ui.metric('analytics',average|string ~ '%' if average is not none else '—','Average final score') }}{{ ui.metric('marking',completed-finalized,'Awaiting marking') }}{{ ui.metric('cards',rounds,'Flashcard rounds') }}</div>
+{% if selected and waiting %}
+<section><h2>Awaiting marking</h2>{% for r in waiting %}<div class="line"><div>{{ r.edition.snapshot|educational }}<small>{{ r.completed|when }}</small></div><a href="/mark/{{ r.id }}">{{ 'Release' if r.marking and r.marking.final else 'Continue' if r.marking else 'Mark response' }}</a></div>{% endfor %}</section>
+{% endif %}
+<small class="progress-note">Final scores exclude pending submissions. Accuracy counts answered, graded questions only.</small>
+{% if not selected %}
+<nav class="report-links" aria-label="Jump to report">
+<a href="#trends">Learning activity ↓</a><a href="#subjects">Subject performance ↓</a>
+</nav>
+<section class="progress-roster"><div class="line"><h2>Enrolled students · {{ enrolled_count }}</h2><div class="actions roster-tools"><select id="sort-student" aria-label="Sort students"><option value="name">Name A–Z</option><option value="last">Recent activity</option><option value="tests">Most submissions</option></select><input type="search" id="find-student" placeholder="Search students" aria-label="Search students"></div></div>
+<table class="records roster"><thead><tr><th>Student</th><th>Tests submitted</th><th>Average final score</th><th>Card rounds</th><th>Last activity</th><th>Details</th></tr></thead><tbody>
+{% for rid,title,uid,name,n,avg,c,last in roster %}
+<tr data-tests="{{ n }}" data-last="{{ last }}" data-learner="{{ name }}">
+  <td><strong>{{ name }}</strong><small>{{ title }}</small></td>
+  <td data-label="Tests submitted">{{ n }}</td>
+  <td data-label="Average final score">{{ avg|string ~ '%' if avg is not none else '—' }}</td>
+  <td data-label="Card rounds">{{ c }}</td>
+  <td data-label="Last activity">{{ last|when if last else '—' }}</td>
+  <td><a href="/classrooms/{{ rid }}?student={{ uid }}{% if request.args.subject %}&amp;subject={{ request.args.subject|urlencode }}{% endif %}{% if request.args.span %}&amp;span={{ request.args.span|urlencode }}{% endif %}" aria-label="View Progress for {{ name }} in {{ title }}">View Progress</a></td>
+</tr>
+{% endfor %}</tbody></table>
+<button type="button" id="more-students" class="button secondary" hidden>Show more students</button><p id="no-learners" {{ 'hidden' if roster }}>{{ 'No students match this search or subject.' if enrolled_count else 'No students enrolled yet. Share a classroom join code to get started.' }}</p></section>{% endif %}
+<div class="insight-grid"><div id="trends">{{ ui.chart(chart,false) }}</div><div id="subjects">{{ ui.insights(analytics) }}</div></div>
+<div data-switch="activity"><div data-title="Practice Tests">{% include 'submissions.html' %}</div>
+<div data-title="Flashcards">{% include 'rounds.html' %}</div>
+{% if room %}<div data-title="Shared Resources"><section><h2>Shared resources</h2><small>{{ 'Completion for the selected period and subject' if selected else 'Students completing this shared version' }}</small>
+{% for p in resources if not request.args.subject or request.args.subject==p.subject %}<div class="line">{{ p.title }} {% if selected %}{{ ui.state('Completed' if p.link in finished else 'No completion') }}{% else %}{{ p.finished_count }} completed · all time{% endif %}</div>{% else %}No matching resources.{% endfor %}</section>
+</div>{% endif %}</div>
+{% else %}{% include 'submissions.html' %}{% endif %}

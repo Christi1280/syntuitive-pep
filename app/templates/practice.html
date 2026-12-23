@@ -1,88 +1,67 @@
 {% extends "base.html" %}
+{% from "assessment_components.html" import icon %}
+{% block page_class %}practice-library-page{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/practice-library.css') }}">{% endblock %}
 {% block content %}
-<div class="eyebrow">PRACTICE · GRADE {{ grade }}</div>
-<h1>Practice Tests</h1>
-<p class="intro">Choose a subject and answer each question. Your result is shown when you submit.</p>
-<form class="subject-form" method="get" action="{{ url_for('practice.practice') }}">
-  <label for="practice-subject">Subject</label>
-  <select id="practice-subject" name="subject" onchange="this.form.submit()">
-    {% for option in subjects %}
-      <option value="{{ option.slug }}" {{ 'selected' if option.slug == subject.slug else '' }}>{{ option.name }}</option>
-    {% endfor %}
-  </select>
-</form>
-{% if assessment %}
-<section class="study-panel assessment-panel" id="practice-test"
-         data-assessment-id="{{ assessment.id }}"
-         data-question-count="{{ assessment.questions|length }}">
-  <div class="panel-heading">
-    <div>
-      <h2>{{ assessment.title }}</h2>
-      <p class="assessment-description">{{ assessment.description }}</p>
-    </div>
-    <span class="counter">{{ assessment.questions|length }} questions</span>
+{% set themes = {'literacy': 'book', 'language-arts': 'book', 'numeracy': 'math', 'mathematics': 'math', 'science': 'science', 'social-studies': 'globe', 'ability-test': 'puzzle'} %}
+<section class="library-banner" aria-labelledby="library-title">
+  <div>
+    <p class="eyebrow">PREPARE WITH CONFIDENCE</p>
+    <h1 id="library-title">Practice Tests</h1>
+    <p>Build your skills and get exam-ready with PEP-style practice papers.</p>
   </div>
-  {% if assessment.answer_key_note %}
-  <p class="answer-key-note">{{ assessment.answer_key_note }}</p>
-  {% endif %}
-  <nav class="question-number-list" id="question-number-list" aria-label="Question numbers">
-    {% for question in assessment.questions %}
-    <button class="question-number{{ ' current' if loop.first else '' }}"
-            type="button"
-            data-question-index="{{ loop.index0 }}"
-            aria-label="Question {{ loop.index }}"
-            aria-current="{{ 'step' if loop.first else 'false' }}">{{ loop.index }}</button>
+  <img src="{{ url_for('static', filename='images/library/clipboard.svg') }}" alt="" width="280" height="160">
+</section>
+{% if not current_user.is_authenticated %}<p class="guest-progress">Practice as a guest or <a href="/login">log in</a> to save your progress across devices.</p>{% endif %}
+<section class="library-filters" aria-labelledby="grade-title">
+  <h2 id="grade-title">Select your grade</h2>
+  <form class="library-grades" method="post" action="{{ url_for('main.set_grade') }}" aria-labelledby="grade-title">
+    <input type="hidden" name="grade_csrf_token" value="{{ grade_csrf_token }}">
+    <input type="hidden" name="return_to" value="{{ url_for('practice.practice') }}">
+    {% for option in supported_grades %}
+    <button type="submit" name="grade" value="{{ option }}"{% if option == grade %} aria-current="true"{% endif %}>Grade {{ option }}</button>
+    {% endfor %}
+  </form>
+  <nav class="library-subjects" aria-label="Subjects for Grade {{ grade }}">
+    <a href="{{ url_for('practice.practice') }}"{% if not subject %} aria-current="page"{% endif %}>All subjects</a>
+    {% for option in subjects %}
+    <a href="{{ url_for('practice.practice', subject=option.slug) }}"{% if option.slug == subject %} aria-current="page"{% endif %}>{{ option.name }}</a>
     {% endfor %}
   </nav>
-  <div class="question-content">
-    {% for question in assessment.questions %}
-    <article class="test-question"
-             id="assessment-question-{{ question.id }}"
-             data-question-id="{{ question.id }}"
-             data-correct-answer="{{ question.correct_answer }}"
-             data-explanation="{{ question.explanation }}"
-             data-part="{{ question.part }}"
-             {% if not loop.first %}hidden{% endif %}>
-      <div class="question-part">Part {{ question.part }}: {{ assessment.parts[question.part] }} · {{ question.label }}</div>
-      <h3>{{ question.question }}</h3>
-      {% if question.image %}
-      <figure class="assessment-figure">
-        <a href="{{ url_for('static', filename=question.image) }}" target="_blank" rel="noopener">
-          <img src="{{ url_for('static', filename=question.image) }}" alt="{{ question.image_alt }}" loading="lazy">
-        </a>
-        <figcaption>Open diagram at full size</figcaption>
-      </figure>
-      {% endif %}
-      <div class="answer-list">
-        {% for option in question.options %}
-        <button class="answer" type="button" data-answer="{{ option.value }}" aria-pressed="false">
-          <span class="answer-letter">{{ option.value|upper }}</span><span>{{ option.text }}</span>
-        </button>
-        {% endfor %}
+  <div class="paper-search"><input type="search" id="paper-query" placeholder="Search tests" aria-label="Search practice tests">
+  <select id="paper-topic" aria-label="Filter by topic"><option value="">All topics</option></select></div>
+</section>
+<section aria-labelledby="papers-title">
+  <h2 class="library-results-title" aria-live="polite" id="papers-title">Available practice papers <span aria-label="{{ papers|length }} available">{{ papers|length }}</span></h2>
+  {% if papers %}
+  <div class="library-grid">
+    {% for paper in papers %}
+    {% set theme = themes[paper.subject] %}
+    <article class="library-card" data-topics='{{ paper.topics|tojson }}'>
+      <div class="library-card-art theme-{{ theme }}">
+        <img src="{{ url_for('static', filename='images/library/' ~ theme ~ '.svg') }}" alt="" width="160" height="96">
       </div>
-      <p class="question-feedback" role="status" aria-live="polite" hidden></p>
+      <div class="library-card-body">
+        <p class="library-subject theme-{{ theme }}">{{ subject_names[paper.subject] }}</p>
+        <h3>{{ paper|educational }}</h3>
+        <p class="library-type">{{ paper.type }}</p>
+        <ul class="library-meta">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>{{ paper.minutes }} min</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v5h4M9 12h7m-7 4h7"/></svg>{{ paper.questions|length }} {{ 'questions and subquestions' if paper.type == 'Performance Task' else 'questions' }}</li>
+        </ul>
+        <a class="button" href="{{ url_for('assessment.overview', paper_id=paper.id) }}" aria-label="Start Paper: {{ paper|educational }}">Start Paper {{ icon("right") }}</a>
+      </div>
     </article>
     {% endfor %}
   </div>
-  <div class="question-controls">
-    <button class="button secondary" id="previous-question" type="button" disabled>← Previous</button>
-    <span class="current-question" id="current-question" aria-live="polite">Question 1 of {{ assessment.questions|length }}</span>
-    <button class="button secondary" id="next-question" type="button">Next →</button>
+  {% else %}
+  <div class="library-empty">
+    <img src="{{ url_for('static', filename='images/library/' ~ (themes[subject] if subject else 'book') ~ '.svg') }}" alt="" width="160" height="96">
+    <h3>No practice papers available yet</h3>
+    <p>{{ 'More practice papers are being developed for this subject.' if subject else 'More practice papers are being developed for this grade.' }}</p>
+    {% if subject %}<a class="button secondary" href="{{ url_for('practice.practice') }}">View all subjects</a>{% endif %}
   </div>
-  <div class="test-actions">
-    <button class="button" id="submit-test" type="button" disabled>Submit test</button>
-    <button class="button secondary" id="retry-test" type="button" hidden>Try Again</button>
-  </div>
-  <div class="test-result" id="test-result" role="status" aria-live="polite" hidden></div>
+  {% endif %}
 </section>
-{% else %}
-<section class="empty-state">
-  <span class="activity-icon" aria-hidden="true">📝</span>
-  <h2>No {{ subject.name }} test questions yet</h2>
-  <p>There are no sample Grade {{ grade }} {{ subject.name }} test questions yet. Choose another subject or check back as content is added.</p>
-</section>
-{% endif %}
 {% endblock %}
-{% block scripts %}
-{% if assessment %}<script src="{{ url_for('static', filename='js/practice.js') }}" defer></script>{% endif %}
-{% endblock %}
+{% block scripts %}<script defer src="/static/js/papers.js"></script>{% endblock %}

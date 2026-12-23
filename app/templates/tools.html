@@ -1,0 +1,6 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro grade(selected=6) %}<label>Grade<select name="grade">{% for g in [4,5,6] %}<option value="{{ g }}" {% if selected==g %}selected{% endif %}>Grade {{ g }}</option>{% endfor %}</select></label>{% endmacro %}
+{% macro field(name,label,kind='text',val='',required=true) %}<label>{{ label }}<input name="{{ name }}" type="{{ kind }}" value="{{ val }}" {% if required %}required{% endif %} {% if kind=='password' and name=='password' %}minlength="12" maxlength="128"{% endif %}></label>{% endmacro %}
+{% macro submit(label,action='',secondary=false) %}<button class="button {{ 'secondary' if secondary }}" name="action" value="{{ action }}">{{ label }}</button>{% endmacro %}
+{% macro insights(data) %}{% import 'components.html' as ui with context %}{{ ui.insights(data) }}{% endmacro %}
+{% macro pages(page) %}{% import 'components.html' as ui with context %}{{ ui.pages(page) }}{% endmacro %}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 350" width="460" height="350" font-family="system-ui,sans-serif" font-size="22" fill="#281943">
+  <title>Reading garden ground panel</title>
+  <rect x="102" y="81" width="270" height="180" rx="3" fill="#e7dbfb" stroke="#6d28d9" stroke-width="3"/>
+  <path d="M102 65V47m270 18V47M102 56h270M87 81H68m19 180H68M77 81v180" fill="none" stroke="#281943" stroke-width="2"/>
+  <text x="237" y="42" text-anchor="middle">3 m</text>
+  <text x="56" y="174" text-anchor="end">2 m</text>
+  <text x="237" y="177" text-anchor="middle">Ground panel</text>
+</svg>

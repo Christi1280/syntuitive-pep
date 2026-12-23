@@ -7,3 +7,18 @@ venv/
 !.env.example
 .pytest_cache/
 instance/
+/reference_papers/
+/tests/reference_papers/
+
+tests/reference_curriculum/
+
+# Generated teacher QA captures. Keep the report's viewport matrix and four workflow images.
+/docs/platform/portal-qa/**/*.png
+!/docs/platform/portal-qa/Desktop/volume-*-1440.png
+!/docs/platform/portal-qa/Tablet/volume-*-768.png
+!/docs/platform/portal-qa/Mobile/volume-*-390.png
+!/docs/platform/portal-qa/Empty States/empty-*.png
+!/docs/platform/portal-qa/Desktop/create-class.png
+!/docs/platform/portal-qa/Desktop/publication.png
+!/docs/platform/portal-qa/Desktop/preview.png
+!/docs/platform/portal-qa/Desktop/card-preview.png

@@ -1,0 +1,648 @@
+{
+  "grade": 6,
+  "subject": "mathematics",
+  "sets": [
+    {
+      "id": "g6-mathematics-numbers",
+      "title": "Number properties and operations",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G6_MATH_F001",
+          "topic": "6.n.place",
+          "source": "pep-2027-grade-6-mathematics/q01",
+          "question": "Expand 401,027 as a sum of place values.",
+          "answer": "400,000 + 1,000 + 20 + 7",
+          "explanation": "Leave out places with zero value.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_084",
+          "topic": "6.n.rounding",
+          "source": "G6_MATH_084",
+          "question": "Round 1,649 to the nearest hundred.",
+          "answer": "1,600",
+          "explanation": "The tens digit is 4, so 1,600 is closer.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_086",
+          "topic": "6.n.rounding",
+          "source": "G6_MATH_086",
+          "question": "Round 2,850 to the nearest hundred.",
+          "answer": "2,900",
+          "explanation": "It is halfway. Use the usual rule of rounding halfway up.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_011",
+          "topic": "6.n.powers",
+          "source": "G6_MATH_011",
+          "question": "What is the value of 6²?",
+          "answer": "36",
+          "explanation": "The small 2 tells you to multiply 6 by itself.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F002",
+          "topic": "6.n.powers",
+          "source": "pep-2027-grade-6-mathematics/q05",
+          "question": "Write 3 × 3 × 3 × 3 as a power.",
+          "answer": "3⁴",
+          "explanation": "There are four factors of 3.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_018",
+          "topic": "6.n.operations",
+          "source": "G6_MATH_018",
+          "question": "What is 9 × (4 + 2)?",
+          "answer": "54",
+          "explanation": "Start inside the brackets. Then multiply 9 by 6.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_055",
+          "topic": "6.n.operations",
+          "source": "G6_MATH_055",
+          "question": "Of 40 pupils, 16 chose reading and 11 chose drawing. The rest chose dancing. How many chose dancing?",
+          "answer": "13",
+          "explanation": "Subtract 16 + 11 from 40.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F003",
+          "topic": "6.n.factors",
+          "source": "pep-2027-grade-6-mathematics/q13",
+          "question": "Find the greatest common factor of 24 and 36.",
+          "answer": "12",
+          "explanation": "Both divide by 12. A larger common factor would also have to divide their difference of 12.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F004",
+          "topic": "6.n.prime",
+          "source": "pep-2027-grade-6-mathematics/q14",
+          "question": "Why is 1 not prime?",
+          "answer": "It has only one positive factor.",
+          "explanation": "A prime needs exactly two different positive factors.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F005",
+          "topic": "6.n.prime",
+          "source": "pep-2027-grade-6-mathematics/q14",
+          "question": "Is 51 prime? Explain.",
+          "answer": "No. It is 3 × 17.",
+          "explanation": "The digit sum is 6, so 3 divides it.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g6-mathematics-fractions",
+      "title": "Computing with fractions",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G6_MATH_001",
+          "topic": "6.n.fractions",
+          "source": "G6_MATH_001",
+          "question": "Three quarters of a group is 18 people. How many people are in the whole group?",
+          "answer": "24 people",
+          "explanation": "Three equal parts contain 18 people, so one part contains 6. Four parts contain 24.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_004",
+          "topic": "6.n.fractions",
+          "source": "G6_MATH_004",
+          "question": "What is 5/8 + 1/8?",
+          "answer": "3/4",
+          "explanation": "Add the eighths to get 6/8. Divide both numbers by 2.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F006",
+          "topic": "6.n.fractions",
+          "source": "pep-2027-grade-6-mathematics/q16",
+          "question": "Why find a common denominator before adding unlike fractions?",
+          "answer": "The parts must be the same size before you count them.",
+          "explanation": "Rename halves and thirds as sixths.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F007",
+          "topic": "6.n.fractions",
+          "source": "pep-2027-grade-6-mathematics/q16",
+          "question": "Add 1/3 and 1/5.",
+          "answer": "8/15",
+          "explanation": "5/15 + 3/15 = 8/15.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F008",
+          "topic": "6.n.fractions",
+          "source": "pep-2027-grade-6-mathematics/q17",
+          "question": "Subtract 1/6 from 3/4.",
+          "answer": "7/12",
+          "explanation": "9/12 − 2/12 = 7/12.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F009",
+          "topic": "6.n.fractions",
+          "source": "pep-2027-grade-6-mathematics/q20",
+          "question": "Find half of 4/9.",
+          "answer": "2/9",
+          "explanation": "Half of four ninths is two ninths.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F010",
+          "topic": "6.n.fractions",
+          "source": "pep-2027-grade-6-mathematics/q21",
+          "question": "How many quarter metres fit into 5 metres?",
+          "answer": "20",
+          "explanation": "Four quarters make one metre.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F011",
+          "topic": "6.n.fractions",
+          "source": "pep-2027-grade-6-mathematics/q19",
+          "question": "A tank is 2/5 full. It holds 75 L when full. How much water is in it?",
+          "answer": "30 L",
+          "explanation": "One fifth is 15 L. Double that.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F012",
+          "topic": "6.n.compare",
+          "source": "pep-2027-grade-6-mathematics/q18",
+          "question": "Which is greater, 5/8 or 2/3?",
+          "answer": "2/3",
+          "explanation": "Compare 15/24 and 16/24.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F013",
+          "topic": "6.n.compare",
+          "source": "pep-2027-grade-6-mathematics/q18",
+          "question": "Why is 4/7 smaller than 4/5 of the same whole?",
+          "answer": "Sevenths are smaller than fifths.",
+          "explanation": "You take four parts in each case.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g6-mathematics-decimals",
+      "title": "Ordering and calculating decimals",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G6_MATH_F014",
+          "topic": "6.n.decimals",
+          "source": "pep-2027-grade-6-mathematics/q03",
+          "question": "Order 0.7, 0.07 and 0.67 from least to greatest.",
+          "answer": "0.07, 0.67, 0.7",
+          "explanation": "Write 0.7 as 0.70 to compare hundredths.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F015",
+          "topic": "6.n.decimals",
+          "source": "pep-2027-grade-6-mathematics/q03",
+          "question": "Does 3.50 have a greater value than 3.5?",
+          "answer": "No, they are equal.",
+          "explanation": "50 hundredths equals 5 tenths.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_005",
+          "topic": "6.n.decimalops",
+          "source": "G6_MATH_005",
+          "question": "What is 2.5 × 4?",
+          "answer": "10",
+          "explanation": "Two lots make 5. Double that to get 10.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_010",
+          "topic": "6.n.decimalops",
+          "source": "G6_MATH_010",
+          "question": "What is 3.75 + 2.5?",
+          "answer": "6.25",
+          "explanation": "Align decimal points and add 3.75 + 2.50.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_014",
+          "topic": "6.n.decimalops",
+          "source": "G6_MATH_014",
+          "question": "What is 1.2 × 0.5?",
+          "answer": "0.6",
+          "explanation": "Multiplying by 0.5 halves a number.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_021",
+          "topic": "6.n.decimalops",
+          "source": "G6_MATH_021",
+          "question": "What is 5.6 − 2.85?",
+          "answer": "2.75",
+          "explanation": "Write 5.60 so both amounts show hundredths.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_082",
+          "topic": "6.n.decimalops",
+          "source": "G6_MATH_082",
+          "question": "A delivery costs J$75.50 per kilometre. What does a 4 km delivery cost?",
+          "answer": "J$302",
+          "explanation": "Multiply J$75 by four, then add four lots of 50 cents.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F016",
+          "topic": "6.n.decimalops",
+          "source": "pep-2027-grade-6-mathematics/q57",
+          "question": "How many 0.4 L cups can be filled with 2.8 L?",
+          "answer": "7",
+          "explanation": "Multiply both amounts by ten to divide 28 by 4.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F017",
+          "topic": "6.n.decimalops",
+          "source": "pep-2027-grade-6-mathematics/q07",
+          "question": "Why line up the decimal points when adding?",
+          "answer": "So digits with the same place value are added together.",
+          "explanation": "Tenths must line up with tenths.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F018",
+          "topic": "6.n.decimalops",
+          "source": "pep-2027-grade-6-mathematics/q08",
+          "question": "What is 0.6 ÷ 10?",
+          "answer": "0.06",
+          "explanation": "Each digit becomes worth one tenth as much.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g6-mathematics-percent",
+      "title": "Percentages and discounts",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G6_MATH_003",
+          "topic": "6.n.percent",
+          "source": "G6_MATH_003",
+          "question": "What is 20% of 150?",
+          "answer": "30",
+          "explanation": "Twenty per cent is one fifth. Divide 150 by 5.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_009",
+          "topic": "6.n.percent",
+          "source": "G6_MATH_009",
+          "question": "What is 15% of 200?",
+          "answer": "30",
+          "explanation": "Find 10% and 5%. Add 20 and 10.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_020",
+          "topic": "6.n.percent",
+          "source": "G6_MATH_020",
+          "question": "What is 45% written as a decimal?",
+          "answer": "0.45",
+          "explanation": "Divide 45 by 100.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_022",
+          "topic": "6.n.percent",
+          "source": "G6_MATH_022",
+          "question": "A J$800 book is reduced by a quarter. What do you pay?",
+          "answer": "J$600",
+          "explanation": "One quarter of J$800 is J$200. Subtract that discount.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_061",
+          "topic": "6.n.percent",
+          "source": "G6_MATH_061",
+          "question": "A plant is 40 cm tall. Its height increases by 20%. How tall is it now?",
+          "answer": "48 cm",
+          "explanation": "Add one fifth of 40 cm to the starting height.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_063",
+          "topic": "6.n.percent",
+          "source": "G6_MATH_063",
+          "question": "A fee rises from J$600 to J$660. What is the percentage increase?",
+          "answer": "10%",
+          "explanation": "The rise is J$60. Divide by the original J$600 and multiply by 100.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_069",
+          "topic": "6.n.percent",
+          "source": "G6_MATH_069",
+          "question": "A class survey gives 12 votes for chess, 18 for drama and 10 for dance. What percentage chose drama?",
+          "answer": "45%",
+          "explanation": "There are 40 votes. 18/40 = 45/100.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F019",
+          "topic": "6.n.percent",
+          "source": "pep-2027-grade-6-mathematics/q23",
+          "question": "Write 65% as a fraction in simplest form.",
+          "answer": "13/20",
+          "explanation": "Divide 65 and 100 by five.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F020",
+          "topic": "6.n.percent",
+          "source": "pep-2027-grade-6-mathematics/q29",
+          "question": "What percentage remains after 0.32 of a task is done?",
+          "answer": "68%",
+          "explanation": "Subtract 32% from 100%.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F021",
+          "topic": "6.n.percent",
+          "source": "pep-2027-grade-6-mathematics/q24",
+          "question": "If 10% of a prize is J$75, what is the whole prize?",
+          "answer": "J$750",
+          "explanation": "Ten equal shares of 10% make 100%.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g6-mathematics-ratio",
+      "title": "Ratio, rate and scale",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G6_MATH_029",
+          "topic": "6.n.ratio",
+          "source": "G6_MATH_029",
+          "question": "If 5 pencils cost J$150, what is the cost of 8 pencils at the same rate?",
+          "answer": "J$240",
+          "explanation": "One pencil costs J$30. Multiply by eight.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_078",
+          "topic": "6.n.ratio",
+          "source": "G6_MATH_078",
+          "question": "The ratio of cats to dogs is 3:4. There are 12 cats. How many dogs are there?",
+          "answer": "16",
+          "explanation": "Multiply both parts by four.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_079",
+          "topic": "6.n.ratio",
+          "source": "G6_MATH_079",
+          "question": "A drink uses syrup and water in the ratio 1:5. How much water is needed for 2 cups of syrup?",
+          "answer": "10 cups",
+          "explanation": "Double both parts of the recipe.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_080",
+          "topic": "6.n.ratio",
+          "source": "G6_MATH_080",
+          "question": "A team has 8 defenders and 12 attackers. What is the ratio of defenders to attackers in simplest form?",
+          "answer": "2:3",
+          "explanation": "Divide both counts by their common factor of 4.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_081",
+          "topic": "6.n.ratio",
+          "source": "G6_MATH_081",
+          "question": "A machine fills 6 bottles per minute. How many does it fill in 8 minutes?",
+          "answer": "48",
+          "explanation": "Multiply the rate by eight minutes.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_089",
+          "topic": "6.n.ratio",
+          "source": "G6_MATH_089",
+          "question": "Shop A sells 6 markers for J$300. Shop B sells 4 for J$220. Which has the lower price per marker?",
+          "answer": "Shop A by J$5",
+          "explanation": "Compare J$50 each with J$55 each.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F022",
+          "topic": "6.n.ratio",
+          "source": "pep-2027-grade-6-mathematics/q26",
+          "question": "Share 28 shells in the ratio 3:4. How many are in the smaller share?",
+          "answer": "12",
+          "explanation": "Seven parts make 28. Each part is four shells.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F023",
+          "topic": "6.n.ratio",
+          "source": "pep-2027-grade-6-mathematics/q27",
+          "question": "Why does doubling both parts of a ratio preserve it?",
+          "answer": "The comparison stays the same.",
+          "explanation": "For example, 3:5 and 6:10 both mean three for every five.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_071",
+          "topic": "6.m.scale",
+          "source": "G6_MATH_071",
+          "question": "On a plan, 1 cm represents 50 m. What distance does 9 cm represent?",
+          "answer": "450 m",
+          "explanation": "Multiply the plan length by 50 metres per centimetre.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_072",
+          "topic": "6.m.scale",
+          "source": "G6_MATH_072",
+          "question": "A map scale is 1 cm to 200 m. How many centimetres represent 1 km?",
+          "answer": "5 cm",
+          "explanation": "One kilometre is 1,000 metres. Divide by 200.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    },
+    {
+      "id": "g6-mathematics-space",
+      "title": "Area, volume and surface area",
+      "status": "published",
+      "cards": [
+        {
+          "id": "G6_MATH_006",
+          "topic": "6.m.perimeter",
+          "source": "G6_MATH_006",
+          "question": "What is the perimeter of a square with sides of 7 cm?",
+          "answer": "28 cm",
+          "explanation": "Multiply the side length by four.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_027",
+          "topic": "6.m.area",
+          "source": "G6_MATH_027",
+          "question": "What is the area of a triangle with base 10 cm and height 6 cm?",
+          "answer": "30 cm²",
+          "explanation": "Multiply base by perpendicular height, then halve the product.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_033",
+          "topic": "6.m.area",
+          "source": "G6_MATH_033",
+          "question": "A rectangle has area 42 cm². Its width doubles while its length stays the same. What is its new area?",
+          "answer": "84 cm²",
+          "explanation": "Twice the width means twice as many rows of squares. Double 42.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_019",
+          "topic": "6.m.volume",
+          "source": "G6_MATH_019",
+          "question": "What is the volume of a rectangular prism measuring 3 cm × 4 cm × 5 cm?",
+          "answer": "60 cm³",
+          "explanation": "The base covers 12 cm². Multiply by the height of 5 cm.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_041",
+          "topic": "6.m.volume",
+          "source": "G6_MATH_041",
+          "question": "A prism has volume 96 cm³ and base area 24 cm². What is its height?",
+          "answer": "4 cm",
+          "explanation": "Divide volume by base area.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_F024",
+          "topic": "6.m.volume",
+          "source": "pep-2027-grade-6-mathematics/q36",
+          "question": "Why is volume measured in cubic units?",
+          "answer": "It counts unit cubes that fill a space.",
+          "explanation": "A cube 1 cm on each edge has volume 1 cm³.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_035",
+          "topic": "6.m.surface",
+          "source": "G6_MATH_035",
+          "question": "A closed cube has edges of 3 cm. What is its total surface area?",
+          "answer": "54 cm²",
+          "explanation": "Six square faces each have area 9 cm².",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_036",
+          "topic": "6.m.surface",
+          "source": "G6_MATH_036",
+          "question": "An open-top tray is 6 cm long, 4 cm wide and 2 cm high. What is the area of its base and four sides?",
+          "answer": "64 cm²",
+          "explanation": "Add the base (24), two long sides (24) and two ends (16), all in cm².",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_037",
+          "topic": "6.m.surface",
+          "source": "G6_MATH_037",
+          "question": "A closed rectangular prism measures 5 cm × 4 cm × 2 cm. What is its surface area?",
+          "answer": "76 cm²",
+          "explanation": "The opposite faces form pairs. Double 20 + 10 + 8.",
+          "review": "checked",
+          "status": "published"
+        },
+        {
+          "id": "G6_MATH_047",
+          "topic": "6.g.solids",
+          "source": "G6_MATH_047",
+          "question": "A closed cube has how many square faces in its net?",
+          "answer": "6",
+          "explanation": "Unfolding the cube keeps all its faces.",
+          "review": "checked",
+          "status": "published"
+        }
+      ]
+    }
+  ]
+}

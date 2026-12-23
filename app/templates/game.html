@@ -1,28 +1,16 @@
-
 {% extends "base.html" %}
-
+{% block page_class %}game-page{% endblock %}
 {% block content %}
-<div class="eyebrow">PLAY &amp; LEARN</div>
 
-<h1>PEP Space Race</h1>
-
-<p class="intro">
-  Race through a space station, answer PEP questions,
-  unlock doors, and reach the finish line!
-</p>
-
-<section class="space-race-container">
-  <iframe
-    id="space-race-frame"
-    src="{{ url_for('static', filename='games/pep-space-race/index.html') }}"
-    title="PEP Space Race"
-    allow="fullscreen"
-    allowfullscreen>
-  </iframe>
-</section>
-
-<p class="game-instructions">
-  Use WASD to move, your mouse to look around, and E to
-  answer questions at each door.
-</p>
+<div class="play"><h1>PEP Space Race</h1>
+<p id="fullscreen-status" role="status">Loading the game…</p>
+<section class="space-race-container" id="game-player" aria-label="Game player">
+<iframe id="space-race-frame" data-src="/static/games/pep-space-race/index.html" title="PEP Space Race game player" allow="fullscreen" allowfullscreen></iframe></section>
+<small>Requires a WebGL desktop browser, keyboard and mouse.</small></div>
+{% if not current_user.is_authenticated %}
+<details class="how"><summary>How to play</summary>
+<p>Choose Start Race, then Single Player. Use W, A, S and D to move, the mouse to look around and E to answer questions at doors. Use Unity’s fullscreen icon below the race to expand the game.</p></details>
+{% endif %}{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/game.js') }}" defer></script>
 {% endblock %}

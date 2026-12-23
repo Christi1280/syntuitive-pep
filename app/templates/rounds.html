@@ -1,0 +1,4 @@
+<section><h2>Flashcard Activity</h2><small>Recent study rounds · Self-ratings only</small>
+{% for s in studies %}<div class="line"><div>{% if not selected %}<strong>{{ names[s.student_id] }}</strong> · {% endif %}{{ deck_names.get(s.assignment_id,s.deck) }}<small>{{ classes[s.assignment_id] }} · {{ s.updated|when }}</small></div>
+<small>{{ s.ratings|length }} rated · {{ s.ratings|selectattr('value','equalto','again')|list|length }} Needs Practice</small>{{ ui.state('Completed' if s.completed else 'In progress') }}</div>
+{% else %}{{ ui.empty('No flashcard rounds to show.','cards') }}{% endfor %}</section>

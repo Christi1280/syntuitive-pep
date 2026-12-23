@@ -2,17 +2,31 @@ from secrets import compare_digest
 
 from flask import Blueprint, abort, redirect, render_template, request, session, url_for
 
-from app.data.curriculum import is_supported_grade
+from app.data.activities import FLASHCARDS
+from app.assessment.catalog import papers_for
+from app.data.curriculum import SUPPORTED_GRADES, get_pep_subjects, is_supported_grade
 
 main_bp = Blueprint("main", __name__)
 
 
 @main_bp.get("/")
 def index():
+    subjects_by_grade = {
+        grade: [
+            {
+                "name": subject["name"],
+                "slug": subject["slug"],
+                "has_practice": bool(papers_for(grade, subject["slug"])),
+                "has_flashcards": bool(FLASHCARDS.get(grade, {}).get(subject["slug"])),
+            }
+            for subject in get_pep_subjects(grade)
+        ]
+        for grade in SUPPORTED_GRADES
+    }
     return render_template(
         "index.html",
-        title="PEP practice made simple",
-        active_page="Home",
+        title="Learn today. Excel tomorrow.",
+        subjects_by_grade=subjects_by_grade,
     )
 
 

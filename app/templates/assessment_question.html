@@ -1,0 +1,68 @@
+{% from "assessment_components.html" import answers, reference, icon %}
+{% macro question_panel(item, paper, state, token, csrf, sources, references, mount_source=false) %}
+{% set question = item.question %}
+{% set section = item.section %}
+{% set part = item.part %}
+{% set index = item.index %}
+{% set question_marks = question.fields|sum(attribute='marks') %}
+    <div class="test-question-header">
+      <div>
+        <p class="eyebrow">{{ section.title if section.title else 'Part ' ~ part }}</p>
+        <h1 id="question-title" tabindex="-1">{% if paper.type == 'Performance Task' %}Question {{ question.label }}{% else %}Question {{ index + 1 }} of {{ paper.questions|length }}{% endif %}</h1>
+        {% if paper.type == 'Performance Task' or question_marks > 1 %}<p class="test-marks">{{ question_marks }} {{ 'mark' if question_marks == 1 else 'marks' }}</p>{% endif %}
+      </div>
+      {% if mount_source %}<label class="test-flag">
+        <input type="checkbox" name="flagged" value="yes" form="paper-response" {% if question.id in state.flags %}checked{% endif %}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1c5-5 9 4 15 0v10c-6 4-10-5-15 0"/></svg>
+        <span class="flag-inactive">Flag for review</span><span class="flag-active">Flagged</span>
+      </label>{% endif %}
+    </div>
+    {% if mount_source %}<details class="scenario-details">
+      <summary>{{ icon("chevron") }} Test instructions</summary>
+      <p>{{ paper.intro }}</p>
+      <ul>{% for instruction in paper.instructions %}<li>{{ instruction }}</li>{% endfor %}</ul>
+    </details>{% endif %}
+    {% if paper.type == 'Performance Task' and section.context %}<p class="question-context test-section-context">{{ section.context }}</p>{% endif %}
+    <div class="{{ 'paper-source-layout' if item.source is not none else 'paper-question-body' }}">
+      <div class="paper-source-slot" data-source="{{ item.source if item.source is not none else '' }}">{% if mount_source and item.source is not none %}{{ source_panel(sources[item.source], references, paper.id, true) }}{% endif %}</div>
+      <div class="paper-response-area">
+        <p class="question-prompt">{{ question.prompt }}</p>
+        {% if question.dependencies %}<p class="paper-dependencies">Earlier answers to refer to: {{ question.dependencies|join(', ') }}.</p>{% endif %}
+        <form id="paper-response" method="post" novalidate{% if mount_source %} action="{{ url_for('assessment.respond', token=token) }}"{% endif %}>
+          <input type="hidden" name="question" value="{{ question.id }}">
+          {% if mount_source %}
+          <input type="hidden" name="grade_csrf_token" value="{{ csrf }}">
+          <input type="hidden" name="flag_control" value="1">
+          <input type="hidden" name="generation" value="{{ state.generation }}">
+          {% endif %}
+          {{ answers(question, state.responses) }}
+          <div class="question-controls">
+            {% if index > 0 %}
+            <button class="button secondary question-previous" type="submit" name="action" value="goto:{{ paper.questions[index - 1].id }}" aria-label="Previous question">{{ icon("left") }} Previous</button>
+            {% endif %}
+            {% if index + 1 < paper.questions|length %}
+            <button class="button question-next" type="submit" name="action" value="goto:{{ paper.questions[index + 1].id }}" aria-label="Next question">Next {{ icon("right") }}</button>
+            {% else %}
+            <button class="button question-next" type="button" data-dialog="finish-dialog">Finish Test</button>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+    </div>
+{% endmacro %}
+
+{% macro source_panel(refs, references, paper_id, mount=false) %}
+
+      <details class="paper-sources" open>
+        <summary>{{ icon("chevron") }} {% if refs|length == 1 and references[refs[0]].paragraphs %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></svg> Reading passage{% else %}Reference materials{% endif %}</summary>
+        <div class="paper-source-scroll" tabindex="0" role="region" aria-label="Assessment reference materials" data-materials="{{ refs|join(',') }}">
+          {% if mount %}{% for index in refs %}{{ source_content(index, references, paper_id) }}{% endfor %}{% endif %}
+        </div>
+      </details>
+
+
+{% endmacro %}
+
+{% macro source_content(index, references, paper_id) %}
+<div data-material="{{ index }}">{{ reference(references[index], paper_id) }}</div>
+{% endmacro %}

@@ -1,0 +1,195 @@
+{% macro control(field, question, responses) -%}
+{% set key = question.id ~ '.' ~ field.id %}
+{% set value = responses.get(key, '') %}
+{% if field.kind == 'written' %}
+<textarea id="{{ key }}" name="{{ key }}" rows="{{ field.rows|default(4) }}" maxlength="3000">{{ value }}</textarea>
+{% elif field.kind in ('choice', 'label', 'boolean') %}
+<select id="{{ key }}" name="{{ key }}" aria-label="{{ field.label }}">
+  <option value="">Choose</option>
+  {% for id, label in field.choices|default((('true','True'), ('false','False'))) %}<option value="{{ id }}" {{ 'selected' if value == id }}>{{ label }}</option>{% endfor %}
+</select>
+{% elif field.kind in ('number', 'tally', 'bar') %}
+<input id="{{ key }}" name="{{ key }}" type="number"
+       inputmode="{{ 'numeric' if field.maximum is defined else 'decimal' }}"
+       step="{{ '1' if field.maximum is defined else 'any' }}"
+       {% if field.maximum is defined %}min="0" max="{{ field.maximum }}"{% endif %}
+       aria-label="{{ field.label }}" value="{{ value }}">
+{% if field.kind == 'tally' %}<output class="tally-marks" for="{{ key }}" aria-hidden="true"></output>{% endif %}
+{% else %}
+<input id="{{ key }}" name="{{ key }}" type="text" maxlength="200" value="{{ value }}">
+{% endif %}
+{%- endmacro %}
+
+{% macro choice(field, question, responses, value, label, only_label=false, letter=none) -%}
+{% set key = question.id ~ '.' ~ field.id %}
+{% set selected = responses.get(key, '') %}
+<label class="paper-choice">
+  <input type="{{ 'checkbox' if field.kind == 'multiple' else 'radio' }}" name="{{ key }}" value="{{ value }}"
+         {% if only_label %}aria-label="{{ label }}"{% endif %}
+         {{ 'checked' if (value in selected if field.kind == 'multiple' else value == selected) }}>
+  {% if letter %}<span class="choice-letter" aria-hidden="true">{{ letter }}</span>{% endif %}
+  {% if not only_label %}<span>{{ label }}</span>{% endif %}
+</label>
+{%- endmacro %}
+
+{% macro chart(categories, series, maximum, editable=false, question=none, responses=none, tick_step=1) -%}
+<svg class="paper-chart" viewBox="0 0 600 315" role="img" aria-label="{{ 'Graph preview. Use the bar height fields below.' if editable else 'Bar graph. Values are available in the table below.' }}">
+  <text transform="translate(15 137) rotate(-90)" text-anchor="middle">{{ 'Number of students' if editable else series[0][0] if series|length == 1 else 'Full-load trips' }}</text>
+  {% for tick in range(0, maximum + 1, tick_step) %}
+  {% set y = 242 - 210 * tick / maximum %}
+  <path d="M52 {{ y }}H580" class="chart-grid"/>
+  <text x="43" y="{{ y + 4 }}" text-anchor="end">{{ tick }}</text>
+  {% endfor %}
+  {% set group = 528 / categories|length %}
+  {% for category in categories %}
+  {% set i = loop.index0 %}
+  {% set center = 52 + group * (i + 0.5) %}
+  <text x="{{ center }}" y="265" text-anchor="middle">{{ category }}</text>
+  {% for label, values in series %}
+  {% set key = question.id ~ '.' ~ values[i] if editable else '' %}
+  {% set value = responses.get(key, 0)|int if editable else values[i] %}
+  {% set height = 210 * value / maximum %}
+  <rect class="chart-series-{{ loop.index0 }}" x="{{ center - (14 if series|length == 1 else 30) + 31 * loop.index0 }}" y="{{ 242 - height }}" width="28" height="{{ height }}"
+        {% if editable %}data-bar-for="{{ key }}" data-maximum="{{ maximum }}"{% endif %}/>
+  {% endfor %}
+  {% endfor %}
+  {% for label, _ in series %}
+  <rect class="chart-series-{{ loop.index0 }}" x="{{ 100 + 210 * loop.index0 }}" y="285" width="16" height="14"/>
+  <text x="{{ 124 + 210 * loop.index0 }}" y="297">{{ label }}</text>
+  {% endfor %}
+</svg>
+{%- endmacro %}
+
+{% macro reference(ref, paper_id) -%}
+{% if ref.filename %}
+<figure class="paper-reference">
+  <img src="{{ url_for('assessment.artwork', paper_id=paper_id, filename=ref.filename.rsplit('/', 1)[-1]) }}" alt="{{ ref.alt }}">
+  <figcaption>{{ ref.title }} <a class="reference-enlarge" href="{{ url_for('assessment.artwork', paper_id=paper_id, filename=ref.filename.rsplit('/', 1)[-1]) }}" target="_blank" rel="noopener">View full size<span class="visually-hidden"> (opens in a new tab)</span></a></figcaption>
+</figure>
+{% elif ref.paragraphs %}
+<article class="paper-passage">
+  <h3>{{ ref.title }}</h3>
+  {% for paragraph in ref.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+  {% if ref.points_heading %}<h4>{{ ref.points_heading }}</h4>{% endif %}
+  {% if ref.points_intro %}<p>{{ ref.points_intro }}</p>{% endif %}
+  {% if ref.points %}<ul>{% for point in ref.points %}<li>{{ point }}</li>{% endfor %}</ul>{% endif %}
+</article>
+{% elif ref.slices %}
+<figure class="paper-reference paper-pie">
+  <figcaption>{{ ref.title }}</figcaption>
+  {% set wedge = namespace(offset=0) %}
+  <svg viewBox="0 0 140 140" width="180" height="180" aria-hidden="true">
+    {% for name, percent in ref.slices %}
+    <circle class="pie-slice-{{ loop.index0 }}" cx="70" cy="70" r="34" pathLength="100" fill="none" stroke-width="68"
+            stroke-dasharray="{{ percent }} {{ 100 - percent }}" stroke-dashoffset="{{ -wedge.offset }}" transform="rotate(-90 70 70)"/>
+    {% set wedge.offset = wedge.offset + percent %}
+    {% endfor %}
+  </svg>
+  <ul>{% for name, percent in ref.slices %}<li><span class="pie-slice-{{ loop.index0 }}" aria-hidden="true"></span>{{ name }} — {{ percent }}%</li>{% endfor %}</ul>
+</figure>
+{% elif ref.series %}
+<figure class="paper-reference">
+  <figcaption>{{ ref.title }}</figcaption>
+  {{ chart(ref.categories, ref.series, ref.maximum, tick_step=ref.tick_step|default(1)) }}
+</figure>
+<details class="graph-values">
+  <summary>{{ icon("chevron") }} Read graph as a data table</summary>
+  <table class="paper-table">
+    <thead><tr><th scope="col">{{ 'Category' if ref.series|length == 1 else 'Time period' }}</th>{% for label, _ in ref.series %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for category in ref.categories %}{% set i = loop.index0 %}
+    <tr><th scope="row">{{ category }}</th>{% for _, values in ref.series %}<td>{{ values[i] }}</td>{% endfor %}</tr>
+    {% endfor %}</tbody>
+  </table>
+</details>
+{% else %}
+<div class="paper-table-wrap">
+  <table class="paper-table">
+    <caption>{{ ref.title }}</caption>
+    <thead><tr>{% for header in ref.headers %}<th scope="col">{{ header }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for row in ref.rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro answers(question, responses) -%}
+{% set layout = question.layout|default('fields') %}
+{% set rendered = namespace(ids=[]) %}
+{% if layout in ('table', 'checks', 'truth') %}
+<div class="paper-table-wrap">
+  <table class="paper-table">
+    <caption>{{ {'table': 'Complete the table', 'checks': 'Select features by zone', 'truth': 'Mark each statement'}[layout] }}</caption>
+    <thead><tr>{% for header in question.headers|default(('Statement', 'True', 'False')) %}<th scope="col">{{ header }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% if layout == 'table' %}
+      {% for row in question.rows %}<tr>{% for value in row %}
+        {% set matches = question.fields|selectattr('id', 'equalto', value)|list %}
+        {% if matches %}{% set rendered.ids = rendered.ids + [value] %}<td>{{ control(matches[0], question, responses) }}</td>
+        {% elif loop.first %}<th scope="row">{{ value }}</th>
+        {% else %}<td>{{ value }}</td>{% endif %}
+      {% endfor %}</tr>{% endfor %}
+    {% else %}
+      {% for field in question.fields if field.kind in ('multiple', 'boolean') %}
+      <tr><th scope="row">{{ field.label }}</th>
+        {% for value, label in field.choices|default((('true','True'), ('false','False'))) %}
+        <td>{{ choice(field, question, responses, value, field.label ~ ': ' ~ label, true) }}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    {% endif %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% if layout == 'bars' %}
+  {{ chart(question.categories, (('Junior group', question.fields[::2]|map(attribute='id')|list), ('Senior group', question.fields[1::2]|map(attribute='id')|list)), question.fields[0].maximum, true, question, responses) }}
+{% endif %}
+<div class="paper-fields {{ 'diagram-fields' if layout == 'diagram' else '' }}">
+{% for field in question.fields if field.id not in rendered.ids and layout != 'checks' and (layout != 'truth' or field.kind != 'boolean') %}
+  {% if field.kind in ('multiple', 'boolean') or field.presentation == 'radio' %}
+  <fieldset>
+    <legend>{{ field.label }}</legend>
+    <div class="{{ 'vehicle-slots' if layout == 'slots' else 'paper-options' }}">
+      {% for value, label in field.choices|default((('true','True'), ('false','False'))) %}
+      {{ choice(field, question, responses, value, label, letter='ABCDEFGHIJKLMNOPQRSTUVWXYZ'[loop.index0] if field.kind == 'choice' and layout != 'slots' else none) }}
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% else %}
+  <div class="{{ 'paper-working' if field.kind == 'written' else '' }}">
+    <label for="{{ question.id }}.{{ field.id }}">{{ field.label }}</label>
+    {{ control(field, question, responses) }}
+  </div>
+  {% endif %}
+{% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro marking(rows) -%}
+<dl class="mark-details">
+  {% for item in rows %}
+  <div>
+    <dt>{{ item.label }}</dt>
+    <dd><strong>Your response:</strong> {{ item.response }}</dd>
+    <dd><strong>{{ 'Model response' if item.rubric else 'Expected answer' }}:</strong> {{ item.expected }}</dd>
+    <dd>
+      {% if item.rubric %}
+      {{ item.status }} · {% if item.marks is not none %}{{ item.marks }}/{{ item.maximum }} teacher marks{% else %}{{ item.maximum }} {{ 'mark' if item.maximum == 1 else 'marks' }} available for manual review{% endif %}
+      <ul>{% for criterion in item.rubric %}<li>{{ criterion }} (1 mark)</li>{% endfor %}</ul>
+      {% else %}{{ item.status }} · {{ item.marks }}/{{ item.maximum }}{% endif %}
+    </dd>
+  </div>
+  {% endfor %}
+</dl>
+{%- endmacro %}
+
+{% macro icon(name) -%}
+<svg class="test-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  {% if name == 'chevron' %}<path d="m9 6 6 6-6 6"/>
+  {% elif name == 'left' %}<path d="M19 12H5m7 7-7-7 7-7"/>
+  {% elif name == 'right' %}<path d="M5 12h14m-7-7 7 7-7 7"/>
+  {% elif name == 'save' %}<path d="M7 18H6a4 4 0 0 1-.5-8 6 6 0 0 1 11.5-1 4.5 4.5 0 0 1 1 8.8M9 15l2 2 4-4"/>
+  {% elif name == 'exit' %}<path d="M11 4H5v16h6m3-12 4 4-4 4m-5-4h9"/>
+  {% endif %}
+</svg>
+{%- endmacro %}

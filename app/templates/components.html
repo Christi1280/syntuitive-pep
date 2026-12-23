@@ -1,0 +1,100 @@
+{% from 'symbols.html' import symbol %}
+{% import 'tools.html' as t with context %}
+
+{% macro subject_icon(key) -%}
+<span class="stamp {{ key }}">{{ symbol('math' if key in ['numeracy','mathematics'] else 'book') }}</span>
+{%- endmacro %}
+
+{% macro metric(icon,n,label,info='') %}
+<div class="metric"><span class="stamp {{ icon }}">{{ symbol(icon) }}</span><div><strong{% if n=="No graded tests yet" %} class="ungraded"{% endif %}>{{ n }}</strong><small>{{ label }}</small></div>
+{% if info %}<details class="tip"><summary aria-label="About {{ label }}">{{ symbol('info') }}</summary><small>{{ info }}</small></details>{% endif %}</div>
+{% endmacro %}
+
+{% macro empty(message,icon='book') %}
+<div class="blank">{{ symbol(icon) }}<span>{{ message }}</span></div>
+{% endmacro %}
+
+{% macro select(key,label,options,default='',all=true) %}
+<label>{{ label }}<select name="{{ key }}">{% if all %}<option value="">All</option>{% endif %}
+{% for o in options %}{% set pair=o is sequence and o is not string %}{% set v=o[0] if pair else o %}
+<option value="{{ v }}" {{ 'selected' if request.args.get(key,default)|string==v|string }}>{{ o[1] if pair else v|string|replace('-',' ')|capitalize if v in ['Completed','In progress','Not started','Awaiting marking'] else v|string|replace('-',' ')|title }}</option>{% endfor %}</select></label>
+{% endmacro %}
+{% macro search(label) %}
+<label class="search">Search{{ symbol("search") }}<input type="search" name="q" placeholder="{{ label }}" value="{{ request.args.get('q','') }}" maxlength="100"></label>
+{% endmacro %}
+{% macro source() %}{{ select('source','Source',[('Syntech Academy','Syntech Academy'),('From your teacher','From your teacher')]) }}{% endmacro %}
+{% macro subject() %}{{ select('subject','Subject',['language-arts','mathematics','literacy','numeracy']) }}{% endmacro %}
+{% macro dates() %}{{ select('days','Date range',[('7','Last 7 days'),('28','Last 4 weeks'),('84','Last 12 weeks'),('365','Last year')]) }}{% endmacro %}
+{% macro pages(page) %}
+{% if page and page.pages>1 %}<nav class="line" aria-label="Pages">{% if page.has_prev %}<a href="?{{ dict(request.args,page=page.prev_num)|urlencode }}">Previous</a>{% endif %}Page {{ page.page }} of {{ page.pages }}{% if page.has_next %}<a href="?{{ dict(request.args,page=page.next_num)|urlencode }}">Next</a>{% endif %}</nav>{% endif %}
+{% endmacro %}
+{% macro state(status) %}<span class="state {{ status|lower|replace(' ','-') }}">{{ status }}</span>{% endmacro %}
+{% macro rating(p) %}
+<div class="segments" role="img" aria-label="{{ p.got }} Got It, {{ p.again }} Needs Practice, {{ p.cards|length-p.reviewed }} not reviewed"><i style="width:{{ p.got*100/p.cards|length }}%"></i><i style="width:{{ p.again*100/p.cards|length }}%"></i></div>
+<small>{{ p.reviewed }}/{{ p.cards|length }} reviewed · {{ p.got }} Got It · {{ p.again }} Needs Practice</small>
+{% endmacro %}
+{% macro resource(p,teacher=false,compact=false) %}
+{% set cards=p.resource=='cards' %}
+<article class="resource" data-grade="{{ p.grade }}" data-source="{{ p.source }}" data-subject="{{ p.subject }}" data-topic="{{ p.topic|default('') }}" data-title="{{ p.title }}" data-difficult="{{ p.again or 0 }}">
+<div class="caption">{{ subject_icon(p.subject) }}<div><small class="{{ 'private' if p.link }}">{{ 'From your teacher' if p.link and not teacher else 'Classroom' if teacher else p.source }}</small>
+<small>{{ 'Flashcards' if cards else 'Practice test' }}{% if p.classroom %} · {{ p.classroom }}{% endif %}</small></div></div>
+<h3>{{ p.title }}</h3>
+<small>{% if not p.title.startswith('Grade ') %}Grade {{ p.grade }} · {{ p.subject|replace('-',' ')|title }} · {% endif %}
+{% if cards %}{% if p.topic and p.topic!=p.title %}{{ p.topic }} · {% endif %}{{ p.cards|length }} card{{ "s" if p.cards|length!=1 }}{% else %}{{ p.questions|length }} question{{ "s" if p.questions|length!=1 }} · {{ 'Untimed' if p.timing=='untimed' else p.minutes ~ ' min' }}{% endif %}</small>
+{% if not teacher %}
+{% if cards %}
+{% set url=url_for('practice.study',deck_id=p.id,resource=p.link or none) %}
+{% if p.reviewed %}{{ state("Completed" if p.finished else "In progress") }}{{ rating(p) }}{% else %}{{ state('In progress' if p.updated else 'Not started') }}{% endif %}
+<div class="foot"><a class="button" href="{{ url }}{{ '#again' if p.finished else '' }}">{{ 'Study Again' if p.finished else 'Continue Studying' if p.updated else 'Start Studying' }}</a>
+{% if p.again %}<a href="{{ url }}#weak">Review Difficult Cards</a>{% endif %}</div>
+{% else %}
+<div class="result-line">{{ state('In progress' if p.token else 'Awaiting marking' if p.pending else 'Completed' if p.results else 'Not started') }}
+{% if p.score is defined %}<small>Last final score · {{ p.score }}%</small>{% endif %}</div>
+{% if p.token %}<progress aria-label="Questions answered" value="{{ p.answered }}" max="{{ p.questions|length }}"></progress><small>{{ p.answered }} of {{ p.questions|length }} answered</small>{% endif %}
+<div class="foot">{% if p.token %}<a class="button" href="/practice/attempts/{{ p.token }}">Resume Test</a>
+{% else %}{% set label='Retake Test' if p.results else 'Start Test' %}
+{% if p.link %}<form action="/resources/{{ p.link }}/start" method="post">{{ t.csrf() }}<button class="button">{{ label }}</button>{% if p.timing in ['timed','untimed'] %}<small>{{ p.timing|title }}</small>{% else %}<label><input type="checkbox" name="timer"> Timer</label>{% endif %}</form>
+{% else %}<a class="button" href="/practice/papers/{{ p.id }}">{{ label }}</a>{% endif %}{% endif %}
+{% if p.results %}<a href="/practice/attempts/{{ p.results }}/results">View Results</a>{% endif %}</div>
+{% endif %}{% endif %}</article>
+{% endmacro %}
+{% macro groups(items,teacher=false) %}
+{% for key,label in [('tests','Practice Tests'),('cards','Flashcards')] %}
+<h2>{{ label }}</h2><div class="tiles">{% for p in items if p.resource==key %}{{ resource(p,teacher) }}{% else %}{{ empty('No ' ~ label|lower ~ ' shared yet.',key) }}{% endfor %}</div>
+{% endfor %}
+{% endmacro %}
+{% macro chart(c,filters=true) %}
+<section class="{{ 'activity-compact' if filters }}"><div class="line heading"><h2>Learning Activity</h2>
+{% if filters %}<form class="auto" method="get">{% for k,v in request.args.items() if k not in ['page','span','days'] %}<input name="{{ k }}" type="hidden" value="{{ v }}">{% endfor %}
+{{ select('span','Activity range',[('4','Last 4 weeks'),('12','Last 12 weeks'),('all','All time')],'4',false) }}</form>{% endif %}</div>
+{% if c.peak %}
+<div class="legend"><span>Practice tests</span><span>Flashcard rounds</span><small>Completed per {{ c.interval }} days</small></div>
+<div class="plot" aria-label="Completed activities by start date" role="group">
+<div class="axis">{% for i in range(4,-1,-1) %}<span>{{ i*c.step }}</span>{% endfor %}</div>
+{% for date,a,b,day in c.periods %}<div class="period" role="group" tabindex="0" aria-label="{{ day }}" aria-describedby="period-{{ loop.index }}">
+<i style="height:{{ 25*a/c.step }}%"></i><i style="height:{{ 25*b/c.step }}%"></i><small>{{ date }}</small>
+<span role="tooltip" id="period-{{ loop.index }}">{{ day }}<br>{{ a }} test{{ "s" if a!=1 }} · {{ b }} round{{ "s" if b!=1 }}</span></div>{% endfor %}</div>
+{% else %}{{ empty('No completed tests or flashcard rounds in this period.','analytics') }}{% endif %}</section>
+{% endmacro %}
+
+{% macro evidence(label,v) %}
+{% set earned,marked,tried,total,pending,graded=v %}
+<div class="evidence"><strong>{{ label }}</strong><small>{{ tried }} attempted · {{ graded }} marked{% if pending %} · {{ tried-graded }} awaiting marking · {{ pending }} mark{{ "s" if pending!=1 }} pending{% endif %}</small>
+{% if marked %}<progress aria-label="{{ label }} accuracy" value="{{ earned }}" max="{{ marked }}"></progress> {{ (100*earned/marked)|round(1) }}%{% if graded<5 or pending %}<small>Not enough data to assess performance.</small>{% endif %}
+{% else %}{{ 'Awaiting marking' if pending else 'Not attempted' }}{% endif %}</div>
+{% endmacro %}
+{% macro insights(data,grade=none) %}
+<div class="heading line"><h2>Subject Performance</h2>{% if grade %}<form class="auto"><input type="hidden" name="view" value="analytics"><input type="hidden" name="span" value="{{ request.args.get('span','4') }}">
+{{ select('grade','Performance grade',[(4,'Grade 4'),(5,'Grade 5'),(6,'Grade 6')],grade,false) }}</form>
+{% else %}<small>Based on up to 100 recent submitted tests</small>{% endif %}</div>
+{% if grade %}<p>Accuracy uses points from answered, marked responses on your latest 100 Grade {{ grade }} submissions across all dates. Skipped answers and pending marks are left out.</p>{% endif %}
+<div class="pair">{% for subject,node in data.items() %}{% set v=node['values'] %}
+<section class="{{ 'with-data' if v else 'no-data' }}"><div class="caption">{{ subject_icon(subject|lower|replace(' ','-')) }}<h3>{{ subject }}</h3></div>
+{% if v %}{% set score=(100*v[0]/v[1])|round(1) if v[1] else none %}
+<div class="caption"><div class="ring" style="--score:{{ score or 0 }}%"><b>{{ score|string ~ '%' if score is not none else '—' }}</b></div>
+<div><strong>{{ 'Accuracy' if v[1] else 'Awaiting marking' if v[4] else 'Not enough questions answered' }}</strong>
+<small>{{ v[2] }} response{{ "s" if v[2]!=1 }} attempted · {{ v[5] }} marked</small>{% if v[4] %}<small>{{ v[2]-v[5] }} awaiting marking · {{ v[4] }} mark{{ "s" if v[4]!=1 }} pending</small>{% endif %}{% if v[5]<5 and v[1] %}<small>Not enough data to assess performance.</small>{% endif %}</div></div>
+{% for strand,branch in node.children.items() %}<details class="strand"><summary>{{ strand }}{% if grade %}{% set sv=branch['values'] %}<span>{{ (100*sv[0]/sv[1])|round(1)|string ~ '% accuracy' if sv[1] and sv[5]>=5 else 'Not enough data' }}</span>{% endif %}</summary>{{ evidence('Overall',branch['values']) }}
+{% for topic,leaf in branch.children.items() %}{{ evidence(topic,leaf['values']) }}{% endfor %}</details>{% endfor %}
+{% else %}<p>No tests completed yet.</p>{% if grade %}<a href="?view=tests&grade={{ grade }}&subject={{ subject|lower|replace(' ','-') }}">Explore Practice Tests</a>{% endif %}{% endif %}</section>{% else %}{{ empty('No tests completed yet.') }}{% endfor %}</div>
+{% endmacro %}

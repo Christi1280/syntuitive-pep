@@ -1,0 +1,66 @@
+{% extends 'portal.html' %}{% import 'tools.html' as t with context %}
+{% import "faculty_tools.html" as f %}
+{% block panel %}
+{% set noun='Flashcard Set' if cards else 'Practice Test' %}
+<form id="builder" novalidate class="{{ 'deck-editor' if cards else 'test-editor' }}" method="post">{{ t.csrf() }}<input name="data" type="hidden">
+<header class="editor-bar">
+<div><div class="editor-meta"><a href="/dashboard?view={{ 'cards' if cards else 'tests' }}">← {{ 'Flashcards' if cards else 'Practice Tests' }}</a>
+<small id="save-status" role="status">{{ 'Saved draft' if doc else 'New draft' }}</small></div>
+<strong id="suggestion"></strong></div>
+<div class="actions">{{ t.submit('Preview','preview',true) }}{{ t.submit('Save Draft','save',true) }}
+<button type="button" class="button" data-open="publish">Share</button>
+{% if doc %}<details class="more"><summary aria-label="More draft actions">•••</summary><div class="menu-items">{{ t.submit('Duplicate','duplicate',true) }}{{ t.submit('Archive','archive',true) }}</div></details>{% endif %}</div>
+</header>
+<details class="editor-settings" open>
+<summary>{{ 'Set' if cards else 'Test' }} details</summary>
+<div class="basics">
+{{ t.field('title','Set title' if cards else 'Test title (optional)', 'text','',cards) }}
+{% if cards %}{{ t.field('theme','Topic') }}{% endif %}
+{% set requested_grade=request.args.get('grade')|int %}
+{{ t.grade(doc.draft.grade if doc else requested_grade if requested_grade in subjects else 6) }}<label>Subject<select name="subject"></select></label>
+</div></details>
+<details id="general"><summary>{{ "Set description" if cards else "Timing, description and instructions" }}</summary>
+<div class="basics">
+{% if not cards %}<label>Timing<select name="timing"><option value="optional">Student chooses</option><option value="timed">Timed</option><option value="untimed">Untimed</option></select></label>
+<label>Minutes<input type="number" name="minutes" value="30" min="1" max="180" required></label>
+<label>Instructions<textarea maxlength="1500" name="instructions"></textarea></label>{% endif %}
+<label>Description<textarea name="description" maxlength="1000"></textarea></label></div></details>
+<div class="{{ 'card-list' if cards else 'desk' }}"><aside>
+<div class="line"><strong id="item-count"></strong><button type="button" id="add" class="button secondary">+ Add {{ 'Card' if cards else 'Question' }}</button></div>
+<label class="jump"><span>Jump to</span><select id="jump"></select></label>
+{% if not cards %}<nav class="outline" id="outline" aria-label="Questions"></nav>{% endif %}</aside>
+<div id="questions"></div></div>
+{% if cards %}<button type="button" class="button secondary" id="append-card">＋ Add Card</button>{% endif %}
+{% call f.dialog('publish','Share ' ~ noun) %}
+<strong id="publication-title"></strong>
+<p role="status" id="selection"></p>
+<input type="search" id="room-search" placeholder="Find a classroom" aria-label="Find a classroom" hidden>
+<div class="destinations">
+{% for room in rooms %}<label><input type="checkbox" name="room" value="{{ room.id }}" data-grade="{{ room.grade }}" {{ "data-older" if room.id in older }} {{ 'checked' if room.id in selected_rooms }}>
+<span>{{ room.title }}{% if room.id in selected_rooms %}<small>{{ 'Earlier version' if room.id in older else 'Currently shared' }}</small>{% endif %}</span></label>{% endfor %}
+<small id="room-no-match" role="status" hidden>No matching classrooms.</small>
+</div>
+<p id="share-warning" role="status"></p>
+<a id="create-room" href="/dashboard?view=rooms#create" target="_blank" rel="noopener">Create a classroom in a new tab</a>
+<div class="actions"><button type="button" data-close class="button secondary">Cancel</button>{{ t.submit('Share','publish') }}</div>
+{% endcall %}</form>
+<template id="question">
+<section class="{{ 'card-pair' if cards else 'stack' }}">
+<div class="line"><h2></h2><div class="actions">
+{{ f.op('up','Move up','↑') }}{{ f.op('down','Move down','↓') }}{{ f.op('duplicate','Duplicate','⧉') }}{{ f.op('remove','Remove','×') }}
+</div></div>
+{% if cards %}<label>Front<textarea rows="2" name="prompt" maxlength="1000" placeholder="Question or term" required></textarea></label><label>Back<textarea rows="2" name="answer" maxlength="2000" placeholder="Answer or explanation" required></textarea></label>
+{% else %}<label>Question<textarea name="prompt" maxlength="1500" required></textarea></label>
+<div class="pair">{{ t.field('section','Section title','text','Part 1') }}
+<label>Response type<select name="kind">{% for key,label in kinds.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label></div>
+<small class="grading"></small>
+<fieldset class="options"><legend>Options · select the correct answer</legend><div></div><button type="button" class="button secondary" data-op="option">Add option</button></fieldset>
+<textarea name="choices" hidden></textarea>
+<label><span class="hint"></span><textarea name="answer" maxlength="1000" required></textarea></label>
+<label>Marking rubric · one line per mark<textarea maxlength="2500" name="rubric"></textarea></label>
+<div class="pair"><label>Marks<input type="number" min="1" max="20" name="marks" value="1" required></label>
+<label>Topic<select name="topic"></select></label></div>
+<label>Answer explanation<textarea maxlength="2000" name="solution"></textarea></label>{% endif %}
+</section></template>
+<script type="application/json" id="config">{{ dict(cards=cards,draft=doc.draft if doc else none, subjects=subjects,topics={} if cards else topics)|tojson }}</script>
+<script src="/static/js/builder.js" defer></script>{% endblock %}

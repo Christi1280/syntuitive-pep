@@ -1,0 +1,24 @@
+{% set cards=request.args.get('tab')=='cards' %}
+<nav class="tabs"><a href="?view=history" {{ 'aria-current=page' if not cards }}>Practice Tests</a><a href="?view=history&tab=cards" {{ 'aria-current=page' if cards }}>Flashcards</a></nav>
+<form class="filters auto" id="history"><input name="view" type="hidden" value="history">
+{% if cards %}<input type="hidden" name="tab" value="cards">{% endif %}
+{{ ui.search('Search history') }}{{ ui.subject() }}{{ ui.source() }}
+{{ ui.select('status','Status',['In progress','Completed']+([] if cards else ['Awaiting marking'])) }}
+{{ ui.dates() }}{{ ui.select('sort','Order',[('recent','Newest first'),('old','Oldest first')],'recent',false) }}
+<a class="button secondary" href="?view=history{{ '&tab=cards' if cards }}">Reset</a></form>
+<div id="records" aria-live="polite">
+<p class="matches">{{ page.total }} {{ 'study round' if cards else 'attempt' }}{{ 's' if page.total!=1 }}</p>
+{% if page.items %}<section><table class="records"><thead><tr><th>{{ 'Set' if cards else 'Practice test' }}</th><th>{{ 'Study date' if cards else 'Attempt date' }}</th><th>Status</th><th>{{ 'Ratings' if cards else 'Final score' }}</th><th>Actions</th></tr></thead><tbody>
+{% for r in page.items %}
+{% set status='In progress' if not r.completed else 'Awaiting marking' if not cards and r.result.stats.pending else 'Completed' %}
+<tr><td><strong>{{ r.meta.title|default(r.deck) if cards else r.edition.snapshot|educational }}</strong>
+<small>{{ 'From your teacher' if r.assignment_id else 'Syntech Academy' }}</small>
+{% if cards %}<small>{{ r.meta.subject|default('')|replace('-',' ')|title }} · Version {{ r.version[:8] }}</small>{% endif %}</td>
+{% set stamp=r.updated if cards else r.completed or r.started %}
+<td><time data-local="{{ stamp }}">{{ stamp|when }}</time></td><td>{{ ui.state(status) }}</td>
+{% if cards %}<td>{{ r.ratings|length }} reviewed<small>{{ r.ratings|selectattr('value','equalto','got')|list|length }} Got It · {{ r.ratings|selectattr('value','equalto','again')|list|length }} Needs Practice</small></td>
+<td>{% if r.available %}<a href="{{ url_for('practice.study',deck_id=r.deck,resource=r.assignment_id) }}{{ '#again' if r.completed else '' }}">{{ 'Study Again' if r.completed else 'Continue Studying' }}</a>{% else %}Version unavailable{% endif %}</td>
+{% else %}<td data-label="Final score" class="{{ 'final-score' if status=='Completed' }}">{{ r.result.stats.score|string ~ '%' if status=='Completed' else '—' }}</td>
+<td>{% set path='/practice/attempts/' ~ r.token %}{% if not r.available %}Unavailable{% elif r.completed %}<a href="{{ path }}/results">View Results</a>{% if not (r.assignment_id and r.result.stats.pending) %}<a href="{{ path }}/review">Review Answers</a>{% endif %}{% else %}<a href="{{ path }}">Resume</a>{% endif %}</td>{% endif %}</tr>
+{% endfor %}</tbody></table>{{ ui.pages(page) }}</section>
+{% else %}{{ ui.empty('No activity here yet. Try another filter or ' ~ ('study a flashcard set.' if cards else 'start a practice test.'),'history') }}{% endif %}</div>

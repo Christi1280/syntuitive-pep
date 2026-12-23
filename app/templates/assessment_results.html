@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "assessment_components.html" import icon %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/results.css') }}">{% endblock %}
+{% block content %}
+<div class="results-shell">
+  <a class="back-link" href="{{ url_for('practice.practice', subject=paper.subject) }}">{{ icon('left') }} Back to Practice Tests</a>
+  <h1>Your results are in!</h1>
+  <p>{{ paper.title }}</p>
+  {% if feedback %}<section class="result-card"><h2>Teacher feedback</h2><p>{{ feedback.comment }}</p></section>{% endif %}
+  <section class="result-card" aria-label="Assessment results">
+    <div class="score-grid">
+      <div class="paper-scores">
+        {% if task %}
+        <strong>{{ 'Final results' if feedback else 'Provisional results' if stats.pending else 'Automatic marks' }}</strong>
+        <b>{{ stats.earned if feedback else marks.marks }} / {{ stats.total if feedback else marks.automatic }}</b>
+        <span>{{ 'Including teacher marks' if feedback else 'Automatically marked' }}</span>
+        <dl><dt>Written marks awaiting review</dt><dd>{{ stats.pending }}</dd></dl>
+        {% if marks.unattempted_manual %}<small>{{ marks.unattempted_manual }} written marks left blank</small>{% endif %}
+        <strong>{{ stats.total }} marks in all</strong>
+        {% else %}
+        <div class="score-ring" style="--score:{{ stats.score }}%"><strong>{{ '%g'|format(stats.score) }}%</strong><span>Overall score</span></div>
+        <strong>{{ stats.earned }} / {{ stats.total }} marks</strong>
+        {% endif %}
+      </div>
+      <div>
+        <h2>{{ 'Great work!' if stats.earned == stats.total else 'Keep practicing!' }}</h2>
+        <p>{{ 'Your teacher will release the answer review after marking.' if review_locked else 'Use the marking guide in Review Answers to check your writing.' if stats.pending else 'Try answering more questions next time.' if stats.attempted < stats.count else 'Review the explanations to see how each answer works.' }}</p>
+        <div class="result-counts">
+          {% for status, symbol in symbols.items() %}
+          <div data-result="{{ status }}"><strong>{{ symbol }} {{ stats.counts[status] }}</strong> {{ status }}</div>
+          {% endfor %}
+        </div>
+        <div class="result-bar" aria-hidden="true">{% for status in symbols %}<span data-result="{{ status }}" style="flex:{{ stats.counts[status] }}"></span>{% endfor %}</div>
+        <div class="result-meta">
+          <span>{{ 'Responses' if task else 'Answered' }} <b>{{ stats.attempted }} of {{ stats.count }} ({{ '%g'|format(stats.completion) }}%)</b></span>
+          <span>{{ 'Accuracy on marked attempts' if task else 'Answer accuracy' }} <b>{{ '%g%%'|format(stats.accuracy) if stats.marked else '—' }}</b></span>
+          <span>{{ 'Time expired' if expired else 'Time taken' }} <b>{{ duration }}</b></span>
+        </div>
+      </div>
+    </div>
+    <div class="result-actions">
+      {% if not review_locked %}<a class="button" href="{{ url_for('assessment.review', token=token) }}">Review Answers {{ icon('right') }}</a>{% endif %}
+      {% if assigned %}<a class="button secondary" href="/dashboard">My learning</a>{% else %}
+      <a class="button secondary" data-retake href="{{ url_for('assessment.overview', paper_id=paper.id) }}">Retake Test</a>{% endif %}
+    </div>
+  </section>
+  <section class="result-card">
+    <h2>Performance by topic</h2>
+    {% macro performance(item) %}
+      <span class="skill-name">{{ item.name }}{% if item.pending %}<small>{{ item.pending }} mark{{ "s" if item.pending!=1 }} pending</small>{% elif item.evidence == 'Limited evidence' %}<small>Not enough data to assess performance.</small>{% endif %}</span>
+      <span>{{ item.tried }} of {{ item.question_count }} question{{ 's' if item.question_count != 1 }} attempted</span>
+      <span>{% if task %}{{ item.earned ~ ' / ' ~ item.marked ~ ' marks' if item.marked else '—' }}{% else %}{{ item.counts['Correct'] }} correct{% endif %}</span>
+      <span class="skill-rate">
+        {% if item.marked %}
+        <progress class="{{ 'high' if item.accuracy >= 75 else 'mid' if item.accuracy >= 50 else 'low' }}" value="{{ item.earned }}" max="{{ item.marked }}" aria-label="{{ item.name }} accuracy"></progress>
+        <b>{{ '%g%%'|format(item.accuracy) }}</b>
+        {% else %}{{ 'Awaiting review' if item.pending else 'Not attempted' }}{% endif %}
+      </span>
+    {% endmacro %}
+    {% if strands %}<p>Accuracy is based on {{ 'scored marks from attempted responses' if task else 'questions you answered' }}. {% if not review_locked %}Select a topic to review it.{% endif %}</p>{% endif %}
+    {% for strand in strands %}
+      <details class="topic-group" {% if loop.first and strand.tried %}open{% endif %}>
+        <summary>{{ performance(strand) }}{{ icon('chevron') }}</summary>
+        {% for topic in strand.topics %}
+        {% if review_locked %}<div class="topic-row">{% else %}<a class="topic-row" href="{{ url_for('assessment.review',token=token,topic=topic.id) }}">{% endif %}
+          {{ performance(topic) }}{% if review_locked %}</div>{% else %}{{ icon('chevron') }}</a>{% endif %}
+        {% endfor %}
+      </details>
+    {% endfor %}
+    {% if unclassified.count %}<p class="mapping-note">{{ unclassified.count }} {{ 'responses' if task else 'questions' }} worth {{ unclassified.total }} marks still count in your results while we check their topics.</p>{% endif %}
+  </section>
+  {% if current_user.is_authenticated and current_user.role == 'student' %}<a href="/dashboard?view=history">Assessment history</a>{% else %}<p>Guest results are temporary. Save a copy before leaving this session.</p>{% endif %}
+</div>
+{% endblock %}
