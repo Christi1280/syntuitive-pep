@@ -1,5 +1,8 @@
 <!doctype html>
 {% set shell=current_user.is_authenticated and request.blueprint in ('portal','assessment','practice') %}
+{% set home=shell and request.endpoint=='portal.dashboard' and panel=='home' %}
+{# Editors and marking keep their own sticky actions, so the phone dock stays out of their way. #}
+{% set docked=shell and current_user.role in ['student','teacher'] and request.blueprint=='portal' and request.endpoint not in ['portal.builder','portal.mark'] %}
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -12,9 +15,10 @@
   {% block page_styles %}{% endblock %}
   {% if shell %}<link rel="stylesheet" href="/static/css/workspace.css"><script src="/static/js/workspace.js" defer></script>
   {% if current_user.role=='teacher' and request.blueprint=='portal' %}<link rel="stylesheet" href="/static/css/faculty.css">{% endif %}
+  <link rel="stylesheet" href="/static/css/dashboard.css">
   {% else %}<script src="/static/js/site.js" defer></script>{% endif %}
 </head>
-<body class="{{ 'workspace' if shell }}{{ ' teacher-shell' if shell and current_user.role=='teacher' and request.blueprint=='portal' }}">
+<body class="{{ 'workspace' if shell }}{{ ' teacher-shell' if shell and current_user.role=='teacher' and request.blueprint=='portal' }}{{ (' learner' if current_user.role=='student' else ' staff') if shell }}{{ ' at-home' if home }}{{ ' docked' if docked }}">
   {% set pages = [('Home', 'main.index'), ('Practice Tests', 'practice.practice'), ('Flashcards', 'practice.flashcards'), ('Games', 'practice.game')] %}
   <a class="skip-link button" href="#main-content">Skip to content</a>
   {% if shell %}{% include "sidebar.html" %}{% else %}

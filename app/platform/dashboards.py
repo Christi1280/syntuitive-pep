@@ -16,7 +16,7 @@ from .core import portal, role, saved, record, audit, number, value
 from .models import (db, Account, School, Membership, Room, Enrollment, Definition, Event, Assignment,
                      Sitting, Study, Withdrawal, Audit, Consent, Ticket, Edition, Rating)
 from .rooms import publications
-from .activity import activity, decorate, history, performance
+from .activity import activity, decorate, history, marking_piles, performance, register
 from .titles import title as educational
 from app.assessment.catalog import available_paper
 from app.data.activities import SUBJECT_PAIRS
@@ -190,6 +190,13 @@ def dashboard():
                     context.update(updated=docs.filter_by(archived=False).order_by(
                         Definition.draft["updated"].as_float().desc().nullslast(),Definition.id.desc()).limit(5).all(),
                         requests=[r for r in rooms if counts[r.id].get("requested")])
+                    asking = defaultdict(list)
+                    for rid,name in db.session.query(Enrollment.room_id,Account.name).join(
+                            Account,Account.id==Enrollment.student_id).filter(Enrollment.room_id.in_(ids),
+                            Enrollment.status=="requested").order_by(Account.name).limit(200):
+                        asking[rid].append(name)
+                    context.update(asking=asking,piles=marking_piles(query),
+                        register=register([r.id for r in rooms[:6]]),today=time())
                     context.update(performance(ids,preview=True))
                     # Compare both activity types by the timestamp displayed to teachers.
                     events = [(row.completed or row.started, row, "Submitted" if row.completed else "Started",

@@ -51,6 +51,39 @@ def activity(tests, cards, default="4"):
                 interval=width//DAY, span=span)
 
 
+def marking_piles(query):
+    """Group pending submissions by test and classroom. The caller scopes the query."""
+    rows = query.join(Edition,Edition.id==Sitting.edition_id).join(Account,Account.id==Sitting.student_id).filter(
+        Sitting.result["stats"]["pending"].as_integer()>0).with_entities(
+            Sitting.id,Sitting.completed,Account.name,Assignment.room_id,Assignment.title,
+            Edition.definition_id,Edition.snapshot["subject"].as_string().label("subject")
+        ).order_by(Sitting.completed,Sitting.id).limit(500).all()
+    piles = {}
+    for row in rows:
+        pile = piles.setdefault((row.room_id,row.definition_id),dict(first=row.id,oldest=row.completed,
+            room=row.room_id,assessment=row.definition_id,title=row.title,subject=row.subject,count=0,names=[]))
+        pile["count"] += 1
+        if row.name not in pile["names"]:
+            pile["names"].append(row.name)
+    return list(piles.values())
+
+
+def register(ids, days=14):
+    """Count the students who practised in each classroom on each of the last days."""
+    start = midnight()-(days-1)*DAY
+    present = defaultdict(set)
+    for model,col in [(Sitting,db.func.coalesce(Sitting.completed,Sitting.started)),(Study,Study.updated)]:
+        bucket = db.case(*[(col < start+i*DAY,i-1) for i in range(1,days)],else_=days-1).label("day")
+        for rid,uid,day in db.session.query(Assignment.room_id,model.student_id,bucket).join(
+                model,model.assignment_id==Assignment.id).filter(
+                Assignment.room_id.in_(ids),col>=start).distinct():
+            present[rid,day].add(uid)
+    dates = [datetime.fromtimestamp(start+i*DAY-18000,timezone.utc) for i in range(days)]
+    return dict(days=[dict(name=d.strftime("%a"),number=d.day,full=d.strftime("%A %d %B").replace(" 0"," "),
+                           weekend=d.weekday()>4) for d in dates],
+                rows={rid:[len(present[rid,i]) for i in range(days)] for rid in ids})
+
+
 def decorate(items, uid):
     """Rank once per card and per attempt category. Ignore retired versions."""
     links = [p["link"] for p in items if p.get("link")]

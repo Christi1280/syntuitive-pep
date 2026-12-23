@@ -115,8 +115,8 @@ class Platform(unittest.TestCase):
     def test_workspace_roles(self):
         c,t = self.client("river"),self.client("taylor")
         self.assertIn(b'id="account"',c.get("/dashboard").data)
-        self.assertNotIn(b"Manual Marking",c.get("/dashboard").data)
-        self.assertIn(b"Manual Marking",t.get("/dashboard").data)
+        self.assertNotIn(b"Marking queue",c.get("/dashboard").data)
+        self.assertIn(b"Marking queue",t.get("/dashboard").data)
         self.assertIn(b"River",t.get("/dashboard?view=marking&room=1").data)
         self.assertEqual(t.get("/dashboard?view=analytics&room=3").status_code,404)
         self.assertNotIn(b"River",self.client("ellis").get("/dashboard?view=marking").data)
@@ -124,6 +124,28 @@ class Platform(unittest.TestCase):
         self.assertIn(b"space-race-frame",c.get("/game").data)
         self.assertNotIn(b"space-race-frame",c.get("/dashboard").data)
         self.assertEqual(c.post("/logout").status_code,400)
+
+    def test_teacher_overview_scope(self):
+        from app.platform.activity import marking_piles, register
+        with self.app.app_context():
+            room = db.session.get(Room,1)
+            query = Sitting.query.join(Assignment,Assignment.id==Sitting.assignment_id).filter(Assignment.room_id==room.id)
+            pending = [s for s in query if s.result and s.result["stats"]["pending"]]
+            piles = marking_piles(query)
+            self.assertTrue(pending)
+            self.assertEqual(sum(p["count"] for p in piles),len(pending))
+            self.assertEqual({p["room"] for p in piles},{room.id})
+            self.assertIn(piles[0]["first"],{s.id for s in pending})
+            others = [r.id for r in Room.query.filter(Room.id!=room.id)]
+            rows = register([room.id])["rows"]
+            self.assertEqual(list(rows),[room.id])
+            self.assertEqual(len(rows[room.id]),14)
+            self.assertGreater(sum(rows[room.id]),0)
+            enrolled = Enrollment.query.filter_by(room_id=room.id).count()
+            self.assertLessEqual(max(rows[room.id]),enrolled)
+            self.assertEqual(register([])["rows"],{})
+            self.assertNotIn(room.id,register(others)["rows"])
+        self.assertNotIn(b"River",self.client("ellis").get("/dashboard").data)
 
     def test_student_directory(self):
         c = self.client("river")

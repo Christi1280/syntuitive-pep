@@ -1,0 +1,54 @@
+{% macro people(names,total) %}<span class="initials" aria-hidden="true">{% for n in names[:4] %}<i>{{ n[:1]|upper }}{{ n.split()[-1][:1]|upper if ' ' in n }}</i>{% endfor %}{% if names|length>4 %}<i class="extra">+{{ names|length-4 }}</i>{% endif %}</span>{% endmacro %}
+{% set blank=not rooms and not updated and not pending and not requests and not events %}
+{% set clear=not pending and not requests %}
+<section class="today{{ ' blank-slate' if blank else ' clear' if clear }}" aria-labelledby="today-title">
+<header class="today-head"><div><p>{{ register.days[-1].full }}</p>
+<h1 id="today-title">{% if blank %}Welcome, {{ current_user.name }}{% elif clear %}You’re all caught up{% else %}{% if pending %}{{ f.count(pending,'test') }} to mark{% endif %}{{ ', ' if pending and requests }}{% if requests %}{{ f.count(request_count,'student') }} waiting to join{% endif %}{% endif %}</h1></div>
+<details class="more quick"><summary class="button">＋ Create</summary><div class="menu-items"><a href="?view=rooms#create">Classroom</a><a href="/builder">Practice Test</a><a href="/builder?kind=cards">Flashcard Set</a></div></details></header>
+
+{% if blank %}
+<ol class="setup-steps">
+<li><h2>Create a classroom</h2><p>Choose a grade and get a class code to give your students.</p><a class="button" href="?view=rooms#create">Create Classroom</a></li>
+<li><h2>Prepare something to share</h2><p>Write a practice test or a flashcard set. It stays private until you share it.</p><a class="button secondary" href="/builder">Create Practice Test</a></li>
+<li><h2>Approve your students</h2><p>Requests to join appear here. Nobody gets in until you approve them.</p></li>
+</ol><img class="setup-art" src="/static/images/home/studying-together.svg" alt="" width="560" height="420">
+{% elif clear %}<p class="clear-note">Nothing to mark and no requests to join. New work will show up here first.</p>
+{% else %}
+<div class="work{{ ' single' if not piles or not requests }}">
+{% if piles %}<section class="piles" aria-labelledby="piles-title"><header><h2 id="piles-title">Marking</h2><a href="?view=marking">Marking queue</a></header>
+{% for p in piles[:4] %}{% set room=rooms|selectattr('id','equalto',p.room)|map(attribute='title')|first %}{% set url='/mark/' ~ p.first if p.count==1 else '?view=marking&room=' ~ p.room ~ '&assessment=' ~ p.assessment %}
+<article class="pile"><div><h3>{{ p.title|short_title }}</h3><small>{{ p.subject|replace('-',' ')|title }}, {{ room }}</small></div>
+{{ people(p.names,p.count) }}<span class="waited"><span>Oldest</span> {{ p.oldest|ago }}</span>
+<a class="button{{ ' secondary' if not loop.first }}" href="{{ url }}" aria-label="Mark {{ f.count(p.count,'submission') }} for {{ p.title|short_title }}, {{ room }}">Mark {{ p.count }}</a></article>{% endfor %}
+{% if piles|length>4 %}<a class="more-piles" href="?view=marking">{{ pending-piles[:4]|sum(attribute='count') }} more in the queue</a>{% endif %}</section>{% endif %}
+{% if requests %}<section class="joiners" id="requests" aria-labelledby="joiners-title"><header><h2 id="joiners-title">Join requests</h2></header>
+{% for r in requests[:4] %}{% set names=asking[r.id] %}<article><h3>{{ r.title }}</h3><p>{{ names[:3]|join(', ') }}{% if names|length>3 %} and {{ names|length-3 }} more{% endif %}</p>
+<a href="/classrooms/{{ r.id }}#requests" aria-label="Review requests for {{ r.title }}">Review {{ f.count(counts[r.id].requested,'request') }}</a></article>{% endfor %}
+{% if requests|length>4 %}<a href="?view=rooms">{{ f.count(requests|length-4,'more classroom') }}</a>{% endif %}</section>{% endif %}
+</div>{% endif %}
+</section>
+
+{% if not blank %}
+<div class="home-body">
+{% if rooms %}
+<section class="register" aria-labelledby="register-title">
+<header><div><h2 id="register-title">Class register</h2><p>How many of your {{ f.count(learners,'student') }} practised each day.</p></div><a href="?view=rooms">{{ 'All ' ~ rooms|length ~ ' classrooms' if rooms|length>1 else 'Classrooms' }}</a></header>
+<table><thead><tr><th scope="col">Classroom</th>{% for d in register.days %}<th scope="col" class="day{{ ' weekend' if d.weekend }}{{ ' now' if loop.last }}{{ ' earlier' if loop.index<8 }}"><abbr title="{{ d.full }}">{{ d.name[:2] }}</abbr><span>{{ d.number }}</span></th>{% endfor %}<th scope="col" class="last-seen">Last active</th></tr></thead>
+<tbody>{% for r in rooms[:6] %}{% set size=counts[r.id].get('active',0) %}
+<tr><th scope="row"><a href="/classrooms/{{ r.id }}">{{ r.title }}</a><small>{{ f.count(size,'student') }}<span>, {{ school_names.get(r.school_id,'Independent') }}</span></small></th>
+{% for n in register.rows[r.id] %}{% set d=register.days[loop.index0] %}{% set share=n/size if size else 0 %}
+<td class="day{{ ' weekend' if d.weekend }}{{ ' now' if loop.last }}{{ ' earlier' if loop.index<8 }}"><span class="mark-{{ 0 if not n else 1 if share<=0.25 else 2 if share<=0.5 else 3 if share<=0.75 else 4 }}">{% if n %}{{ n }}{% else %}<span class="visually-hidden">0</span>{% endif %}</span></td>{% endfor %}
+<td class="last-seen">{{ (last[r.id]|ago).split(',')[0] if last.get(r.id) else 'Not yet' }}</td></tr>{% endfor %}</tbody></table>
+<p class="scale" aria-hidden="true">A few students <i class="mark-1"></i><i class="mark-2"></i><i class="mark-3"></i><i class="mark-4"></i> <span>Most of the class</span></p>
+</section>
+{% else %}<section class="register"><header><h2>Class register</h2></header>{{ ui.empty('Create a classroom to see who practises each day.','rooms') }}<a class="button secondary" href="?view=rooms#create">Create Classroom</a></section>{% endif %}
+
+<div class="home-split">
+<section class="feed" id="learning-activity"><header><h2>Latest student work</h2><a href="?view=analytics">Student progress</a></header>
+{% for stamp,row,action,resource in events %}<article><p><strong>{{ names[row.student_id] }}</strong> {{ action|lower }} {{ resource|short_title }}</p><small>{{ classes[row.assignment_id] }}</small><time>{{ stamp|ago }}</time></article>
+{% else %}<p class="quiet-note">Finished tests and flashcard rounds will appear here.</p>{% endfor %}</section>
+<section class="drafts"><header><h2>Your recent resources</h2></header>
+{% for d in updated %}{% set deck=d.slug.startswith('deck-') %}<a href="/builder/{{ d.id }}"><span class="place {{ 'cards' if deck else 'tests' }}">{{ symbol('cards' if deck else 'tests') }}</span><span><strong>{{ d.title|short_title }}</strong><small>Grade {{ d.draft.grade }} {{ d.draft.subject|replace('-',' ')|title }}</small></span><time>{{ (d.draft.updated or shared_at.get(d.id))|ago }}</time></a>
+{% else %}<p class="quiet-note">Create a test or flashcard set to share with a classroom.</p>{% endfor %}</section>
+</div></div>
+{% endif %}

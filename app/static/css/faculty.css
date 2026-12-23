@@ -53,7 +53,6 @@
 @media(max-width:850px){.faculty .desk {grid-template-columns:1fr}.faculty .outline {max-height:145px}.faculty .records {table-layout:auto}}
 @media(max-width:540px){.faculty .strip,.faculty section {padding:12px}.faculty .actions {gap:6px}.faculty .button {padding:8px 10px}.faculty .compact .period small {font-size:.55rem}}
 
-
 /* Teacher workspace */
 body.teacher-shell {--ink:var(--color-text-primary);--muted:var(--color-text-secondary);--violet:var(--color-primary);--wash:#eeeaff}
 .teacher-shell .bar {min-height:64px;padding:8px clamp(18px,2.6vw,40px);gap:10px}
@@ -100,11 +99,6 @@ body.teacher-shell {--ink:var(--color-text-primary);--muted:var(--color-text-sec
 .faculty .more .menu-items a:hover {background:var(--wash)}
 .faculty .quick summary.button {background:var(--violet);color:white;padding:11px 18px}
 .faculty .metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-.faculty .signal {display:flex;align-items:center;padding:12px 16px;gap:12px;border-right:1px solid var(--border);color:var(--ink);text-decoration:none}
-.signal:hover {outline:2px solid #aa8de3}
-.signal strong {display:block;font-size:1.48rem;line-height:1.25}
-.signal small {font-weight:600}
-.signal>span:last-child {margin-left:auto;color:#776990;align-self:start}
 .faculty section#requests {scroll-margin-top:90px}
 .faculty .stamp {width:38px;height:38px;flex:none}
 .faculty .stamp.cards {color:#087567;background:#ddf6ed}
@@ -118,21 +112,14 @@ body.teacher-shell {--ink:var(--color-text-primary);--muted:var(--color-text-sec
 .faculty .class-row>.state {grid-column:4}
 .faculty .state:is(.active,.shared) {color:#08705e}
 .faculty .room-requests {font-weight:700}
-.faculty .roster-head,.overview-lists header {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-.overview-lists header a {font-size:.85rem}
-.faculty .overview-lists .line {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:11px 0;gap:4px 12px}
-.overview-lists .line:last-child {padding-bottom:0}
-.overview-lists .line>small {text-align:right}
-.faculty .overview-lists .mark-action {padding:8px 12px;background:var(--wash);border-radius:8px}
+.faculty .roster-head {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .faculty .more.above .menu-items {top:auto;bottom:100%}
 .faculty .more .menu-items [value=remove] {color:#a01e42}
-.faculty .roster-head h2,.faculty .overview-lists h2 {margin:0}
+.faculty .roster-head h2 {margin:0}
 .faculty .share-tools input {max-width:260px}
 .faculty .material {margin:0}
 .faculty .material .stamp {align-self:start}
 
-.faculty .overview-lists .line>a:first-child {grid-column:1/-1}
-.faculty .overview-lists .line>a:first-child+small {text-align:left;grid-column:1/-1}
 .faculty .class-row .state {justify-self:start}
 .faculty .material {grid-template-columns:40px minmax(180px,1.65fr) minmax(155px,1fr) auto}
 .faculty .material .actions {gap:14px}
@@ -234,8 +221,6 @@ body.teacher-shell {--ink:var(--color-text-primary);--muted:var(--color-text-sec
  .faculty .filters:is(#library,[data-directory]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  .faculty .filters:is(#library,[data-directory]) .search {grid-area:1/1/2/-1;margin-right:76px}
  .faculty .filters:is(#library,[data-directory]) [type=reset] {grid-area:1/2;justify-self:end;align-self:end;margin:0}
- .faculty .overview-lists .line>small {grid-column:1/-1;text-align:left}
- .faculty .overview-lists .line>div {grid-column:1/-1}
  .faculty #requests .line>div {grid-column:1}
  .faculty #member-search,.faculty .share-tools input {width:100%;max-width:none}
  .faculty .share-tools input {order:1}
@@ -244,14 +229,10 @@ body.teacher-shell {--ink:var(--color-text-primary);--muted:var(--color-text-sec
  .teacher-shell .bar {gap:8px;padding-inline:12px}
  .teacher-shell .bar>strong {font-size:1.02rem;line-height:1.3}
  .teacher-shell #account summary {padding-inline:4px;gap:6px}
- .faculty .intro-row h1 {font-size:1.16rem}
- .faculty .intro-row>div {flex:1}
  .faculty .quick .menu-items {right:0;left:auto}
  .faculty .material>.actions {justify-content:space-between;gap:5px}
  .faculty .grade-tag {width:36px;height:36px}
  .faculty .card-pair {grid-template-columns:1fr;gap:6px}
- .faculty .signal {padding:10px;display:block}
- .signal>span {display:none}
  .faculty .metrics {gap:8px}
  .faculty .tabs {display:grid;grid-template-columns:1fr 1fr}
  .faculty .tabs a {padding:10px}
@@ -328,39 +309,12 @@ body.teacher-shell {--ink:var(--color-text-primary);--muted:var(--color-text-sec
   .faculty #builder .editor-bar>.actions {justify-content:space-between}
 }
 
-/* Overview prioritises the queue. The activity feed is secondary. */
-.teacher-shell .faculty .intro-row {margin-bottom:22px}
-.faculty .intro-row p {margin-top:4px}
-.faculty .workload .signal {color:var(--ink)}
-.faculty .workload .signal:first-child {background:#f0edff;border-radius:10px;border:0;color:#5426bc}
-.faculty .workload .signal:last-child {border:0}
-.workload .signal:not(:first-child) .stamp {display:none}
-.faculty .workload .signal:hover {text-decoration:none;background:#f6f5fe}
-.faculty .overview-lists {display:grid;grid-template-columns:minmax(0,1.68fr) minmax(280px,1fr);gap:clamp(24px,3vw,52px);margin-top:28px}
-.faculty .overview-lists section {padding:0;border:none;margin-bottom:32px;border-radius:0}
-.faculty .overview-lists header {margin-bottom:16px}
-.faculty .overview-lists .line {padding-block:13px;gap:12px}
-.faculty .overview-lists .line>div>a,.faculty .recent-work .line>a {color:var(--ink);font-size:1rem}
-.faculty .overview-lists .line>small {font-size:.81rem}
-.faculty .overview-lists .mark-action {padding:9px 20px;background:var(--violet);color:white}
-.queue-count {display:inline-block;vertical-align:middle;font-size:.85rem;background:#ffedcf;color:#89490e;padding:3px 9px;border-radius:16px;letter-spacing:0}
-.submission {display:flex;gap:12px;align-items:center}
-.submission>span {border-radius:50%;display:grid;place-items:center;flex:none;width:38px;height:38px;background:#d7f6ef;color:#106550;font-weight:750}
-.submission strong {font-size:1.04rem}
-#requests .line:nth-child(odd) .submission>span {background:#e7ecff;color:#4054a2}
-.faculty .activity-side {padding-left:24px;border-left:1px solid var(--border)}
-.faculty #learning-activity .line {display:block;position:relative;padding:0 0 22px 22px;border:0}
-#learning-activity .line::before {content:"";position:absolute;left:0;top:.5em;width:8px;height:8px;background:#8871d4;border-radius:100%}
-#learning-activity .line:not(:last-child)::after {content:"";position:absolute;top:1.25em;bottom:-.25em;left:3px;border-left:2px solid #e9e5f9}
-.faculty .recent-work h2 {margin-bottom:14px}
-.faculty .recent-work .line {gap:4px}
 .faculty .rows article:hover {background:#f7f8fc}
 .faculty .rows article:focus-within {background:#f5f2ff}
 .faculty .class-row[data-grade="4"] .grade-tag {color:#0e6757;background:#dcf6eb}
 .faculty .class-row[data-grade="6"] .grade-tag {color:#864009;background:#fff0d4}
 .faculty .first-use {background:#f6f5ff;border:none;margin-top:20px}
 .faculty .first-use .actions {justify-content:center}
-.faculty .intro-row h1 {letter-spacing:-.04em}
 .faculty .desk aside {background:#f6f7fb;padding:14px;border-radius:14px}
 .faculty .desk aside>.line {border:0;padding:0 0 10px}
 .faculty .desk .outline {padding:4px 0;gap:2px}
@@ -378,24 +332,12 @@ body.teacher-shell {--ink:var(--color-text-primary);--muted:var(--color-text-sec
 .faculty #marks aside section {border:none;padding:6px;background:transparent}
 .faculty #marks .mark-summary .score {font-size:1rem;color:var(--muted)}
 .faculty .grade-actions {padding-inline:0}
-@media(max-width:1100px){
-  .faculty .overview-lists {grid-template-columns:1fr}
-  .faculty .activity-side {border:0;padding:0}
-  .faculty .workload .signal:nth-child(even) {border:0}
-}
 @media(max-width:960px){
   .faculty #builder .desk #questions section {padding:0}
   .faculty .desk aside {padding:10px}
   .faculty #builder .desk {margin-top:8px}
 }
 @media(max-width:690px){
-  .faculty .intro-row h1 {font-size:1.2rem}
-  .faculty .overview-lists {gap:0;margin-top:20px}
-  .faculty .workload .signal {border:0;padding:8px}
-  .faculty .workload .signal strong {font-size:1.25rem}
-  .submission>span {display:none}
-  .faculty .overview-lists .line {gap:6px}
-  .faculty .overview-lists .mark-action {padding:10px 14px}
   .faculty .editor-bar strong {font-size:1rem}
   .faculty .card-list .card-pair {gap:8px}
   .faculty #marks .response-sheet {padding:10px 0}

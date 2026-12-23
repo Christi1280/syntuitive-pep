@@ -214,7 +214,7 @@ with sync_playwright() as pw:
         elif username=="taylor":
             teacher = True
             shot("teacher")
-            draft = page.locator('a[href^="/builder/"]:has-text("— Area")').first.get_attribute("href",timeout=3000)
+            draft = page.locator('.drafts a[href^="/builder/"]:has(.tests):has-text("Area")').first.get_attribute("href",timeout=3000)
             shot("teacher-tests","/dashboard?view=tests")
             page.fill("#library [name=q]","Rectangles")
             assert page.locator(".resource:visible").count()==1
