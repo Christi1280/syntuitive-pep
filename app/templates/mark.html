@@ -1,13 +1,27 @@
 {% extends 'portal.html' %}{% import 'tools.html' as t with context %}{% block panel %}
-<header class="welcome"><div><p class="eyebrow">{{ room.title }}</p><h1>{{ paper.title }}</h1>{{ learner.name }} · {{ "Finalized, ready to release" if final else "Released" if released and draft==released else "Draft" if draft.comment is defined else "Awaiting review" }}</div><a href="/classrooms/{{ room.id }}">Classroom</a></header>
-{% if released %}<section><h2>Last Released Feedback</h2>{{ released.comment }}<small>Students see this version until you release another one.</small></section>{% endif %}
-<nav class="tabs">{% for q,f,result,key in items %}<a href="#response-{{ loop.index }}">Response {{ loop.index }}</a>{% endfor %}</nav>
-<form method="post" id="marks">{{ t.csrf() }}
-{% for q,f,result,key in items %}<section id="response-{{ loop.index }}"><h2>{{ q.label }}. {{ q.prompt }}</h2>
-<small>{{ f.label }} · {{ f.marks }} possible marks</small><blockquote>{{ result.response }}</blockquote><small>Expected · {{ result.expected }}</small>
-{% if result.status=='Awaiting review' %}{% if released and key in released.scores %}<small>Released score · {{ released.scores[key] }} / {{ f.marks }}</small>{% endif %}<strong>Marking Guide</strong><ul>{% for line in f.rubric %}<li>{{ line }}</li>{% endfor %}</ul>
-<label>Marks out of {{ f.marks }}<input name="{{ key }}" type="number" min="0" max="{{ f.marks }}" value="{{ draft.scores.get(key,'') }}"></label>
-{% else %}<b>{{ result.status }} · {{ result.marks or 0 }}/{{ result.maximum }}</b>{% endif %}</section>{% endfor %}
-<section class="stack"><label>Feedback for student<textarea name="comment">{{ draft.comment }}</textarea></label>
-<div class="actions">{{ t.submit('Save Draft','save',true) }}{{ t.submit('Finalize Marks','finalize') }}{% if final %}{{ t.submit('Release Results','release') }}{% endif %}</div>
-<p>Only released marks and feedback are visible to the student. Finalize any corrections before releasing again.</p></section></form>{% endblock %}
+<nav class="actions heading"><a href="/dashboard?view=marking" data-return>← Marking</a><a href="/classrooms/{{ room.id }}?tab=performance">{{ room.title }}</a>
+{% if items %}<a href="{{ '?review=1' if not review else '?' }}">{{ 'Full assessment review' if not review else 'Back to marking' }}</a>{% endif %}</nav>
+<div class="heading line"><div><h1>{{ learner.name }} · {{ paper.title }}</h1><small>Submitted {{ submission.completed|when }} · {{ 'Ready for release' if final else 'Released' if released and draft==released else 'Marking in progress' if draft.comment is defined else 'Awaiting marking' if items else 'Automatically graded' }}</small></div>
+<small id="save-status" role="status"></small></div>
+{% if released %}<details><summary>Released result · {{ submission.result.stats.score }}%</summary>{{ released.comment }}<p>Students see this feedback until you release a correction.</p></details>{% endif %}
+{% if review %}
+{% for q,f,result,key in review %}<section><h2>{{ q.label }}. {{ q.prompt }}</h2><p>{{ result.response }}</p><small>Expected · {{ result.expected }}</small><strong>{{ released.scores.get(key,'Pending') if released and key in released.scores else result.marks if result.marks is not none else result.status }} / {{ f.marks }}</strong></section>{% endfor %}
+{% else %}
+<form method="post" id="marks" data-auto="{{ automatic }}" data-total="{{ total }}">{{ t.csrf() }}
+<div class="grade-actions line"><strong>Mark responses</strong><div class="actions">{{ t.submit('Save Draft','save',true) }}{{ t.submit('Finalize Marks','finalize',final) }}{% if final %}{{ t.submit('Release Results','release') }}{% endif %}</div></div><div class="desk"><aside><section><h2>Manual responses</h2><small id="remaining"></small>
+<nav class="outline" aria-label="Manual responses">{% for q,f,result,key in items %}<button type="button" data-label="Question {{ q.label }}">Question {{ q.label }}</button>{% endfor %}</nav></section>
+<section><h2>Score summary</h2><p>Automatic · {{ automatic }} mark{{ "s" if automatic!=1 }}</p><p id="manual-points"></p><p>Total possible · {{ total }}</p><strong class="score" id="provisional" aria-live="polite"></strong><small>Unmarked responses are excluded until scored.</small></section></aside>
+<div><div id="responses">{% for q,f,result,key in items %}
+<section class="stack response-sheet"><h2>Question {{ q.label }} · {{ f.marks }} mark{{ 's' if f.marks!=1 }}</h2>
+{% for s in paper.sections if q in s.questions and s.context %}<p>{{ s.context }}</p>{% endfor %}
+<strong>{{ q.prompt }}</strong><small>Student response</small><div class="focus">{{ result.response }}</div>
+<div class="rubric"><strong>Expected answer</strong><p>{{ result.expected }}</p>
+{% if q.solution %}<p>{{ q.solution }}</p>{% endif %}
+<strong>Marking guide</strong><ul>{% for line in f.rubric %}<li>{{ line }}</li>{% endfor %}</ul></div>
+<label class="award">Marks out of {{ f.marks }}<input name="{{ key }}" type="number" min="0" max="{{ f.marks }}" value="{{ draft.scores.get(key,'') }}"></label>
+{% if released and key in released.scores %}<small>Released score · {{ released.scores[key] }} / {{ f.marks }}</small>{% endif %}
+</section>{% endfor %}</div>
+<section class="stack"><label>Overall feedback for {{ learner.name }}<textarea name="comment" maxlength="2000">{{ draft.comment }}</textarea></label>
+
+<small>Save unfinished work at any time. Finalize all marks before releasing results. Only release shares feedback with the student.</small></section></div></div></form>
+{% endif %}{% endblock %}

@@ -140,7 +140,9 @@ def dashboard():
         titles = dict(home="Overview", rooms="Classrooms", tests="Practice Tests", cards="Flashcards", analytics="Student Progress", marking="Marking")
         schools = db.session.query(Membership, School).join(School).filter(
             Membership.user_id==uid, Membership.status!="removed", School.active.is_(True)).limit(200).all()
-        rooms = eligible_rooms(Room.query.filter_by(owner_id=uid,archived=False).order_by(Room.id).limit(200).all())
+        rooms = eligible_rooms(Room.query.filter_by(owner_id=uid,archived=False).order_by(Room.id).all())
+        if panel=="marking":
+            rooms += eligible_rooms(Room.query.filter_by(owner_id=uid,archived=True).all())
         ids = [r.id for r in rooms]
         query = Sitting.query.join(Assignment).filter(Assignment.room_id.in_(ids))
         expire_due(query)
@@ -153,13 +155,23 @@ def dashboard():
         else:
             published = publications().filter(Room.id.in_(ids))
             by_doc = defaultdict(list)
-            for did,name in published.with_entities(Definition.id,Room.title).order_by(Assignment.id.desc()).limit(2000):
-                by_doc[did].append(name)
+            shared_at = dict(published.with_entities(Definition.id,db.func.max(Assignment.starts))
+                             .group_by(Definition.id).all()) if panel in ("tests","cards","home") else {}
+            context["shared_at"] = shared_at
+            if panel in ("cards","tests"):
+                for did,name,digest in published.with_entities(Definition.id,Room.title,Edition.digest):
+                    by_doc[did].append((name,digest))
             context.update(by_doc=by_doc, subjects=SUBJECT_PAIRS)
             if panel in ("tests","cards"):
-                docs = Definition.query.filter_by(owner_id=uid).order_by(Definition.id.desc()).limit(500).all()
-                context["papers"] = [d for d in docs if d.slug.startswith("deck-")== (panel=="cards")]
+                from .builder import draft_digest
+                deck = Definition.slug.startswith("deck-")
+                docs = Definition.query.filter_by(owner_id=uid).filter(deck if panel=="cards" else ~deck).order_by(Definition.id.desc()).all()
+                context["papers"] = docs
+                context["digests"] = {d.id:draft_digest(d) for d in docs if by_doc.get(d.id)}
             else:
+                if panel=="rooms":
+                    rooms += eligible_rooms(Room.query.filter_by(owner_id=uid,archived=True).all())
+                context["school_names"] = {s.id:s.name for _,s in schools}
                 counts = defaultdict(dict)
                 for rid,status,count in db.session.query(Enrollment.room_id,Enrollment.status,db.func.count()).filter(
                     Enrollment.room_id.in_(ids)).group_by(Enrollment.room_id,Enrollment.status):
@@ -167,6 +179,13 @@ def dashboard():
                 context.update(counts=counts, resource_counts=dict(published.with_entities(
                     Room.id,db.func.count()).group_by(Room.id).all()))
                 if panel=="home":
+                    last = {}
+                    for model,stamp in [(Sitting,db.func.coalesce(Sitting.completed,Sitting.started)),(Study,Study.updated)]:
+                        for rid,at in db.session.query(Assignment.room_id,db.func.max(stamp)).join(
+                                model,model.assignment_id==Assignment.id).filter(Assignment.room_id.in_(ids)).group_by(Assignment.room_id):
+                            last[rid] = max(last.get(rid,0),at)
+                    rooms.sort(key=lambda r:last.get(r.id,0),reverse=True)
+                    context.update(last=last,request_count=sum(n.get("requested",0) for n in counts.values()))
                     docs = Definition.query.filter_by(owner_id=uid)
                     context.update(created=docs.count(),updated=docs.filter_by(archived=False).order_by(
                         Definition.draft["updated"].as_float().desc().nullslast(),Definition.id.desc()).limit(5).all(),

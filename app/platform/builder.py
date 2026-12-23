@@ -95,12 +95,13 @@ def build(data, slug):
     return paper
 
 
-def heading(data):
+def heading(data, resource="tests"):
     prefix = f"Grade {data['grade']} {data['subject'].replace('-', ' ').title()}"
     topic = clean(data.get("title", ""), 100, False)
     if topic.startswith(prefix + " — "):
         topic = topic[len(prefix)+3:]
-    return prefix + (" — " + topic if topic else " Practice Test")
+    suffix = "Flashcard Set" if resource=="cards" else "Practice Test"
+    return f"{prefix} — {topic}" if topic else f"{prefix} {suffix}"
 
 
 def build_cards(data, slug):
@@ -121,12 +122,18 @@ def build_cards(data, slug):
         seen.add(key)
         cards.append(dict(id=key, question=front, answer=back))
     clean(data.get("title"), 100)
-    deck = dict(resource="cards", id=slug, title=heading(data), grade=data["grade"],
+    deck = dict(resource="cards", id=slug, title=heading(data,"cards"), grade=data["grade"],
                 subject=data["subject"], topic=topic, cards=cards)
     if description := clean(data.get("description",""),1000,False):
         deck["description"] = description
     deck["version"] = sha256(json.dumps(deck, sort_keys=True).encode()).hexdigest()
     return deck
+
+
+def draft_digest(doc):
+    from .storage import snapshot_of, digest_of
+    build_resource = build_cards if doc.slug.startswith("deck-") else build
+    return digest_of(snapshot_of(build_resource(doc.draft,doc.slug)))
 
 
 @portal.route("/builder", defaults={"did":None}, methods=["GET","POST"])
@@ -139,7 +146,10 @@ def builder(did):
     from .dashboards import eligible_rooms
     rooms = eligible_rooms(rooms)
     from .rooms import publications
-    selected_rooms = {r for r, in publications().filter(Definition.id==did).with_entities(Room.id)} if doc else set()
+    from .models import Edition
+    versions = dict(publications().filter(Definition.id==did,Room.id.in_([r.id for r in rooms]))
+                    .with_entities(Room.id,Edition.digest).all()) if doc else {}
+    selected_rooms = set(versions)
     if request.method == "POST":
         action = value("action")
         if action not in {"publish","preview","save","duplicate","archive"} or (action=="archive" and not doc):
@@ -147,7 +157,7 @@ def builder(did):
         if doc and action == "archive":
             doc.archived = True
             audit(f"Archived assessment {did}")
-            return saved("Resource archived.",view="cards" if cards else "tests")
+            return saved("Flashcard set archived." if cards else "Practice test archived.",view="cards" if cards else "tests")
         try:
             stored = doc and action in {"preview","duplicate"} and request.form.get("stored")=="1"
             data = doc.draft if stored else json.loads(value("data", 500000))
@@ -169,16 +179,26 @@ def builder(did):
             distribute(doc, edition, {int(i) for i in selected}, managed={r.id for r in rooms})
             audit(f"Published assessment version {edition.id}")
             suffix = "s" if len(selected)!=1 else ""
-            return saved(f"{doc.title} published to {len(selected)} classroom{suffix}.")
+            return saved(f"{doc.title} shared with {len(selected)} classroom{suffix}.")
         if action == "preview":
+            if request.headers.get("X-Editor")=="save":
+                return saved("","builder",did=doc.id,preview=1)
             db.session.commit()
-            if cards:
-                return render_template("study.html",deck=paper,cards=paper["cards"],sync=None,
-                    subject={"name":paper["subject"].replace("-"," ").title()},preview=doc.id)
-            return render_template("preview.html", title="Flashcard Preview" if cards else "Practice Test Preview", paper=paper, doc=doc)
+            return preview_resource(doc,paper,cards)
         return saved("Draft saved.", "builder", did=doc.id)
-    return render_template("builder.html", title="Flashcard Builder" if cards else "Practice Test Builder", cards=cards, selected_rooms=selected_rooms, rooms=rooms, doc=doc, topics=TOPICS,
+    if doc and request.args.get("preview")=="1":
+        return preview_resource(doc,(build_cards if cards else build)(doc.draft,doc.slug),cards)
+    current_digest = draft_digest(doc) if versions else None
+    return render_template("builder.html", title="Flashcard Builder" if cards else "Practice Test Builder", cards=cards, selected_rooms=selected_rooms,
+                           older=set(r for r,v in versions.items() if v!=current_digest), rooms=rooms, doc=doc, topics=TOPICS,
                            subjects=SUBJECT_PAIRS, kinds=KINDS)
+
+
+def preview_resource(doc,paper,cards):
+    if cards:
+        return render_template("study.html",deck=paper,cards=paper["cards"],sync=None,
+            subject={"name":paper["subject"].replace("-"," ").title()},preview=doc.id)
+    return render_template("preview.html",title="Practice Test Preview",paper=paper,doc=doc)
 
 
 @portal.route("/mark/<int:sid>", methods=["GET","POST"])
@@ -194,10 +214,11 @@ def mark(sid):
         rows = row.result.get("automatic", {}).get(q["id"]) or mark_question(q, responses)
         for f, result in zip(q["fields"], rows, strict=True):
             items.append((q, f, result, q["id"]+"."+f["id"]))
+    manual = [item for item in items if item[2]["status"]=="Awaiting review"]
     mark = row.marking or Mark(teacher_id=current_user.id)
     if request.method == "POST":
         action = value("action")
-        if action not in ("save","finalize","release"):
+        if not manual or action not in ("save","finalize","release"):
             abort(400)
         scores = {}
         for q, f, result, key in items:
@@ -224,6 +245,9 @@ def mark(sid):
             mark.final = action == "finalize"
             mark.draft = data
             audit(f"{action} marking {sid} {scores}")
-        return saved("Marking updated.", "mark", sid=sid)
-    return render_template("mark.html", title="Manual Marking", items=items, room=room,
+        return saved("Marking updated.", "mark", sid=sid,back=request.args.get("back"))
+    return render_template("mark.html", title="Manual Marking" if manual else "Assessment review", items=manual, room=room,
+                           submission=row, review=items if not manual or request.args.get("review")=="1" else [],
+                           automatic=sum(result["marks"] or 0 for _,_,result,_ in items),
+                           total=sum(f["marks"] for _,f,_,_ in items),
                            learner=db.get_or_404(Account,row.student_id), released=mark.released, paper=paper, draft=mark.draft or {"scores":{}}, final=mark.final)

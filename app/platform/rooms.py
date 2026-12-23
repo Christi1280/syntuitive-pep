@@ -152,8 +152,10 @@ def classroom(rid):
     context = dict(room=room, teacher=teacher, owner=db.get_or_404(Account, room.owner_id),
                    school=db.session.get(School,room.school_id) if room.school_id else None)
     if teacher:
+        if room.archived:
+            return render_template("classroom.html",title=room.title,**context)
         members = db.session.query(Enrollment,Account).join(Account).filter(
-            Enrollment.room_id==rid,Enrollment.status!="removed").order_by(Account.name).limit(500).all()
+            Enrollment.room_id==rid,Enrollment.status!="removed").order_by(Account.name).all()
         selected = request.args.get("student",type=int)
         if selected:
             enrolled(room,selected)
@@ -161,8 +163,28 @@ def classroom(rid):
         context["shareable"] = Definition.query.filter_by(owner_id=current_user.id,archived=False).filter(
             Definition.draft["grade"].as_integer()==room.grade).order_by(Definition.title).all()
         context.update(members=members,selected=next((u.name for m,u in members if u.id==selected),None))
-        context.update(performance([rid],selected,request.args.get("pending")=="1"))
+        if request.args.get("tab","students") not in ("students","tests","cards","performance"):
+            abort(404)
+        if selected or request.args.get("pending") or request.args.get("tab")=="performance":
+            context.update(performance([rid],selected,request.args.get("pending")=="1"))
+        if selected:
+            timestamps = [db.session.query(db.func.max(stamp)).select_from(model).join(Assignment).filter(
+                Assignment.room_id==rid,model.student_id==selected).scalar() or 0 for model,stamp in
+                [(Study,Study.updated),(Sitting,db.func.coalesce(Sitting.completed,Sitting.started))]]
+            context["last_seen"] = max(timestamps)
     context["resources"] = resources([room], None if teacher else current_user.id)
+    if teacher and context["resources"]:
+        from .builder import draft_digest
+        links = [p["link"] for p in context["resources"]]
+        versions = {aid:(doc,digest) for aid,doc,digest in publications().filter(
+            Assignment.id.in_(links),Room.id==rid).with_entities(Assignment.id,Definition,Edition.digest)}
+        completions = {}
+        for model in (Sitting,Study):
+            completions.update(db.session.query(model.assignment_id,db.func.count(db.distinct(model.student_id))).filter(
+                model.assignment_id.in_(links),model.completed.is_not(None)).group_by(model.assignment_id).all())
+        for item in context["resources"]:
+            doc,digest = versions[item["link"]]
+            item.update(changed=draft_digest(doc)!=digest,document=doc.id,finished_count=completions.get(item["link"],0))
     return render_template("classroom.html",title=room.title,**context)
 
 

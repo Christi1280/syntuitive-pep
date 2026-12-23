@@ -167,13 +167,18 @@ def settings():
     from flask import flash
     user = current_user
     editable = user.role == "student" and not user.managed_by
+    from .models import School, Membership, Room, Sitting, Assignment
+    schools = []
+    if user.role=="teacher":
+        schools = [name for name, in db.session.query(School.name).join(Membership).filter(
+            Membership.user_id==user.id,Membership.status=="active",School.active.is_(True))]
     if request.method == "POST":
         action = value("action")
         if action == "profile":
             name = request.form.get("name","").strip()
             if not name or len(name)>60 or chr(0) in name or (editable and request.form.get("grade") not in ("4","5","6")):
                 flash("Enter a display name of up to 60 characters and select a supported grade.")
-                return render_template("settings.html",title="Settings",editable=editable),400
+                return render_template("settings.html",title="Settings",editable=editable,schools=schools),400
             user.name = name
             if editable:
                 user.grade = number("grade", 4, 6)
@@ -181,17 +186,24 @@ def settings():
             return saved("Profile updated.", "settings")
         if not check_password_hash(user.password, request.form.get("current", "")):
             flash("Check your current password.")
-            return render_template("settings.html", title="Settings", editable=editable), 400
+            return render_template("settings.html", title="Settings", editable=editable,schools=schools), 400
         if action == "security" and request.form.get("password") == request.form.get("confirm"):
             user.password = password()
         elif action == "deactivate" and user.role != "student" and request.form.get("deactivate") == "yes":
+            if user.role=="teacher":
+                active = Room.query.filter_by(owner_id=user.id,archived=False).first()
+                pending = Sitting.query.join(Assignment).join(Room).filter(Room.owner_id==user.id,
+                    Sitting.result["stats"]["pending"].as_integer()>0).first()
+                if active or pending:
+                    flash("Release outstanding marks and archive active classrooms before deactivating. Contact your administrator if a classroom is inaccessible.")
+                    return render_template("settings.html",title="Settings",editable=False,schools=schools),409
             user.enabled = False
         else:
             flash("Check your confirmation and try again.")
-            return render_template("settings.html", title="Settings", editable=editable), 400
+            return render_template("settings.html", title="Settings", editable=editable,schools=schools), 400
         user.epoch += 1
         Ticket.query.filter_by(user_id=user.id).update({"used": True})
         audit("Password changed" if user.enabled else "Account deactivated")
         session.clear()
         return saved("Settings saved. All sessions have ended.", "login")
-    return render_template("settings.html", title="Settings", editable=editable)
+    return render_template("settings.html", title="Settings", editable=editable,schools=schools)

@@ -37,7 +37,7 @@ def decode(obj):
     return obj
 
 
-def publish(paper, definition=None):
+def snapshot_of(paper):
     raw = encode(paper)
     data = decode(raw)
     topics = {}
@@ -51,7 +51,16 @@ def publish(paper, definition=None):
     data["frozen_topics"] = topics
     data["engine"] = 1
     snapshot = encode(data)
-    checksum = sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
+    return snapshot
+
+
+def digest_of(snapshot):
+    return sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
+
+
+def publish(paper, definition=None):
+    snapshot = snapshot_of(paper)
+    checksum = digest_of(snapshot)
     if db.engine.dialect.name == "postgresql":
         # Serialize initial publication per slug across application workers.
         db.session.execute(db.text("SELECT pg_advisory_xact_lock(hashtextextended(:slug, 0))"),

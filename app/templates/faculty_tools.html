@@ -1,0 +1,13 @@
+{% from "symbols.html" import symbol %}
+{% macro dialog(id,heading) %}
+<dialog id="{{ id }}" class="sheet" aria-labelledby="{{ id }}-heading">
+<header class="line"><h2 id="{{ id }}-heading">{{ heading }}</h2><button type="button" class="quiet" data-close aria-label="Close dialog">✕</button></header>
+{{ caller() }}
+</dialog>
+{% endmacro %}
+{% macro date(d,dates) %}
+{% if d.draft.updated %}Edited {{ d.draft.updated|when }}{% elif dates.get(d.id) %}Shared {{ dates[d.id]|when }}{% endif %}
+{% endmacro %}
+{% macro count(n,noun) %}{{ n }} {{ noun }}{{ 's' if n!=1 }}{% endmacro %}
+{% macro metric(key,n,label,url) %}<a class="signal" href="{{ url }}"><span class="stamp {{ key }}">{{ symbol(key) }}</span><div><strong>{{ n }}</strong><small>{{ label }}</small></div><span aria-hidden="true">↗</span></a>{% endmacro %}
+{% macro op(key,label,glyph) %}<button type="button" data-op="{{ key }}" class="quiet" aria-label="{{ label }}" title="{{ label }}">{{ glyph }}</button>{% endmacro %}

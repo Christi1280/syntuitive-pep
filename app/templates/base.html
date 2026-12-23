@@ -11,9 +11,10 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
   {% block page_styles %}{% endblock %}
   {% if shell %}<link rel="stylesheet" href="/static/css/workspace.css"><script src="/static/js/workspace.js" defer></script>
+  {% if current_user.role=='teacher' and request.blueprint=='portal' %}<link rel="stylesheet" href="/static/css/faculty.css">{% endif %}
   {% else %}<script src="/static/js/site.js" defer></script>{% endif %}
 </head>
-<body class="{{ 'workspace' if shell }}">
+<body class="{{ 'workspace' if shell }}{{ ' teacher-shell' if shell and current_user.role=='teacher' and request.blueprint=='portal' }}">
   {% set pages = [('Home', 'main.index'), ('Practice Tests', 'practice.practice'), ('Flashcards', 'practice.flashcards'), ('Games', 'practice.game')] %}
   <a class="skip-link button" href="#main-content">Skip to content</a>
   {% if shell %}{% include "sidebar.html" %}{% else %}

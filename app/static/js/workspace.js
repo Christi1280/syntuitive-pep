@@ -237,20 +237,34 @@
       const note = document.getElementById('save-status');
       if (note) note.textContent = 'Unsaved changes';
     });
-    window.addEventListener('submit', e => {
+    window.addEventListener('submit', async e => {
       if (e.target !== editor || e.defaultPrevented) return;
-      dirty = false;
       const note = document.getElementById('save-status');
-      if (note) note.textContent = 'Saving…';
+      e.preventDefault();
+      if (editor.inert) return;
+      const data = new FormData(editor,e.submitter);
+      if (editor.id==='builder') {
+        for (const key of [...data.keys()])
+          if (!['action','csrf_token','room','data'].includes(key)) data.delete(key);
+      }
+      editor.inert = true;
+      note.textContent = 'Saving…';
+      try {
+        const response = await fetch(editor.getAttribute('action') || location.href,{method:'POST',body:data,headers:{'X-Editor':'save'}});
+        if (!response.ok) throw Error();
+        const result = await response.json();
+        if (!result.next) throw Error();
+        dirty = false;
+        location.replace(result.next);
+      } catch {
+        editor.inert = false;
+        note.textContent = 'Not saved. Check your entries and connection, then try again.';
+        note.scrollIntoView({block:'center'});
+      }
     });
+    window.addEventListener('pageshow', () => { editor.inert=false; });
     window.addEventListener('beforeunload', e => {
       if (dirty) { e.preventDefault(); e.returnValue = true; }
     });
   }
 })();
-document.getElementById('find-student')?.addEventListener('input', event => {
-  const query = event.target.value.trim().toLowerCase();
-  for (const row of document.querySelectorAll('[data-learner]'))
-    row.hidden = !row.dataset.learner.toLowerCase().includes(query);
-  document.getElementById('no-learners').hidden = !!document.querySelector('[data-learner]:not([hidden])');
-});

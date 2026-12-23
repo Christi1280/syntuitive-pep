@@ -353,7 +353,7 @@ class Platform(unittest.TestCase):
         for expected in (200,409):
             r = c.post(path.replace("flashcards","study"),json=dict(state=state),headers={"X-CSRFToken":token})
             self.assertEqual(r.status_code,expected)
-        self.assertIn(b"1 rated",t.get("/classrooms/1").data)
+        self.assertIn(b"1 rated",t.get("/classrooms/1?tab=performance").data)
         data["questions"][0]["answer"]="one half"
         self.post(t,draft,data=json.dumps(data),room=1,action="publish")
         self.assertEqual(c.get(path).status_code,404)
@@ -485,6 +485,40 @@ class Platform(unittest.TestCase):
             self.post(t,url,action=action,member=member)
             self.assertEqual(c.get(url).status_code,status)
 
+    def test_teacher_resource_headings(self):
+        from app.platform.builder import heading
+        data = dict(grade=6, subject="language-arts", title="")
+        self.assertEqual(heading(data), "Grade 6 Language Arts Practice Test")
+        self.assertEqual(heading(data, "cards"), "Grade 6 Language Arts Flashcard Set")
+        for title in ("Poetry", "Grade 6 Language Arts — Poetry"):
+            data["title"] = title
+            self.assertEqual(heading(data, "cards"), "Grade 6 Language Arts — Poetry")
+
+    def test_workspace_safety(self):
+        t = self.client("taylor")
+        self.post(t,"/settings",409,action="deactivate",current=SECRET,deactivate="yes")
+        self.assertEqual(t.get("/dashboard").status_code,200)
+        self.assertEqual(t.get("/settings?settings=Security").status_code,200)
+        with self.app.app_context():
+            row = Sitting.query.join(Assignment).filter(Assignment.room_id==1,
+                Sitting.result["stats"]["pending"].as_integer()>0).first()
+            url = f"/mark/{row.id}"
+        self.assertNotIn(b"How many square metres",t.get(url).data)
+        self.assertIn(b"How many square metres",t.get(url+"?review=1").data)
+        self.assertEqual(self.client("ellis").get(url+"?review=1").status_code,404)
+        self.assertEqual(self.client("river").get(url).status_code,403)
+        self.assertEqual(t.get("/dashboard?view=marking&room=3").status_code,404)
+        self.post(t,"/settings?settings=Security",400,action="security",current=SECRET,password="short",confirm="short")
+        draft = dict(sample(),title="Staged revision")
+        path = self.post(t,"/builder",action="save",data=json.dumps(draft)).location
+        self.post(t,path,action="publish",room=1,data=json.dumps(draft))
+        self.assertNotIn(b'data-status="Unpublished changes"',t.get("/dashboard?view=tests").data)
+        draft["questions"][0]["prompt"]="Updated prompt"
+        self.post(t,path,action="save",data=json.dumps(draft))
+        self.assertIn(b'data-status="Unpublished changes"',t.get("/dashboard?view=tests").data)
+        self.assertIn(b"Earlier version",t.get("/classrooms/1?tab=tests").data)
+        self.assertEqual(self.client("ellis").get(path).status_code,404)
+
     def test_teacher_distribution_and_timing(self):
         t, c = self.client("taylor"), self.client("river")
         self.post(t,"/classrooms",title="Parallel room",grade=5)
@@ -553,7 +587,7 @@ class Platform(unittest.TestCase):
             self.post(t,f"/mark/{sid}",status,action=action,**marks)
         self.assertIn(b"Great reasoning",c.get(path+"/results").data)
         self.assertEqual(c.get(path+"/review").status_code,200)
-        self.assertIn(b"Class performance",t.get("/classrooms/1").data)
+        self.assertIn(b"Class performance",t.get("/classrooms/1?tab=performance").data)
         doc["title"]="Second revision"
         self.post(t,f"/builder/{did}",room=1,data=json.dumps(doc),action="publish")
         with patch("app.assessment.scoring.mark_question",side_effect=AssertionError("Regraded history")):

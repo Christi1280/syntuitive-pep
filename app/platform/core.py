@@ -86,7 +86,10 @@ def saved(message, endpoint="dashboard", **params):
     db.session.commit()
     if message:
         flash(message)
-    return redirect(url_for("portal." + endpoint, **params), code=303)
+    target = url_for("portal." + endpoint, **params)
+    if request.endpoint in ("portal.mark","portal.builder") and request.headers.get("X-Editor")=="save":
+        return {"next":target}
+    return redirect(target, code=303)
 
 
 def limit(bucket, maximum=15):

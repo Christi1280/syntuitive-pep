@@ -182,7 +182,10 @@ def performance(ids, student=None, queue=False, preview=False):
         tests = tests.filter(db.func.coalesce(Sitting.completed,Sitting.started)>=start)
         studies = studies.filter(Study.updated>=start)
     pending = Sitting.result["stats"]["pending"].as_integer()>0
-    filters = {}
+    from app.data.activities import SUBJECT_PAIRS
+    choices = sorted({key for grade, in db.session.query(Room.grade).filter(Room.id.in_(ids)).distinct()
+                      for key in SUBJECT_PAIRS[grade]})
+    filters = dict(subject_choices=choices)
     if queue:
         tests = tests.filter(Sitting.completed.is_not(None))
         filters["assessments"] = tests.with_entities(Edition.definition_id,Assignment.title).distinct().all()
@@ -201,7 +204,7 @@ def performance(ids, student=None, queue=False, preview=False):
         db.func.coalesce(Sitting.completed,Sitting.started).desc(),Sitting.id.desc())
     page = db.paginate(listing.statement,per_page=20,max_per_page=20,error_out=False) if not preview else None
     rows = page.items if page else listing.limit(5).all()
-    waiting = tests.filter(pending).order_by(Sitting.completed).limit(4).all() if preview else []
+    waiting = tests.filter(pending).order_by(Sitting.completed).limit(4).all() if preview or (student and not queue) else []
     rounds = [] if queue else studies.order_by(Study.updated.desc()).limit(5 if preview else 20).all()
     users = {r.student_id for r in rows+waiting+rounds}
     keys = {r.assignment_id for r in rows+waiting+rounds}
@@ -241,4 +244,7 @@ def performance(ids, student=None, queue=False, preview=False):
             raiseload(Sitting.answers),raiseload(Sitting.marking)).order_by(Sitting.completed.desc()).limit(100).all()),
             completed=count,finalized=final,average=round(average,1) if average is not None else None,
             rounds=studies.filter(Study.completed.is_not(None)).count())
+        for key in choices:
+            if not subject or key==subject:
+                data["analytics"].setdefault(key.replace("-"," ").title(),dict(values=None,children={}))
     return data

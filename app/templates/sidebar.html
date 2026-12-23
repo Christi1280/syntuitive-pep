@@ -1,6 +1,6 @@
 {% from "symbols.html" import symbol %}
 {% set student=current_user.role=='student' %}
-{% set active='marking' if request.endpoint=='portal.mark' else 'settings' if request.endpoint=='portal.settings' else 'rooms' if room else 'cards' if cards or (doc and doc.slug.startswith('deck-')) else 'tests' if request.blueprint=='assessment' or request.endpoint=='portal.builder' or doc else 'games' if request.endpoint=='practice.game' else panel|default('home') %}
+{% set active='marking' if request.endpoint=='portal.mark' else 'settings' if request.endpoint=='portal.settings' else 'analytics' if selected and current_user.role=='teacher' else 'rooms' if room else 'cards' if cards or (doc and doc.slug.startswith('deck-')) else 'tests' if request.blueprint=='assessment' or request.endpoint=='portal.builder' or doc else 'games' if request.endpoint=='practice.game' else panel|default('home') %}
 {% set links=[('home','Overview')] %}
 {% if student %}{% set links=links+[('tests','Practice Tests'),('cards','Flashcards'),('games','Game'),('analytics','My Progress'),('history','History')] %}
 {% elif current_user.role=='teacher' %}{% set links=links+[('rooms','Classrooms'),('tests','Practice Tests'),('cards','Flashcards'),('analytics','Student Progress'),('marking','Marking')] %}{% endif %}

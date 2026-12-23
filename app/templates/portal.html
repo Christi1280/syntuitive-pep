@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
-{% block page_class %}hub{% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="/static/css/platform.css">{% endblock %}
+{% block page_class %}hub {{ "faculty" if current_user.role=="teacher" }}{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="/static/css/platform.css">{% if current_user.role=='teacher' %}<script defer src="/static/js/faculty.js"></script>{% endif %}{% endblock %}
 {% block content %}
 {% block panel %}{% endblock %}
 <script defer src="/static/js/portal.js"></script>
