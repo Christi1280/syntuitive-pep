@@ -1,0 +1,11 @@
+<form class="grade-form" action="{{ url_for('main.set_grade') }}" method="post">
+  <input type="hidden" name="grade_csrf_token" value="{{ grade_csrf_token }}">
+  <input type="hidden" name="return_to" value="{{ request.full_path if request.query_string else request.path }}">
+  <label for="study-grade">Grade</label>
+  <select id="study-grade" name="grade" data-auto-submit>
+    {% for option in supported_grades %}
+    <option value="{{ option }}" {{ 'selected' if current_grade == option else '' }}>Grade {{ option }}</option>
+    {% endfor %}
+  </select>
+  <noscript><button class="button secondary" type="submit">Apply grade</button></noscript>
+</form>

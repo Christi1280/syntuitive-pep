@@ -1,0 +1,84 @@
+{% import 'faculty_tools.html' as f %}{% extends 'portal.html' %}{% import 'tools.html' as t with context %}{% import 'components.html' as ui with context %}
+{% block panel %}
+{% if teacher %}
+{% if room.archived %}<a href="/dashboard?view=rooms">← Classrooms</a><section>Archived classroom · Grade {{ room.grade }}</section>
+{% else %}
+{% set tab='performance' if selected or request.args.pending else request.args.get('tab','students') %}
+{% if selected %}
+<a data-return href="?tab=performance">← Back to student list</a>
+<header class="heading line" id="performance"><div class="actions"><span class="avatar">{{ selected[:1]|upper }}</span><div><h2>{{ selected }}</h2>
+<small>{% if not room.title.startswith('Grade ' ~ room.grade ~ ' ') %}Grade {{ room.grade }} · {% endif %}{{ room.title }} · {{ school.name if school else 'Independent' }}</small></div></div>
+<small>Last activity · {{ last_seen|when if last_seen else 'No activity' }}</small></header>
+{% else %}
+<header class="class-head line"><div class="actions"><span class="grade-tag">G{{ room.grade }}</span>
+<div><strong>{{ school.name if school else 'Independent classroom' }}</strong><small>{{ room.description }}</small></div></div>
+<div>{{ f.count(members|selectattr('0.status','equalto','active')|list|length,'student') }} · {{ f.count(resources|length,'resource') }}</div><a href="/dashboard?view=rooms">All classrooms</a></header>
+<nav class="tabs" aria-label="Classroom sections">{% for k,label in [('students','Students'),('tests','Practice Tests'),('cards','Flashcards'),('performance','Progress')] %}<a href="?tab={{ k }}" {{ 'aria-current=page' if tab==k }}>{{ label }}</a>{% endfor %}</nav>
+{% endif %}
+{% if tab=='students' %}
+<div class="strip join-strip"><div class="actions"><strong>Join code</strong><span class="code" id="code">{{ room.code or 'Closed' }}</span>{% if room.code %}<button class="quiet" id="copy">Copy Code</button>{% endif %}</div>
+<button type="button" class="quiet" data-open="class-settings">Classroom settings</button></div>
+{% call f.dialog('class-settings','Classroom settings') %}
+<form class="stack" method="post">{{ t.csrf() }}{{ f.classroom_fields(room) }}{{ t.submit('Save Changes','edit') }}</form>
+<h3>Join code</h3><p>Changes affect future requests only. Existing students stay enrolled.</p>
+<form class="actions" method="post">{{ t.csrf() }}{{ t.submit('Generate New Code','rotate',true) }}{% if room.code %}{{ t.submit('Revoke Code','revoke',true) }}{% endif %}{{ t.submit('Archive Classroom','archive',true) }}</form>
+{% endcall %}
+{% for status,id,label in [('requested','requests','Enrollment requests'),('active','students','Students')] %}
+{% set rows = members|selectattr('0.status','equalto',status)|list %}
+{% if rows or status=='active' %}
+<section id="{{ id }}">
+<header class="roster-head"><h2>{{ label }} · {{ rows|length }}</h2>
+{% if status=='active' and rows %}<input type="search" id="member-search" placeholder="Search students" aria-label="Search students">{% endif %}</header>
+{% for m,user in rows %}
+<div class="line member-row" data-name="{{ user.name }}">
+<strong>{{ user.name }}</strong>
+{% if status=='active' %}
+<a href="?student={{ user.id }}" aria-label="View progress for {{ user.name }}">View Progress</a>
+<details class="more"><summary aria-label="Manage {{ user.name }}">•••</summary>
+<form class="menu-items" method="post">{{ t.csrf() }}<input type="hidden" name="member" value="{{ m.id }}">
+{{ t.submit('Remove Student','remove',true) }}</form></details>
+{% else %}
+<form method="post" class="actions">{{ t.csrf() }}<input type="hidden" name="member" value="{{ m.id }}">
+{{ t.submit('Approve','approve') }}{{ t.submit('Reject','remove',true) }}</form>
+{% endif %}</div>
+{% else %}{{ ui.empty('Share the code to invite students.' if room.code else 'Generate a join code in Classroom settings to invite students.','rooms') }}{% endfor %}
+{% if status=='active' and rows %}<p id="member-none" hidden>No students match this name.</p><button type="button" class="button secondary" id="member-more" hidden>More students</button>{% endif %}
+</section>{% endif %}{% endfor %}
+{% elif tab in ['tests','cards'] %}
+{% set cards_tab=tab=='cards' %}
+{% set choices=[] %}{% for d in shareable if d.slug.startswith('deck-')==cards_tab %}{% set _=choices.append(d) %}{% endfor %}
+<header class="line heading"><h2>Shared {{ 'flashcards' if cards_tab else 'practice tests' }}</h2><a href="/dashboard?view={{ tab }}">Open library →</a></header>
+<div class="rows">{% for p in resources if p.resource==tab %}<article class="strip">
+<div><h3>{{ p.title }}</h3><small>{{ p.subject|replace('-',' ')|title }} · {{ p.topic ~ ' · ' ~ f.count(p.cards|length,'card') if cards_tab else f.count(p.questions|length,'question') }} · {{ f.count(p.finished_count,'student') }} completed</small></div>
+{{ ui.state('Earlier version · draft changed' if p.changed else 'Latest version') }}
+<a href="/builder/{{ p.document }}">Edit draft</a>
+{% if p.changed %}<form method="post" data-update>{{ t.csrf() }}<input type="hidden" name="document" value="{{ p.document }}">{{ t.submit('Update class','share') }}</form>{% endif %}
+<form method="post">{{ t.csrf() }}<input type="hidden" name="link" value="{{ p.link }}">{{ t.submit('Stop sharing','unshare',true) }}</form></article>
+{% else %}<p>Nothing shared yet. Choose a Grade {{ room.grade }} {{ 'set' if cards_tab else 'test' }} below or create one in your library.</p>{% endfor %}</div>
+{% set available=choices|rejectattr('id','in',resources|map(attribute='document')|list)|list %}
+<div class="line heading share-tools"><h2>Available to share · {{ available|length }}</h2>
+{% if available|length>8 %}<input type="search" id="draft-search" placeholder="Search drafts" aria-label="Search available drafts">{% endif %}
+<a href="/builder?grade={{ room.grade }}{{ '&kind=cards' if cards_tab }}">＋ Create {{ 'a set' if cards_tab else 'a test' }}</a></div>
+<div class="rows" id="available">{% for d in available %}<form method="post" class="strip" data-name="{{ d.title }}">{{ t.csrf() }}<input type="hidden" name="document" value="{{ d.id }}"><div><strong>{{ d.title }}</strong><small>{{ f.count(d.draft.questions|length,'card' if cards_tab else 'question') }}</small></div>
+{{ t.submit('Share Flashcard Set' if cards_tab else 'Share Practice Test','share',true) }}</form>{% else %}<p>No other drafts for this grade.</p>{% endfor %}</div>
+{% if available|length>8 %}<p id="draft-none" hidden>No drafts match this search.</p><button type="button" class="button secondary" id="draft-more" hidden>More drafts</button>{% endif %}
+{% else %}
+{% if not selected %}<div id="performance" class="line heading"><h2>Class performance</h2><a href="/dashboard?view=marking&room={{ room.id }}">Awaiting Marking</a></div>{% endif %}
+{% include 'performance.html' %}
+{% endif %}{% endif %}
+{% else %}
+{% from 'symbols.html' import symbol %}
+<a href="/dashboard?view=rooms">← My Classrooms</a>
+<header class="hello room-banner"><div><h1>{{ room.title }}</h1>
+<strong>{{ owner.name }} · Grade {{ room.grade }}{% if school %} · {{ school.name }}{% endif %}</strong>
+{% if room.description %}<div>{{ room.description }}</div>{% endif %}</div>{{ symbol('rooms') }}</header>
+{% set tests=resources|selectattr('resource','equalto','tests')|list %}
+<div class="metrics">{{ ui.metric('tests',tests|length,'Practice tests') }}{{ ui.metric('cards',resources|length-tests|length,'Flashcard sets') }}</div>
+{% if resources %}
+{% set tab=request.args.get('tab','all') %}
+<nav class="tabs" aria-label="Classroom resources">{% for k,label in [('all','All Resources'),('tests','Practice Tests'),('cards','Flashcards')] %}
+<a href="?tab={{ k }}" {{ 'aria-current=page' if tab==k }}>{{ label }}</a>{% endfor %}</nav>
+<div class="tiles">{% for p in resources if tab=='all' or p.resource==tab %}{{ ui.resource(p) }}
+{% else %}{{ ui.empty('No resources of this type yet. Try All Resources.','rooms') }}{% endfor %}</div>
+{% else %}{{ ui.empty('You’re all set! When your teacher shares a test or flashcards, you’ll find them here.','rooms') }}{% endif %}
+{% endif %}{% endblock %}

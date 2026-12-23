@@ -1,0 +1,27 @@
+{% extends 'portal.html' %}
+{% import 'tools.html' as t with context %}
+{% block panel %}
+<div class="access-layout">
+<div class="access-art"><img src="/static/images/home/studying-together.svg" alt="" width="560" height="420"><p>Learn. Interact. Excel.</p></div>
+<section class="identity">
+<p class="eyebrow">SYNTECH ACADEMY</p><h1>{{ title }}</h1>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="stack">{{ t.csrf() }}
+{% if title=='Sign up' %}
+<label>Account type<select name="role"><option value="student">Student · guardian managed</option><option value="teacher">Teacher</option></select></label>
+{{ t.field('name','First name or nickname') }}{{ t.grade() }}
+{{ t.field('email','Guardian email for students or work email for teachers','email') }}
+<p>Students, ask your guardian to set up your account. Teachers can ignore the grade selection.</p>
+{% elif title=='Confirm account' %}
+<p>Confirm {{ target.username }} to activate this account.</p>
+{% if guardian %}<label><input type="checkbox" name="consent" required> I am the parent or guardian and agree to storing the student’s nickname, grade, learning records and classroom activity. Teachers can see activity on their classroom resources.</label>{% endif %}
+{% elif title=='Recover access' %}<p>Request a private link by email. For school-managed accounts, contact your school administrator.</p>{% endif %}
+{% if title in ['Log in','Sign up','Recover access'] %}{{ t.field('username','Username' ~ (' · 4–40 letters, digits, _ or -' if title=='Sign up' else '')) }}{% endif %}
+{% if title in ['Sign up','Reset password'] %}{{ t.field('password','Password · at least 12 characters','password') }}{% elif title=='Log in' %}
+<label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+{% endif %}
+{{ t.submit('Save settings' if title=='Account settings' else title) }}
+</form>
+{% if title=='Log in' %}<div class="line"><a href="/recover">Forgot password?</a><a href="/register">Create account</a></div>{% endif %}
+</section></div>
+{% endblock %}

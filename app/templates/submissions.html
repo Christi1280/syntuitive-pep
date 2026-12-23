@@ -1,0 +1,11 @@
+<section class="submission-list">{% if not queue %}<h2>Practice test activity</h2>{% endif %}
+{% if submissions %}<table class="records"><thead><tr>{% if not selected %}<th>Student</th>{% endif %}<th>Practice test</th><th>Date</th><th>Status</th><th>Action</th></tr></thead><tbody>
+{% for r in submissions %}
+<tr>{% if not selected %}<td><strong>{{ names.get(r.student_id,'Student') }}</strong><small>{{ classes[r.assignment_id] }}</small></td>{% endif %}
+<td>{{ r.edition.snapshot|educational }}</td><td data-label="{{ 'Submitted' if r.completed else 'Started' }}">{{ (r.completed or r.started)|when }}</td>
+<td>{% if not r.completed %}{{ ui.state('In progress') }}{% elif r.result.stats.pending %}
+{{ ui.state('Awaiting release' if r.marking and r.marking.final else 'Marking in progress' if r.marking else 'Awaiting marking') }}
+<small>{% set n=r.result.stats.counts.get('Awaiting review',0) %}{{ n }} response{{ 's' if n!=1 }} · {{ r.result.stats.pending }} mark{{ 's' if r.result.stats.pending!=1 }} pending</small>
+{% else %}{{ ui.state('Released' if r.marking and r.marking.released else 'Completed') }} {{ r.result.stats.score }}%{% endif %}</td>
+<td>{% if r.completed %}{% set action = 'Release' if r.result.stats.pending and r.marking and r.marking.final else 'Continue' if r.result.stats.pending and r.marking else 'Mark' if r.result.stats.pending else 'Review' %}<a href="/mark/{{ r.id }}" aria-label="{{ action }} {{ r.edition.snapshot|educational }} for {{ names[r.student_id] }}, {{ r.completed|when }}">{{ action }}</a>{% else %}—{% endif %}</td></tr>
+{% endfor %}</tbody></table>{{ ui.pages(page) }}{% else %}{{ ui.empty('No released results for these filters.' if queue and request.args.status=='released' else 'No submissions match these filters.' if queue and filtered else 'You’re all caught up. No responses need marking.' if queue else 'No practice test activity yet.','marking') }}{% endif %}</section>

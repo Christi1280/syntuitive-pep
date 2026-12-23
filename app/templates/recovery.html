@@ -1,0 +1,3 @@
+{% extends 'portal.html' %}{% block panel %}<section><h1>Set password for {{ learner.username }}</h1>
+<p>Give this single-use link only to the authorised student or guardian. It expires in 30 minutes.</p>
+<code>{{ config.PUBLIC_URL }}/confirm/{{ code }}</code></section>{% endblock %}

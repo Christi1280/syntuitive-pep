@@ -1,0 +1,16 @@
+<div class="line heading"><p>Connect with your teachers and open a classroom to find shared resources.</p>
+<button class="button" id="open-join" aria-haspopup="dialog">+ Join Classroom</button></div>
+<dialog id="join-room" aria-labelledby="join-title"><h2 id="join-title">Join Classroom</h2>
+<p>Ask your teacher for the private class code. Your teacher will approve your request.</p>
+<form method="post" class="stack" action="/join">{{ t.csrf() }}
+<label>Class code<input name="code" placeholder="Enter your class code" maxlength="100" required autofocus></label>
+<div id="join-feedback" role="alert"></div>
+<div class="actions">{{ t.submit('Request Access') }}<button type="button" class="button secondary" id="cancel-join">Cancel</button></div></form></dialog>
+<div class="tiles directory">{% for r in rooms %}
+<article class="resource"><header>{{ symbol('rooms') }}<h3>{{ r.title }}</h3></header>
+{{ ui.state('Joined') }}<strong>{{ owners[r.owner_id] }} · Grade {{ r.grade }}</strong>
+<small>{{ schools_by_id.get(r.school_id,'Independent classroom') }}</small>
+<p>{% for key,label in [('tests','practice test'),('cards','flashcard set')] %}{% set n=counts[r.id].get(key,0) %}{{ n }} {{ label }}{{ 's' if n!=1 }}{{ ' · ' if not loop.last }}{% endfor %}</p>
+<div class="foot"><a class="button" href="/classrooms/{{ r.id }}">View Classroom</a></div></article>
+{% else %}{{ ui.empty('Welcome! Join your first classroom with a code from your teacher.','rooms') }}{% endfor %}</div>
+{% if requests %}<h2>Pending Requests</h2>{% for r in requests %}<section>{{ r.title }} · Waiting for teacher approval</section>{% endfor %}{% endif %}

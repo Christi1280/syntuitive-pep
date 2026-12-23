@@ -1,45 +1,56 @@
 {% extends "base.html" %}
+{% from "assessment_components.html" import icon %}
+{% block page_class %}practice-library-page{% endblock %}
+{% block page_styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/practice-library.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/flashcards.css') }}">
+{% endblock %}
 {% block content %}
-<div class="eyebrow">STUDY TOOLS · GRADE {{ grade }}</div>
-<h1>Flashcards</h1>
-<p class="intro">Choose a subject, then flip each card to reveal its answer.</p>
-<form class="subject-form" method="get" action="{{ url_for('practice.flashcards') }}">
-  <label for="flash-subject">Subject</label>
-  <select id="flash-subject" name="subject" onchange="this.form.submit()">
-    {% for option in subjects %}
-      <option value="{{ option.slug }}" {{ 'selected' if option.slug == subject.slug else '' }}>{{ option.name }}</option>
-    {% endfor %}
-  </select>
-</form>
-{% if cards %}
-<section class="study-panel" id="flashcards">
-  <div class="panel-heading">
-    <h2>{{ subject.icon }} {{ subject.name }} · Review cards</h2>
-    <span class="counter"><span id="flash-index">1</span> / <span id="flash-count">{{ cards|length }}</span></span>
+<section class="library-banner">
+  <div>
+    <p class="eyebrow">BUILD YOUR KNOWLEDGE</p>
+    <h1>Flashcards</h1>
+    <p>Learn key concepts, strengthen your memory and prepare for PEP.</p>
   </div>
-  <button class="flashcard" id="flashcard" type="button" aria-pressed="false">
-    <span class="flashcard-label" id="flash-label">QUESTION</span>
-    <span class="flashcard-text" id="flash-text">{{ cards[0].question }}</span>
-    <span class="flashcard-hint" id="flash-hint">Select to reveal the answer</span>
-  </button>
-  <div class="card-navigation">
-    <button class="button secondary" id="flash-previous" type="button">← Previous</button>
-    <button class="button" id="flash-next" type="button">Next →</button>
-  </div>
-  <div class="flashcard-data" hidden>
-    {% for card in cards %}
-      <span data-question="{{ card.question }}" data-answer="{{ card.answer }}"></span>
+  <img src="{{ url_for('static', filename='images/library/cards.svg') }}" alt="" width="280" height="160">
+</section>
+{% if not current_user.is_authenticated %}<p class="guest-progress">Practice as a guest or <a href="/login">log in</a> to save your progress across devices.</p>{% endif %}
+<section class="library-filters">
+  <h2 id="grade-title">Select your grade</h2>
+  <form class="library-grades" method="post" action="{{ url_for('main.set_grade') }}" aria-labelledby="grade-title">
+    <input type="hidden" name="grade_csrf_token" value="{{ grade_csrf_token }}">
+    <input type="hidden" name="return_to" value="{{ url_for('practice.flashcards') }}">
+    {% for option in supported_grades %}
+    <button type="submit" name="grade" value="{{ option }}"{% if option == grade %} aria-current="true"{% endif %}>Grade {{ option }}</button>
     {% endfor %}
+  </form>
+  <div class="deck-filters">
+    <nav class="library-subjects" aria-label="Subjects for Grade {{ grade }}">
+      <a href="{{ url_for('practice.flashcards') }}"{% if not subject %} aria-current="page"{% endif %}>All subjects</a>
+      {% for option in subjects %}
+      <a href="{{ url_for('practice.flashcards', subject=option.slug) }}"{% if option.slug == subject %} aria-current="page"{% endif %}>{{ option.name }}</a>
+      {% endfor %}
+    </nav>
+    <input type="search" id="topic-search" aria-label="Search topics" placeholder="Search topics">
   </div>
 </section>
-{% else %}
-<section class="empty-state">
-  <span class="activity-icon" aria-hidden="true">🗂️</span>
-  <h2>No {{ subject.name }} flashcards yet</h2>
-  <p>There are no sample cards for Grade {{ grade }} {{ subject.name }} yet. Choose another subject or check back as content is added.</p>
-</section>
-{% endif %}
+<h2 class="library-results-title" aria-live="polite">Flashcard sets <span id="set-count">{{ sets|length }}</span></h2>
+<div class="library-grid decks">
+  {% for deck in sets %}
+  {% set theme = 'book' if deck.subject in ('language-arts','literacy') else 'math' %}
+  <article class="library-card theme-{{ theme }}">
+    <div class="deck-info">
+      <img src="{{ url_for('static', filename='images/library/' ~ theme ~ '.svg') }}" width="80" height="64" alt="">
+      <div>
+        <p class="library-subject">{{ names[deck.subject] }}</p>
+        <h3>{{ deck.title }}</h3>
+        <small>{{ deck.cards|length }} flashcards</small>
+      </div>
+    </div>
+    <a class="button" href="{{ url_for('practice.study', deck_id=deck.id) }}" aria-label="Study Flashcards for {{ deck.title }}">Study Flashcards {{ icon('right') }}</a>
+  </article>
+  {% endfor %}
+</div>
+<p id="no-sets" class="library-empty" {% if sets %}hidden{% endif %}>No matching sets. Try another topic or subject.</p>
 {% endblock %}
-{% block scripts %}
-{% if cards %}<script src="{{ url_for('static', filename='js/flashcards.js') }}" defer></script>{% endif %}
-{% endblock %}
+{% block scripts %}<script defer src="{{ url_for('static', filename='js/flashcards.js') }}"></script>{% endblock %}

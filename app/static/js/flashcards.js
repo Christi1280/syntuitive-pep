@@ -1,39 +1,187 @@
-document.addEventListener("DOMContentLoaded", () => {
-  const container = document.querySelector("#flashcards");
-  if (!container) return;
+(() => {
+  const byId = id => document.getElementById(id);
+  const search = byId('topic-search');
+  if (search) {
+    const decks = [...document.querySelectorAll('.decks article')];
+    search.addEventListener('input', () => {
+      const query = search.value.trim().toLowerCase();
+      let count = 0;
+      for (const deck of decks) {
+        deck.hidden = !deck.querySelector('h3').textContent.toLowerCase().includes(query);
+        if (!deck.hidden) count++;
+      }
+      byId('set-count').textContent = count;
+      byId('no-sets').hidden = count !== 0;
+    });
+    return;
+  }
 
-  const cards = [...container.querySelectorAll(".flashcard-data [data-question]")];
-  const text = container.querySelector("#flash-text");
-  const label = container.querySelector("#flash-label");
-  const hint = container.querySelector("#flash-hint");
-  const counter = container.querySelector("#flash-index");
-  const cardButton = container.querySelector("#flashcard");
-  let index = 0;
-  let flipped = false;
+  const cards = new Map(JSON.parse(byId('deck').textContent).map(card => [card.id, card]));
+  const {deck, version} = document.body.dataset;
+  const key = 'study:' + deck;
+  const button = byId('flashcard');
+  const previous = byId('flash-previous');
+  const next = byId('flash-next');
+  const shuffle = byId('shuffle');
+  const complete = byId('complete');
+  const ratings = {again: byId('again'), got: byId('got')};
+  const fresh = (order = [...cards.keys()], practice = false) =>
+    ({version, order, practice, index: 0, ratings: {}, done: false});
 
-  const renderCard = () => {
-    const card = cards[index].dataset;
-    text.textContent = card[flipped ? "answer" : "question"];
-    label.textContent = flipped ? "ANSWER" : "QUESTION";
-    hint.textContent = flipped ? "Select to see the question" : "Select to reveal the answer";
-    counter.textContent = String(index + 1);
-    cardButton.setAttribute("aria-pressed", String(flipped));
+  function resume() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(key));
+      if (saved?.version !== version) return fresh();
+      const {order, index, ratings, practice, done} = saved;
+      if (Array.isArray(order) && order.length && order.length === new Set(order).size &&
+          order.every(id => cards.has(id)) && (practice || order.length === cards.size) &&
+          typeof practice === 'boolean' && typeof done === 'boolean' &&
+          Number.isInteger(index) && index >= 0 && index < order.length &&
+          typeof ratings === 'object' && !Array.isArray(ratings) &&
+          Object.entries(ratings).every(([id, value]) => order.includes(id) && ['again','got'].includes(value))) {
+        return saved;
+      }
+    } catch { /* Storage can be unavailable or contain invalid JSON. */ }
+    return fresh();
+  }
+
+  const sync = byId('sync') && JSON.parse(byId('sync').textContent);
+  let state = sync ? sync.state || fresh() : resume();
+  let queue = Promise.resolve(), timer, failed = false;
+
+  function persist(newRound = false) {
+    clearTimeout(timer);
+    const snapshot = JSON.parse(JSON.stringify(state));
+    queue = queue.then(async () => {
+      if (failed) return;
+      byId('sync-status').textContent = 'Saving…';
+      const response = await fetch(sync.url, {
+        method:'POST', keepalive:true,
+        headers:{'Content-Type':'application/json', 'X-CSRFToken':byId('sync').dataset.csrf},
+        body:JSON.stringify({state:snapshot, id:sync.id, revision:sync.revision, new:newRound})
+      });
+      if (!response.ok) throw Error();
+      Object.assign(sync, await response.json());
+      byId('sync-status').textContent = 'Self-ratings saved to your account.';
+    }).catch(() => {
+      failed = true;
+      byId('sync-status').textContent = 'Changes could not be saved. Refresh to check your latest round.';
+    });
+  }
+  window.addEventListener('pagehide', () => { if (sync && timer && !state.done) persist(); });
+  let revealed = false;
+  const current = () => state.order[state.index];
+  const difficult = () => state.order.filter(id => state.ratings[id] === 'again');
+  function flip(show) {
+    revealed = show;
+    button.setAttribute('aria-pressed', String(show));
+    button.children[0].setAttribute('aria-hidden', String(show));
+    button.children[1].setAttribute('aria-hidden', String(!show));
+    for (const [rating, control] of Object.entries(ratings)) {
+      control.disabled = !show;
+      control.setAttribute('aria-pressed', String(state.ratings[current()] === rating));
+    }
+    byId('announcement').textContent = button.children[Number(show)].innerText;
+  }
+
+  function render(focus = true, save = 'position') {
+    const {order, index, done, practice} = state;
+    const rated = Object.keys(state.ratings).length;
+    const needs = difficult().length;
+    const total = order.length;
+    byId('position').textContent = (practice ? 'Practice round · ' : '') +
+      (done ? 'Round complete' : `Card ${index + 1} of ${total}`);
+    byId('reviewed').textContent = `${rated} of ${total} reviewed`;
+    byId('flash-progress').max = total;
+    byId('flash-progress').value = rated;
+    byId('known').textContent = rated - needs;
+    byId('practice').textContent = needs;
+    byId('unrated').textContent = total - rated;
+    byId('round').hidden = done;
+    complete.hidden = !done;
+    shuffle.disabled = done || total === 1;
+    if (done) {
+      byId('summary').textContent = `You rated ${rated} of ${total} cards. ` +
+        (rated < total ? 'You can revisit skipped cards by studying again.' : 'Keep building your memory.');
+      byId('difficult').hidden = !needs;
+      byId('repeat').hidden = false;
+      if (focus) complete.querySelector('h2').focus();
+    } else {
+      const card = cards.get(current());
+      for (const field of ['question','answer','explanation','example']) {
+        byId(field).textContent = card[field] || '';
+      }
+      previous.disabled = index === 0;
+      next.querySelector('span').textContent = index === total - 1 ? 'Finish' : 'Next';
+      flip(false);
+      if (focus) button.focus({preventScroll: true});
+    }
+    if (sync) {
+      Object.assign(sync.overall, state.ratings);
+      const values = Object.values(sync.overall);
+      byId('overall').textContent = 'Across this set · ' + values.length + ' of ' + cards.size +
+        ' rated · ' + values.filter(v => v === 'again').length + ' need practice';
+      {
+        byId('weak').disabled = !values.includes('again');
+        byId('unrated-round').disabled = values.length === cards.size;
+      }
+      clearTimeout(timer);
+      timer = null;
+      if (focus && (save !== 'position' || done)) persist(save === 'new');
+      else if (focus) timer = setTimeout(() => { timer = null; persist(); }, 600);
+      return;
+    }
+    try {
+      sessionStorage.setItem(key, JSON.stringify(state));
+    } catch {
+      document.querySelector('.guest-note').textContent = 'Storage is unavailable. Your ratings will reset when this page closes or refreshes.';
+    }
+  }
+
+  function advance(save) {
+    if (state.index + 1 === state.order.length) state.done = true;
+    else state.index++;
+    render(true, save);
+  }
+  button.onclick = () => flip(!revealed);
+  previous.onclick = () => { if (state.index > 0) { state.index--; render(); } };
+  next.onclick = () => advance('position');
+  for (const [rating, control] of Object.entries(ratings)) {
+    control.onclick = () => {
+      if (!revealed) return;
+      state.ratings[current()] = rating;
+      advance('rating');
+    };
+  }
+  shuffle.onclick = () => {
+    const order = state.order;
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    state.index = 0;
+    render();
   };
-
-  cardButton.addEventListener("click", () => {
-    flipped = !flipped;
-    renderCard();
+  function start(order) { state = fresh(order, !!order); render(true, 'new'); }
+  byId('restart').onclick = byId('repeat').onclick = () => start();
+  byId('difficult').onclick = () => start(difficult());
+  if (sync) {
+    byId('weak').onclick = () => start([...cards.keys()].filter(k => sync.overall[k] === 'again'));
+    byId('unrated-round').onclick = () => start([...cards.keys()].filter(k => !sync.overall[k]));
+  }
+  document.addEventListener('keydown', event => {
+    if (state.done || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        (event.target !== document.body && event.target !== button)) return;
+    const action = {ArrowLeft: previous, ArrowRight: next, ' ': button}[event.key];
+    if (!action) return;
+    event.preventDefault();
+    if (!event.repeat) action.click();
   });
-
-  container.querySelector("#flash-previous").addEventListener("click", () => {
-    index = (index + cards.length - 1) % cards.length;
-    flipped = false;
-    renderCard();
-  });
-
-  container.querySelector("#flash-next").addEventListener("click", () => {
-    index = (index + 1) % cards.length;
-    flipped = false;
-    renderCard();
-  });
-});
+  render(false);
+  if (sync && ['#weak','#again'].includes(location.hash)) {
+    const focus = location.hash === '#weak';
+    history.replaceState(null, '', location.pathname + location.search);
+    if (focus && !byId('weak').disabled) byId('weak').click();
+    else if (state.done) start();
+  }
+})();

@@ -1,39 +1,84 @@
 <!doctype html>
+{% set shell=current_user.is_authenticated and request.blueprint in ('portal','assessment','practice') %}
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f7f9fe">
-  <title>{{ title }} | SYNTUITIVE PEP</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="description" content="Syntech Academy helps Jamaican primary students learn through PEP practice tests, flashcards and educational games. Powered by Syntuitive.">
+  <title>{{ title }} | Syntech Academy</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/branding/syntech-icon.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  {% block page_styles %}{% endblock %}
+  {% if shell %}<link rel="stylesheet" href="/static/css/workspace.css"><script src="/static/js/workspace.js" defer></script>
+  {% if current_user.role=='teacher' and request.blueprint=='portal' %}<link rel="stylesheet" href="/static/css/faculty.css">{% endif %}
+  {% else %}<script src="/static/js/site.js" defer></script>{% endif %}
 </head>
-<body>
+<body class="{{ 'workspace' if shell }}{{ ' teacher-shell' if shell and current_user.role=='teacher' and request.blueprint=='portal' }}">
+  {% set pages = [('Home', 'main.index'), ('Practice Tests', 'practice.practice'), ('Flashcards', 'practice.flashcards'), ('Games', 'practice.game')] %}
+  <a class="skip-link button" href="#main-content">Skip to content</a>
+  {% if shell %}{% include "sidebar.html" %}{% else %}
   <header class="site-header">
-    <a class="brand" href="{{ url_for('main.index') }}">
-      <span class="logo" aria-hidden="true">✦</span>
-      <span>SYNTUITIVE<small>PEP PRACTICE</small></span>
-    </a>
-    <nav class="site-nav" aria-label="Main navigation">
-      <a class="{{ 'active' if active_page == 'Home' else '' }}" href="{{ url_for('main.index') }}">Home</a>
-      <a class="{{ 'active' if active_page == 'Flashcards' else '' }}" href="{{ url_for('practice.flashcards') }}">Flashcards</a>
-      <a class="{{ 'active' if active_page == 'Practice Tests' else '' }}" href="{{ url_for('practice.practice') }}">Practice Tests</a>
-      <a class="{{ 'active' if active_page == 'Game' else '' }}" href="{{ url_for('practice.game') }}">Game</a>
-    </nav>
-    <form class="grade-form" action="{{ url_for('main.set_grade') }}" method="post">
-      <input type="hidden" name="grade_csrf_token" value="{{ grade_csrf_token }}">
-      <input type="hidden" name="return_to" value="{{ request.full_path if request.query_string else request.path }}">
-      <label for="header-grade">Grade</label>
-      <select id="header-grade" name="grade" aria-label="Select grade" onchange="this.form.submit()">
-        {% for grade in supported_grades %}
-          <option value="{{ grade }}" {{ 'selected' if current_grade == grade else '' }}>Grade {{ grade }}</option>
-        {% endfor %}
-      </select>
-    </form>
+    <div class="header-inner">
+      <a class="brand" href="{{ url_for('main.index') }}">
+        <img src="{{ url_for('static', filename='images/branding/syntech-logo-light.png') }}" alt="Syntech Academy home" width="2172" height="724">
+      </a>
+      <button class="menu-toggle button secondary" type="button" aria-expanded="false" aria-controls="header-controls" hidden>Menu</button>
+      <div id="header-controls" class="header-controls">
+        <nav class="site-nav" aria-label="Main navigation">
+          <a {% if request.endpoint == 'main.index' %}aria-current="page"{% endif %} href="{{ url_for('main.index') }}">Home</a>
+          <details class="practice-nav{{ ' current' if request.endpoint in ('practice.flashcards', 'practice.practice') or request.blueprint == 'assessment' else '' }}">
+            <summary>Practice
+              <svg class="icon nav-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="m4 6 4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </summary>
+            <ul class="practice-links">
+              <li><a {% if request.endpoint == 'practice.flashcards' %}aria-current="page"{% endif %} href="{{ url_for('practice.flashcards') }}">Flashcards</a></li>
+              <li><a {% if request.endpoint == 'practice.practice' %}aria-current="page"{% endif %} href="{{ url_for('practice.practice') }}">Practice Tests</a></li>
+            </ul>
+          </details>
+          <a {% if request.endpoint == 'practice.game' %}aria-current="page"{% endif %} href="{{ url_for('practice.game') }}">Games</a>
+        </nav>
+        <div class="account-actions">
+          {% if current_user.is_authenticated %}
+          <a href="/dashboard" class="button">Dashboard</a>
+          <form action="/logout" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button secondary">Log out</button></form>
+          {% else %}
+          <a class="login-link" href="/login">Log In</a>
+          <a class="button signup-button" href="/register">Sign Up</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
   </header>
-  <main class="page">
+  {% endif %}<main class="page {% block page_class %}{% endblock %}" id="main-content" tabindex="-1">
+    {% for message in get_flashed_messages() %}<p role="status" class="account-alert">{{ message }}</p>{% endfor %}
     {% block content %}{% endblock %}
   </main>
-  <footer class="site-footer">SYNTUITIVE PEP · Sample learning activities</footer>
+  {% if not shell %}<footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-identity">
+        <a class="brand" href="{{ url_for('main.index') }}">
+          <img src="{{ url_for('static', filename='images/branding/syntech-logo-horizontal.png') }}" alt="Syntech Academy home" width="2172" height="724">
+        </a>
+        <p>Learn. Interact. Excel.</p>
+      </div>
+      <div class="footer-links">
+        <nav aria-label="Learning tools">
+          {% for label, endpoint in pages %}
+          <a href="{{ url_for(endpoint) }}">{{ label }}</a>
+          {% endfor %}
+        </nav>
+        <nav aria-label="Curriculum by grade">
+          {% for grade in supported_grades %}
+          <a href="{{ url_for('main.index') }}#grade-{{ grade }}">Grade {{ grade }}</a>
+          {% endfor %}
+        </nav>
+      </div>
+      <div class="footer-credit"><p>Powered by Syntuitive</p><p>&copy; {{ copyright_year }} Syntuitive</p></div>
+    </div>
+  </footer>{% endif %}
   {% block scripts %}{% endblock %}
 </body>
 </html>
