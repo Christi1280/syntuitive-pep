@@ -2,14 +2,14 @@
 {% import "faculty_tools.html" as f %}
 {% block panel %}
 {% set noun='Flashcard Set' if cards else 'Practice Test' %}
-<form id="builder" novalidate class="{{ 'deck-editor' if cards else 'test-editor' }}" method="post">{{ t.csrf() }}<input name="data" type="hidden">
+<form id="builder" novalidate class="{{ 'deck-editor' if cards else 'test-editor' }}" method="post">{{ t.csrf() }}<input name="data" type="hidden"><input name="draft_key" type="hidden" value="{{ draft_key }}">
 <header class="editor-bar">
 <div><p class="editor-meta"><a href="/dashboard?view={{ 'cards' if cards else 'tests' }}">{{ 'Flashcards' if cards else 'Practice Tests' }}</a>
 <small id="save-status" role="status">{{ 'Saved draft' if doc else 'New draft' }}</small></p>
 <h1 id="suggestion"></h1></div>
 <div class="actions">{{ t.submit('Preview','preview',true) }}{{ t.submit('Save Draft','save',true) }}
 <button type="button" class="button" data-open="publish">Share</button>
-{% if doc %}<details class="more"><summary aria-label="More draft actions">•••</summary><div class="menu-items">{{ t.submit('Duplicate','duplicate',true) }}{{ t.submit('Archive','archive',true) }}</div></details>{% endif %}</div>
+{% if doc %}<details class="more"><summary aria-label="More draft actions">•••</summary><div class="menu-items">{{ t.submit('Duplicate','duplicate',true) }}<button class="button secondary" name="action" value="archive" {{ 'data-asks' if working }}>Archive</button></div></details>{% endif %}</div>
 </header>
 <div class="editor-setup">
 <details class="editor-settings" open>
@@ -47,6 +47,7 @@
 <a id="create-room" href="/dashboard?view=rooms#create" target="_blank" rel="noopener">Create a classroom in a new tab</a>
 <div class="actions"><button type="button" data-close class="button secondary">Cancel</button>{{ t.submit('Share','publish') }}</div>
 {% endcall %}</form>
+{% include 'closing.html' %}
 <template id="question">
 <section class="{{ 'card-pair' if cards else 'question-sheet' }}">
 <div class="item-head"><h2></h2><div class="actions">
@@ -67,4 +68,4 @@
 {{ t.field('section','Section title','text','Part 1') }}{% endif %}
 </section></template>
 <script type="application/json" id="config">{{ dict(cards=cards,draft=doc.draft if doc else none, subjects=subjects,topics={} if cards else topics)|tojson }}</script>
-<script src="/static/js/builder.js" defer></script>{% endblock %}
+<script src="{{ url_for('static', filename='js/builder.js') }}" defer></script>{% endblock %}

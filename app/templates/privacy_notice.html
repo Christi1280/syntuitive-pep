@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css') }}">{% endblock %}
+{% block page_class %}policy{% endblock %}
+{% block content %}
+{% set days=config.REGISTRATION_DAYS %}
+<h1>Privacy notice</h1>
+{% if not approved %}<p class="draft-note"><strong>This is a draft.</strong> It describes how the website works today. It has not been approved by a lawyer and may change before launch.</p>{% endif %}
+<p class="policy-meta">Version {{ version }}</p>
+<h2>What we keep</h2>
+<ul><li><strong>Students:</strong> a nickname, username, grade, coded password, a parent or guardian’s email address, test answers and results, flashcard ratings, classrooms, and the guardian’s agreement with their name and relationship.</li>
+<li><strong>Teachers and administrators:</strong> a name, username, email address, coded password, schools, classrooms, resources and marking.</li>
+<li><strong>Visitors without an account:</strong> test answers for up to 24 hours, linked to the browser and not to a name.</li>
+<li><strong>Everyone who logs in:</strong> when they logged in, and a record of important account changes.</li></ul>
+<h2>Why we keep it</h2>
+<p>To run practice tests and flashcards, show progress, let teachers mark and support their students, and keep accounts secure. We do not show advertising.</p>
+<h2>Who can see it</h2>
+<ul><li>Teachers see the classroom work of students they have approved, and can keep seeing work a student submitted before leaving.</li>
+<li>School administrators see the accounts their school created, and classroom totals. School statistics leave out any group smaller than five students.</li>
+<li>Platform administrators manage accounts and privacy requests. Their pages do not show answers or marks. A verified request for a copy of the data does include them.</li></ul>
+<h2>A guardian’s agreement</h2>
+<p>A parent or legal guardian confirms each student account that a family creates, or the school confirms that it has authority. The current wording is:</p>
+<blockquote>{{ wording }}</blockquote>
+<p>A guardian can withdraw at any time. The account closes straight away. Withdrawing does not delete the data, so ask for deletion as well if you want that.</p>
+<h2>How long we keep it</h2>
+<ul><li>Accounts and learning records: until the account is deleted.</li><li>Accounts that nobody confirms: {{ days }} days.</li><li>Login records: {{ config.SIGN_IN_DAYS }} days.</li><li>A record that a privacy request was handled: {{ config.REQUEST_RECORD_DAYS }} days.</li><li>Backups: we plan to delete them after {{ config.BACKUP_DAYS }} days. A deleted account can remain in a backup until then.</li></ul>
+<h2>Cookies</h2>
+<p>We use cookies that keep you logged in, protect forms, remember your grade and recognize a browser that has logged in before. We do not use them for advertising.</p>
+<h2>See, correct or delete the data</h2>
+<p>You can ask for a copy of the data, a correction, deletion, or to withdraw an agreement. A parent or guardian asks for a student. A school can help with the accounts it manages. We check who is asking before we act.</p>
+<p><a class="button" href="{{ url_for('portal.privacy_request') }}">Make a Privacy Request</a></p>
+<h2>Contact</h2>
+<p>{% if config.PRIVACY_CONTACT %}Write to our privacy contact at {{ config.PRIVACY_CONTACT }}.{% else %}A privacy contact will be published here before launch. Until then, use the request form above.{% endif %}</p>
+{% endblock %}

@@ -260,3 +260,21 @@ form:has([value=teacher]:checked) .for-student, form:not(:has([value=teacher]:ch
   .deck-grid .task-actions { margin: 0; padding: 0; }
   .deck-grid .button { min-height: 2.4rem; padding: .3rem 1rem; }
 }
+
+/* Privacy pages: one column to read, with the form where it is needed */
+.policy { max-width: 46rem; }
+.policy > * { max-width: 42rem; }
+.policy h1 { font-size: clamp(2.2rem, 4.4vw, 3.2rem); letter-spacing: -.05em; line-height: 1.05; }
+.policy h2 { margin: 2.4rem 0 .6rem; font-size: 1.4rem; letter-spacing: -.03em; }
+.policy :is(p, li) { line-height: 1.6; }
+.policy ul { padding-left: 1.2rem; }
+.policy li + li { margin-top: .5rem; }
+.policy blockquote { margin: 1rem 0; padding: 1rem 1.2rem; border-radius: .7rem; background: var(--sky); line-height: 1.6; }
+.policy .draft-note { padding: .9rem 1.1rem; border-radius: .7rem; background: var(--gold-soft); color: #4F2C04; }
+.policy .policy-meta { color: var(--color-text-secondary); }
+.policy .reference { letter-spacing: .03em; white-space: nowrap; }
+.policy .identity { margin: 0; padding: 0; width: min(100%, 32rem); max-width: none; }
+.policy .asked { font-size: 1.15rem; }
+.identity :is(select, textarea) { width: 100%; min-height: 3.3rem; padding: .7rem 1rem; border-radius: .7rem; font-size: 1.05rem; }
+.identity .form-note { margin: 1.3rem 0 0; padding: .8rem 1rem; border-radius: .7rem; background: var(--gold-soft); color: #4F2C04; }
+.identity form .access-note { margin: 0; }

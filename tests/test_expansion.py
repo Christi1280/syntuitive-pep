@@ -53,15 +53,28 @@ class PublicationTests(unittest.TestCase):
                 self.assertEqual(client.get(path + "/art/reading-panel.svg").status_code, 404)
                 self.assertEqual(client.get("/tests/reference_papers/grade_4/math2025.pdf").status_code, 404)
 
-    def test_withdrawn_attempt_responses_and_results_are_blocked(self):
+    def test_withdrawing_a_paper_keeps_finished_attempts(self):
         client = create_app(local=True).test_client()
         path, token = start(client, "books-without-the-wait", timed=False)
-        response = client.post(path + "/responses", data={"question": "rank", "action": "submit",
-                                                          "grade_csrf_token": token})
-        self.assertEqual(client.get(response.location).status_code, 200)
+        client.post(path + "/responses", data={"question": "rank", "action": "submit", "grade_csrf_token": token})
+        before = [client.get(path + page).data for page in ("/results", "/review")]
         with patch.dict(PUBLICATION, {"books-without-the-wait": "draft"}):
-            self.assertEqual(client.get(path).status_code, 404)
-            self.assertEqual(client.get(path + "/results").status_code, 404)
+            self.assertEqual(client.get("/practice/papers/books-without-the-wait").status_code, 404)
+            self.assertEqual(client.get(path).location, path + "/results")
+            results = client.get(path + "/results")
+            self.assertEqual(results.status_code, 200)
+            self.assertNotIn(b"Retake Test", results.data)
+            self.assertIn(b"Retake Test", before[0])
+            self.assertEqual(client.get(path + "/review").data, before[1])
+            # Nobody else can use the open results.
+            self.assertEqual(create_app(local=True).test_client().get(path + "/review").status_code, 404)
+
+    def test_withdrawn_unfinished_attempts_are_blocked(self):
+        client = create_app(local=True).test_client()
+        path, token = start(client, "books-without-the-wait", timed=False)
+        with patch.dict(PUBLICATION, {"books-without-the-wait": "draft"}):
+            for page in ("", "/results", "/review", "/status"):
+                self.assertEqual(client.get(path + page).status_code, 404)
             self.assertEqual(client.post(path + "/responses", data={"question": "rank", "action": "save",
                                                                    "grade_csrf_token": token}).status_code, 404)
             self.assertEqual(client.post(path + "/drafts", data={"grade_csrf_token": token,

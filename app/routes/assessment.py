@@ -11,8 +11,9 @@ from app.assessment.catalog import PROVISIONAL_IDS, available_paper, reference_i
 from app.assessment.scoring import normalize, progress
 from app.assessment.results import report
 from app.data.curriculum import get_subject
-from app.platform.models import db, Withdrawal
-from app.platform.core import student
+from app.platform.models import db, Edition, Sitting, Withdrawal
+from app.platform.core import limit, student
+from app.platform.storage import decode, hashed
 
 assessment_bp = Blueprint("assessment", __name__, url_prefix="/practice")
 
@@ -70,9 +71,10 @@ def start(paper_id):
     timer = request.form.getlist("timer")
     if timer not in ([], ["on"]):
         abort(400, "Invalid timer setting.")
+    if not student():
+        # Guests need no account, so bound how many attempts one address can store.
+        limit("assessment.start", 300)
     token = _store().start(owner, paper_id, timed=bool(timer), minutes=paper["minutes"])
-    if token is None:
-        abort(503, "The assessment service is temporarily full.")
     session["grade"] = paper["grade"]
     session["assessment_drafts"] = {**session.get("assessment_drafts", {}), paper_id: token}
     return redirect(url_for(".attempt", token=token), code=303)
@@ -80,9 +82,15 @@ def start(paper_id):
 
 @assessment_bp.get("/papers/<paper_id>/art/<filename>")
 def artwork(paper_id, filename):
-    paper = _available_or_404(paper_id)
-    if filename not in reference_images(paper):
-        abort(404)
+    paper = available_paper(paper_id)
+    if not paper or db.session.get(Withdrawal, paper_id) or filename not in reference_images(paper):
+        # A finished attempt keeps its pictures after its paper is withdrawn or revised.
+        owner = session.get("grade_csrf_token")
+        mine = Sitting.student_id == student() if student() else db.and_(Sitting.guest.is_not(None), Sitting.guest == hashed(owner))
+        kept = db.session.query(Edition.snapshot).join(Sitting).filter(mine, Sitting.completed.is_not(None),
+            Edition.snapshot["id"].as_string() == paper_id).order_by(Sitting.id.desc()).limit(50)
+        if not any(filename in reference_images(decode(snapshot)) for snapshot, in kept):
+            abort(404)
     return send_from_directory(Path(current_app.root_path) / "assessment" / "art", filename)
 
 
@@ -90,7 +98,7 @@ def artwork(paper_id, filename):
 def protect_attempt(response):
     if request.endpoint in {
         "assessment.attempt", "assessment.respond", "assessment.save_batch", "assessment.results",
-        "assessment.overview", "assessment.artwork"
+        "assessment.overview", "assessment.artwork", "assessment.status"
     }:
         response.headers["Cache-Control"] = "private, no-store"
     return response
@@ -160,6 +168,17 @@ def attempt(token):
                    items=items, active=active, sources=sources, references=references, counts=counts, time_text=time_text,
                    remaining=remaining, remaining_ms=remaining_ms,
                    field_count=sum(len(q["fields"]) for q in paper["questions"]))
+
+
+@assessment_bp.get("/attempts/<token>/status")
+def status(token):
+    """What the server has, for a page that lost its connection. Reading it submits a test only if its time is up."""
+    with _store().access(token, session.get("grade_csrf_token")) as (state, now):
+        if state is None:
+            abort(404)
+        return jsonify(complete=state.completed is not None, expired=state.expired, generation=state.generation,
+                       remaining_ms=max(0, ceil((state.deadline - now) * 1000)) if state.deadline and state.completed is None else None,
+                       saved=state.revisions, url=url_for(".results", token=token))
 
 
 @assessment_bp.post("/attempts/<token>/responses")
@@ -234,7 +253,8 @@ def _submitted(token, reviewing):
         items, sources, references = _workspace_items(paper)
         return _render("assessment_review.html", paper, token=token, items=items,
                        sources=sources, references=references, **context)
-    return _render("assessment_results.html", paper, token=token, expired=expired, timed=timed,
+    retake = bool(available_paper(paper["id"]) and not db.session.get(Withdrawal, paper["id"]))
+    return _render("assessment_results.html", paper, token=token, expired=expired, timed=timed, retake=retake,
                    duration=f"{elapsed // 60} min {elapsed % 60} sec", **context)
 
 

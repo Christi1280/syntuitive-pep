@@ -33,11 +33,11 @@ def page(code, message=None):
     return render_template("error.html", code=code, heading=heading, message=message or advice, signed_in=signed_in)
 
 
-def log_failure():
+def log_failure(place=None):
     """Give platform administrators a record of the fault, without any request details."""
     try:
         db.session.rollback()
-        db.session.add(Audit(action=f"Server error in {request.endpoint or 'an unknown page'}"))
+        db.session.add(Audit(action=f"Server error in {place or request.endpoint or 'an unknown page'}"))
         db.session.commit()
     except Exception:
         db.session.rollback()

@@ -254,6 +254,18 @@
       copy.textContent = 'Copied';
     } catch { copy.textContent = 'Select and copy the code above'; }
   };
+  for (const opener of document.querySelectorAll('[data-open]')) {
+    const modal = document.getElementById(opener.dataset.open);
+    const open = () => {
+      if (!modal.open) modal.showModal();
+    };
+    opener.onclick=open;
+    for (const button of modal.querySelectorAll('[data-close]')) button.onclick=()=>modal.close();
+    if (location.hash==='#'+modal.id) window.addEventListener('load',open,{once:true});
+    modal.onclose=()=>{
+      if (location.hash==='#'+modal.id) history.replaceState(null,'',location.pathname+location.search);
+    };
+  }
   const editor = document.querySelector('#marks,#builder');
   if (editor) {
     let dirty = false;
@@ -271,12 +283,25 @@
       const data = new FormData(editor,e.submitter);
       if (editor.id==='builder') {
         for (const key of [...data.keys()])
-          if (!['action','csrf_token','room','data'].includes(key)) data.delete(key);
+          if (!['action','csrf_token','room','data','draft_key','confirmed'].includes(key)) data.delete(key);
       }
       editor.inert = true;
       note.textContent = 'Saving…';
       try {
-        const response = await fetch(editor.getAttribute('action') || location.href,{method:'POST',body:data,headers:{'X-Editor':'save'}});
+        const send = () => fetch(editor.getAttribute('action') || location.href,{method:'POST',body:data,headers:{'X-Editor':'save'}});
+        let response = await send();
+        while (response.status === 409) {
+          const question = (await response.clone().json().catch(() => ({}))).confirm;
+          if (!question) break;
+          if (!await agree(question)) {
+            editor.inert = false;
+            note.textContent = dirty ? 'Unsaved changes' : 'Nothing was changed';
+            return;
+          }
+          data.set('confirmed',question.confirmed);
+          response = await send();
+        }
+        if (response.status === 400 && /CSRF/.test(await response.clone().text())) throw Error('ended');
         if (!response.ok) throw Error();
         const result = await response.json();
         if (!result.next) throw Error();
@@ -288,15 +313,49 @@
         }
         dirty = false;
         location.replace(next);
-      } catch {
+      } catch (error) {
         editor.inert = false;
-        note.textContent = 'Not saved. Check your entries and connection, then try again.';
+        note.textContent = error.message === 'ended'
+          ? 'Not saved. You have been logged out. Copy your new text, log in, then open this page again.'
+          : editor.id === 'builder' ? 'Not confirmed. Your work is still on this page. Check your connection and try again. It will not make a second copy.'
+          : 'Not saved. Check your entries and connection, then try again.';
         note.scrollIntoView({block:'center'});
       }
     });
+    // The server says when students have started. Nothing changes until the teacher answers.
+    function agree(question) {
+      const modal = document.getElementById('closing');
+      const count = (n,noun) => n + ' ' + noun + (n === 1 ? '' : 's');
+      const work = [question.tests && count(question.tests,'test'), question.rounds && count(question.rounds,'flashcard round')];
+      modal.querySelector('#closing-changed').hidden = !question.changed;
+      modal.querySelector('#closing-count').textContent = count(question.students,'student') +
+        (question.students === 1 ? ' has' : ' have') + ' unfinished work: ' + work.filter(Boolean).join(' and ') + '.';
+      modal.querySelector('#closing-effect').textContent = question.consequence + ' Completed work, marks and feedback stay in history.';
+      modal.querySelector('[value=go]').textContent = question.label;
+      return new Promise(resolve => {
+        modal.returnValue = '';
+        for (const button of modal.querySelectorAll('button')) button.onclick = () => modal.close(button.value);
+        modal.onclose = () => resolve(modal.returnValue === 'go');
+        modal.showModal();
+      });
+    }
+    document.addEventListener('session:ended', event => { if (dirty) event.preventDefault(); });
     window.addEventListener('pageshow', () => { editor.inert=false; });
     window.addEventListener('beforeunload', e => {
       if (dirty) { e.preventDefault(); e.returnValue = true; }
     });
   }
+})();
+
+// A second click while a form is on its way would repeat the action or show an error for work that succeeded.
+(() => {
+  const sent = new Set();
+  window.addEventListener('submit', event => {
+    const form = event.target;
+    if (event.defaultPrevented || form.method !== 'post') return;
+    if (sent.has(form)) return event.preventDefault();
+    sent.add(form);
+    setTimeout(() => sent.delete(form), 10000);
+  });
+  window.addEventListener('pageshow', () => sent.clear());
 })();

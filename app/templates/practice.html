@@ -42,4 +42,4 @@
   </section>
 </div>
 {% endblock %}
-{% block scripts %}<script defer src="/static/js/papers.js"></script>{% endblock %}
+{% block scripts %}<script defer src="{{ url_for('static', filename='js/papers.js') }}"></script>{% endblock %}

@@ -1,2 +1,0 @@
-{% extends 'portal.html' %}{% import 'tools.html' as t with context %}{% block panel %}
-<section><h1>Notifications</h1>{% for e in events %}<div class="line">{{ 'New · ' if not e.seen }}{{ e.message }}<small>{{ e.created|when }}</small></div>{% else %}You’re all caught up.{% endfor %}<form method="post">{{ t.csrf() }}{{ t.submit('Mark all read') }}</form></section>{% endblock %}

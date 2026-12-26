@@ -48,30 +48,54 @@
 
   const sync = byId('sync') && JSON.parse(byId('sync').textContent);
   let state = sync ? sync.state || fresh() : resume();
-  let queue = Promise.resolve(), timer, failed = false;
+  // True once someone has reached the end of a round and still has cards to rate.
+  let reachedEnd = false;
+  let timer, sending = false, failing = false, closed = false;
+  const unsent = [];
 
   function persist(newRound = false) {
     clearTimeout(timer);
     const snapshot = JSON.parse(JSON.stringify(state));
-    queue = queue.then(async () => {
-      if (failed) return;
-      byId('sync-status').textContent = 'Saving…';
-      const response = await fetch(sync.url, {
-        method:'POST', keepalive:true,
-        headers:{'Content-Type':'application/json', 'X-CSRFToken':byId('sync').dataset.csrf},
-        body:JSON.stringify({state:snapshot, id:sync.id, revision:sync.revision, new:newRound})
-      });
-      if (!response.ok) throw Error();
-      Object.assign(sync, await response.json());
-      byId('sync-status').textContent = 'Self-ratings saved to your account.';
-    }).catch(() => {
-      failed = true;
-      byId('sync-status').textContent = 'Changes could not be saved. Refresh to check your latest round.';
-    });
+    // Each save holds the whole round, so a waiting one is replaced by the latest.
+    if (!newRound && unsent.length > Number(sending)) unsent.at(-1).state = snapshot;
+    else unsent.push({state:snapshot, new:newRound});
+    send();
   }
+  async function send(unattended = false) {
+    if (sending || closed || !unsent.length) return;
+    sending = true;
+    const note = byId('sync-status');
+    try {
+      while (unsent.length) {
+        note.textContent = 'Saving…';
+        const response = await fetch(sync.url, {
+          method:'POST', keepalive:true,
+          // A retry by itself does not mean that anyone is still here.
+          headers:{'Content-Type':'application/json', 'X-CSRFToken':byId('sync').dataset.csrf, ...(unattended && {'X-Background':'1'})},
+          body:JSON.stringify({...unsent[0], id:sync.id, revision:sync.revision})
+        });
+        // A refused save cannot succeed later. A lost connection or a busy server can.
+        closed = response.redirected || response.status < 500 && !response.ok && response.status !== 429;
+        if (closed || !response.ok) throw Error();
+        Object.assign(sync, await response.json());
+        unsent.shift();
+      }
+      failing = false;
+      note.textContent = 'Self-ratings saved to your account.';
+    } catch {
+      failing = true;
+      note.textContent = closed ? 'Changes could not be saved. Refresh to check your latest round. You may need to log in again.'
+        : 'Not saved yet. We will keep trying while this page is open.';
+      if (!closed) setTimeout(send, 5000, true);
+    } finally { sending = false; }
+  }
+  window.addEventListener('online', () => send(true));
+  document.addEventListener('session:ended', event => { if (failing) event.preventDefault(); });
+  window.addEventListener('beforeunload', event => { if (failing && !closed) event.preventDefault(); });
   window.addEventListener('pagehide', () => { if (sync && timer && !state.done) persist(); });
   let revealed = false;
   const current = () => state.order[state.index];
+  const unrated = () => state.order.filter(id => !state.ratings[id]);
   const difficult = () => state.order.filter(id => state.ratings[id] === 'again');
   function flip(show) {
     revealed = show;
@@ -105,10 +129,18 @@
     byId('unrated').textContent = total - rated;
     byId('round').hidden = byId('restart').hidden = done;
     complete.hidden = !done;
+    const open = unrated();
+    // Skipping is fine, but a round is finished only when every card has a rating.
+    byId('next-unrated').hidden = done || !open.length || open.length === 1 && open[0] === current();
+    const reminder = byId('round-note');
+    reminder.hidden = done || !reachedEnd || !open.length;
+    if (!reminder.hidden) reminder.textContent = open.length === 1 && open[0] === current()
+      ? 'This is the last card without a rating. Turn it over and rate it to finish the round.'
+      : `${open.length} card${open.length === 1 ? ' still needs' : 's still need'} a rating before this round is finished.`;
     shuffle.disabled = done || total === 1;
     if (done) {
       byId('summary').textContent = `You rated ${rated} of ${total} cards. ` +
-        (rated < total ? 'You can revisit skipped cards by studying again.' : 'Keep building your memory.');
+        (rated < total ? 'Study again to rate the rest.' : 'Keep building your memory.');
       byId('difficult').hidden = !needs;
       byId('repeat').hidden = false;
       if (focus) complete.querySelector('h2').focus();
@@ -118,7 +150,6 @@
         byId(field).textContent = card[field] || '';
       }
       previous.disabled = index === 0;
-      next.querySelector('span').textContent = index === total - 1 ? 'Finish' : 'Next';
       flip(false);
       if (focus) button.focus({preventScroll: true});
     }
@@ -147,19 +178,28 @@
     }
   }
 
-  function advance(save) {
-    if (state.index + 1 === state.order.length) state.done = true;
-    else state.index++;
+  // Go to the next card without a rating, starting again from the first. With none left, the round is finished.
+  function toUnrated(save) {
+    const open = unrated();
+    const later = open.find(id => state.order.indexOf(id) > state.index);
+    if (!open.length) state.done = true;
+    else state.index = state.order.indexOf(later || open[0]);
+    reachedEnd ||= !later;
     render(true, save);
   }
   button.onclick = () => flip(!revealed);
   previous.onclick = () => { if (state.index > 0) { state.index--; render(); } };
-  next.onclick = () => advance('position');
+  next.onclick = () => {
+    if (state.index + 1 === state.order.length) return toUnrated('position');
+    state.index++;
+    render();
+  };
+  byId('next-unrated').onclick = () => toUnrated('position');
   for (const [rating, control] of Object.entries(ratings)) {
     control.onclick = () => {
       if (!revealed) return;
       state.ratings[current()] = rating;
-      advance('rating');
+      toUnrated('rating');
     };
   }
   shuffle.onclick = () => {
@@ -171,7 +211,7 @@
     state.index = 0;
     render();
   };
-  function start(order) { state = fresh(order, !!order); render(true, 'new'); }
+  function start(order) { reachedEnd = false; state = fresh(order, !!order); render(true, 'new'); }
   byId('restart').onclick = byId('repeat').onclick = () => start();
   byId('difficult').onclick = () => start(difficult());
   if (sync) {

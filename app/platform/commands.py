@@ -1,4 +1,4 @@
-from time import time
+from time import sleep, time
 from secrets import token_urlsafe
 
 import click
@@ -7,10 +7,12 @@ import re
 from flask import current_app
 from werkzeug.security import generate_password_hash
 
+from . import mail as post, privacy
+
 from .models import (db, Account, School, Membership, Room, Enrollment, Assignment, Sitting,
-                     Response, Study, Rating, Event, Audit, Definition, Ticket, Throttle)
-from .core import portal
-from .storage import publish, finish, expire_due
+                     Response, Study, Rating, Event, Audit, Definition)
+from .core import audit_text, portal
+from .storage import calculate, publish, expire_due
 from .builder import build
 from app.assessment.catalog import PAPERS
 from app.data.activities import DECKS
@@ -31,14 +33,81 @@ def provision(username, email, password):
     db.session.commit()
 
 
+def keep_erased():
+    """Erase again anything a restored backup brought back, then bring the list kept outside the database up to date."""
+    path = current_app.config["ERASURE_LEDGER"]
+    if not path:
+        return None
+    again = privacy.reapply(privacy.read_ledger(path))
+    privacy.write_ledger(path)
+    return again
+
+
 @portal.cli.command("maintenance")
 def maintenance():
-    expire_due(Sitting.query.filter(Sitting.student_id.is_not(None)))
-    for row in Sitting.query.filter(Sitting.student_id.is_(None), Sitting.started < time()-86400).limit(1000):
-        db.session.delete(row)
-    for model in (Ticket, Throttle):
-        model.query.filter(model.expires < time()).delete()
+    """Close overdue tests, send waiting mail and apply the retention policies. Safe to repeat."""
+    results, failed = {}, []
+    # Erased accounts come first, so a restored backup is corrected before anything else uses it.
+    for name, job in (("erased_again", keep_erased),
+                      ("tests", lambda: expire_due(Sitting.query.filter(Sitting.student_id.is_not(None)))),
+                      ("cleaned", privacy.clean), ("mail", post.drain)):
+        try:
+            results[name] = job()
+        except Exception as error:
+            # One fault must not stop the other jobs. Values could hold personal data, so only the type is reported.
+            db.session.rollback()
+            current_app.logger.error("Maintenance step %s failed (%s)", name, type(error).__name__)
+            failed.append(name)
+    privacy.beat("maintenance-failed" if failed else "maintenance", failed or results.get("cleaned"))
+    if failed:
+        raise click.ClickException("These steps failed: " + ", ".join(failed))
+
+
+@portal.cli.command("mail")
+@click.option("--watch", is_flag=True, help="Keep running and check every 15 seconds.")
+def send_mail(watch):
+    """Send the account mail that is due."""
+    while True:
+        try:
+            sent, failed = post.drain()
+            if sent or failed or not watch:
+                click.echo(f"{sent} sent, {failed} not sent.")
+        except Exception as error:
+            if not watch:
+                raise
+            db.session.rollback()
+            current_app.logger.error("Mail queue stopped (%s)", type(error).__name__)
+        db.session.remove()
+        if not watch:
+            return
+        sleep(15)
+
+
+@portal.cli.command("scrub")
+@click.option("--apply", "change", is_flag=True, help="Make the changes. Without it, only the counts are shown.")
+def scrub(change):
+    """Remove marks from old audit entries, and activity rows that earlier versions wrote."""
+    marked = [row for row in Audit.query.filter(db.or_(Audit.action.like("Released %"), Audit.action.like("% marking %")))
+              if audit_text(row.action) != row.action]
+    for row in marked if change else ():
+        row.action = audit_text(row.action)
+    events = Event.query.delete() if change else Event.query.count()
     db.session.commit()
+    click.echo(f"{len(marked)} audit entries with marks and {events} old activity rows "
+               + ("removed." if change else "found. Nothing was changed. Back up the database, then repeat with --apply."))
+
+
+@portal.cli.command("erasures")
+@click.argument("path", type=click.Path(dir_okay=False))
+@click.option("--apply", "change", is_flag=True, help="Erase the listed accounts again in this database.")
+def erasures(path, change):
+    """Write the list of erased accounts to PATH, or after restoring a backup, apply that list."""
+    if change:
+        if not os.path.exists(path):
+            raise click.UsageError("That file does not exist.")
+        click.echo(f"{privacy.reapply(privacy.read_ledger(path))} restored accounts erased again.")
+    else:
+        click.echo(f"{privacy.write_ledger(path, create=True)} entries written.")
 
 
 def sample():
@@ -151,7 +220,7 @@ def fixtures():
                 feedback = dict(scores={"q02.answer":1 if days>10 else 2},comment="Good use of units.")
                 row.marking = Mark(teacher_id=teacher.id, draft=feedback, released=feedback,final=False)
             db.session.add(row)
-            finish(row, content, answers(row))
+            calculate(row, content, answers(row))
     db.session.add(Audit(actor_id=teacher.id,action="Fictional MVP examples added"))
 
 

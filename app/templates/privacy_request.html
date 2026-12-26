@@ -1,0 +1,20 @@
+{% extends 'base.html' %}{% import 'tools.html' as t with context %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css') }}">{% endblock %}
+{% block page_class %}policy{% endblock %}
+{% block content %}
+{% if done %}<h1>We have your request</h1>
+<p>Your reference is <strong class="reference">{{ done }}</strong>. Keep it in case you contact us.</p>
+<p>If the email address matches the account, we have sent a private link to it. <strong>Open the link within 24 hours to confirm the request.</strong></p>
+<p>If no message arrives, the address may not match the account. We will still see the request, and may need to check who you are another way.</p>
+<p><a class="text-link" href="/">Back to home</a></p>
+{% else %}<h1>Make a privacy request</h1>
+<p>For a student’s account, a parent or legal guardian should fill this in. For your own teacher or administrator account, do it yourself.</p>
+<section class="identity">{% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+<form method="post">{{ t.csrf() }}
+<label><b>What would you like us to do?</b><select name="kind" required><option value="">Choose one</option>{% for key,label in kinds.items() %}<option value="{{ key }}" {{ 'selected' if request.form.get('kind')==key }}>{{ label }}</option>{% endfor %}</select></label>
+<label><b>Account username</b><input name="username" value="{{ request.form.get('username','') }}" maxlength="40" autocapitalize="none" spellcheck="false" autocomplete="off" required></label>
+<label><b>Contact email on the account</b><input name="email" type="email" value="{{ request.form.get('email','') }}" autocomplete="email" maxlength="254" required aria-describedby="email-note"{% if error and 'email' in error %} aria-invalid="true" autofocus{% endif %}><small id="email-note">We send a link here to confirm the request.</small></label>
+<label><b>Anything we should know (optional)</b><textarea name="details" rows="3" maxlength="1000" aria-describedby="details-note">{{ request.form.get('details','') }}</textarea><small id="details-note">Do not include passwords or copies of documents.</small></label>
+<button class="button large">Send Request</button></form>
+<p class="access-note">Read the <a class="text-link" href="{{ url_for('portal.privacy_notice') }}">privacy notice</a> first if you are not sure what we keep.</p></section>{% endif %}
+{% endblock %}

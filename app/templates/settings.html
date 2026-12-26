@@ -12,8 +12,8 @@
 {{ t.field('current','Current password','password') }}{{ t.field('password','New password','password') }}{{ t.field('confirm','Confirm new password','password') }}
 <div role="status" aria-live="polite"><small id="length-check">Use 12–128 characters</small><small id="match-check">Confirm your password</small></div>
 {{ t.submit('Change Password','security') }}</form></section>
-<section id="account-access"><header><h2>Account</h2><p>{{ 'How to close your account.' if kind=='student' else 'Close your account and sign out.' }}</p></header>
-<div>{% if kind=='student' %}<p>Ask your {{ 'school administrator' if current_user.managed_by else 'guardian' }} to contact the platform administrator to deactivate your account.</p>
-{% else %}{% if kind=='teacher' %}<p>Deactivation ends your sessions and blocks sign-in. Your resources and student records are kept. Release outstanding marks and archive active classrooms first.</p>{% endif %}
+<section id="account-access"><header><h2>Privacy and account</h2><p>{{ 'Your data and how to close your account.' if kind=='student' else 'Your data, and closing your account.' }}</p></header>
+<div><p>{% if kind=='student' %}Your parent or guardian{{ ', or your school,' if current_user.managed_by }} can ask us to show, correct or delete your data, or to close your account.{% else %}You can ask for a copy of your data, a correction or deletion.{% endif %} <a href="{{ url_for('portal.privacy_request') }}">Make a privacy request</a> or <a href="{{ url_for('portal.privacy_notice') }}">read the privacy notice</a>.</p>
+{% if kind!='student' %}{% if kind=='teacher' %}<p>Deactivation ends your sessions and blocks sign-in. Your resources and student records are kept. Release outstanding marks and archive active classrooms first.</p>{% endif %}
 <details><summary>Deactivate account</summary><form method="post" class="stack">{{ t.csrf() }}{{ t.field('current','Current password','password') }}<label><input type="checkbox" name="deactivate" value="yes" required> End my access and sign out everywhere</label><button class="button danger" name="action" value="deactivate">Deactivate Account</button></form></details>{% endif %}</div></section>
 </div>{% endblock %}

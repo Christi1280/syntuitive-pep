@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/' ~ name ~ '.css') }}">
   {% endfor %}
   <script defer src="{{ url_for('static', filename='js/flashcards.js') }}"></script>
+  {% if current_user.is_authenticated %}<script defer src="{{ url_for('static', filename='js/session.js') }}"></script>{% endif %}
 </head>
 {% set back = "/builder/" ~ preview if preview else url_for('practice.flashcards', subject=deck.subject) %}
 <body class="study {{ deck.subject }}" data-deck="{{ deck.id }}" data-version="{{ deck.version }}">
@@ -24,6 +25,7 @@
     <progress class="visually-hidden" id="flash-progress" aria-label="Reviewed cards" value="0" max="{{ cards|length }}"></progress>
     <div class="stones" id="stones" aria-hidden="true"></div>
   </section>
+  <p class="round-note" id="round-note" role="status" hidden></p>
   <div id="round">
     <button class="flashcard" id="flashcard" aria-pressed="false">
       <span class="face"><span class="flashcard-label">Question</span><span class="flashcard-text" id="question"></span><span class="flashcard-hint">Tap to reveal the answer</span></span>
@@ -33,7 +35,7 @@
       <button class="button secondary" id="flash-previous">Previous</button>
       <button id="again" class="button" disabled>Needs Practice</button>
       <button id="got" class="button" disabled>Got It!</button>
-      <button class="button secondary" id="flash-next"><span>Next</span></button>
+      <button class="button secondary" id="flash-next">Next</button>
     </div>
   </div>
   <section id="complete" hidden>
@@ -43,7 +45,7 @@
     <button class="button secondary" id="repeat">Study Again</button>
     <a class="text-link" href="{{ back }}">Return to Flashcards</a>
   </section>
-  <p class="tally"><span class="got">Got It <b id="known">0</b></span><span class="again">Needs Practice <b id="practice">0</b></span><span>Not yet rated <b id="unrated">{{ cards|length }}</b></span><button class="text-link" id="restart">Restart</button></p>
+  <p class="tally"><span class="got">Got It <b id="known">0</b></span><span class="again">Needs Practice <b id="practice">0</b></span><span>Not yet rated <b id="unrated">{{ cards|length }}</b></span><button class="text-link" id="next-unrated">Go to an unrated card</button><button class="text-link" id="restart">Restart</button></p>
   <footer class="study-foot">
   {% if sync %}
     <p id="overall"></p>

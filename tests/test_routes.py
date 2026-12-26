@@ -2,7 +2,6 @@ import os
 import re
 import unittest
 from html.parser import HTMLParser
-from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import urlparse
 
@@ -282,24 +281,6 @@ class MvpRouteTests(unittest.TestCase):
         self.assertEqual(correct["p2-q4c"], "A")
         self.assertEqual(correct["p4-q6b"], "A")
 
-    def test_practice_script_keeps_navigation_scoring_and_retake_handlers(self):
-        script_path = Path(__file__).parents[1] / "app" / "static" / "js" / "practice.js"
-        script = script_path.read_text(encoding="utf-8")
-        for interaction in (
-            'previous.addEventListener("click"',
-            'next.addEventListener("click"',
-            'button.addEventListener("click"',
-            'submit.addEventListener("click"',
-            'retry.addEventListener("click"',
-            "currentIndex -= 1",
-            "currentIndex += 1",
-            "score += 1",
-            "Your score:",
-            'classList.remove("selected", "correct", "wrong")',
-        ):
-            with self.subTest(interaction=interaction):
-                self.assertIn(interaction, script)
-
     def test_other_grade_and_subject_practice_pages_remain_available(self):
         for grade, subject in ((4, "literacy"), (5, "mathematics"), (6, "ability-test")):
             self.post_grade({"grade": str(grade)}).close()
@@ -369,7 +350,7 @@ class MvpRouteTests(unittest.TestCase):
         for path in (
             "/static/css/styles.css",
             "/static/js/flashcards.js",
-            "/static/js/practice.js",
+            "/static/js/session.js",
             "/static/images/assessment/baker-town-map.png",
             "/static/images/assessment/trips-per-day.png",
             "/static/images/assessment/car-seating.png",

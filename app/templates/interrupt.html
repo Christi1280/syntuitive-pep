@@ -1,0 +1,8 @@
+{% extends 'portal.html' %}{% import 'tools.html' as t with context %}{% import 'faculty_tools.html' as f %}{% block panel %}
+<header class="page-head"><div><h1>Students are still working on this</h1>{% if question.changed %}<p>More students started since you were asked. Check the new numbers.</p>{% endif %}</div></header>
+<section class="attention interrupt">
+<p><strong>{{ f.count(question.students,'student') }}</strong> {{ 'has' if question.students==1 else 'have' }} unfinished work: {% if question.tests %}{{ f.count(question.tests,'test') }}{% endif %}{{ ' and ' if question.tests and question.rounds }}{% if question.rounds %}{{ f.count(question.rounds,'flashcard round') }}{% endif %}.</p>
+<p>{{ question.consequence }} Completed work, marks and feedback stay in history.</p>
+<form method="post" class="actions">{{ t.csrf() }}{% for name,value in fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}<input type="hidden" name="confirmed" value="{{ question.confirmed }}">
+<a class="button" href="{{ back }}">Keep Things as They Are</a><button class="button secondary danger" name="action" value="{{ action }}" data-asks>{{ question.label }}</button></form></section>
+{% endblock %}

@@ -13,7 +13,7 @@ from app.assessment.catalog import PAPERS, available_paper
 from app.assessment.results import report
 from app.assessment.scoring import mark_question
 from app.data.nsc import classification, TOPICS
-from .core import record, student
+from .core import student
 from .models import db, Definition, Edition, Sitting, Response, Withdrawal
 
 
@@ -107,21 +107,12 @@ def calculate(row, paper, responses):
     row.result["automatic"] = automatic
 
 
-def finish(row, paper, responses):
-    calculate(row, paper, responses)
-    if row.student_id:
-        record(row.student_id, "Submitted " + paper["title"])
-        if row.assignment_id:
-            from .models import Room, Assignment
-            room = db.session.get(Room, db.session.get(Assignment, row.assignment_id).room_id)
-            record(room.owner_id, "Submission received in " + room.title, True)
-
-
 def expire_due(query):
-    rows = query.filter(Sitting.completed.is_(None), Sitting.deadline <= time()).with_for_update().all()
+    rows = query.filter(Sitting.completed.is_(None), Sitting.deadline <= time()).order_by(
+        Sitting.id).with_for_update(of=Sitting).all()
     for row in rows:
         row.completed, row.expired = row.deadline, True
-        finish(row, restore(row.edition), answers(row))
+        calculate(row, restore(row.edition), answers(row))
     if rows:
         db.session.commit()
 
@@ -148,8 +139,6 @@ class DatabaseStore:
                           started=now, deadline=deadline, edition_id=edition.id,
                           assignment_id=assignment.id if assignment else None)
             db.session.add(row)
-            from .titles import title
-            record(uid, "Started " + title(edition.snapshot))
             db.session.commit()
             return row.token
 
@@ -170,9 +159,12 @@ class DatabaseStore:
                 return
             paper = restore(row.edition)
             slug = paper["id"]
-            if slug in PAPERS and (not available_paper(slug) or db.session.get(Withdrawal, slug)):
+            overdue = row.deadline is not None and now >= row.deadline
+            # Withdrawing a paper closes unfinished attempts. Finished ones keep their own edition, marks and solutions.
+            if row.completed is None and not overdue and slug in PAPERS and (
+                    not available_paper(slug) or db.session.get(Withdrawal, slug)):
                 abort(404)
-            if row.assignment_id and row.completed is None:
+            if row.assignment_id and row.completed is None and not overdue:
                 from .rooms import authorized_assignment
                 authorized_assignment(row.assignment_id, uid, starting=False)
             state = Attempt(owner, slug, row.started, row.deadline, answers(row), row.completed,
@@ -200,5 +192,5 @@ class DatabaseStore:
                     row.answers.append(a)
                 a.values_map, a.flagged, a.revision = values, key in state.flags, state.revisions.get(key, 0)
             if row.completed is not None:
-                finish(row, paper, state.responses)
+                calculate(row, paper, state.responses)
             db.session.commit()

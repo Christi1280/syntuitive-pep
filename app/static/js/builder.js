@@ -291,6 +291,10 @@
     }
   }
   suggest();
+  // Enter in a one-line field would press Preview and leave the editor.
+  form.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && event.target.matches('input:not([type=checkbox],[type=radio])')) event.preventDefault();
+  });
   document.querySelector('#add').onclick = () => { add(); active=list.lastElementChild; label(); form.dispatchEvent(new Event("input")); active.querySelector('[name=prompt]').focus(); };
   if (cards) {
     const append = () => document.getElementById('add').click();
@@ -385,10 +389,7 @@
     if (!cards) data.minutes = Number(data.minutes);
     data.questions = [...list.children].map(serialize);
     form.elements.data.value = JSON.stringify(data);
-    if (event.submitter.value==='publish') {
-      const warning = document.getElementById('share-warning').textContent;
-      if (warning && !confirm(warning+' Continue?')) { event.preventDefault(); return; }
-      dialog.close();
-    }
+    // The dialog has already said what changes. The server asks again if students are in the middle of something.
+    if (event.submitter.value==='publish') dialog.close();
   };
 })();

@@ -1,8 +1,10 @@
 <!doctype html>
 {% from 'symbols.html' import symbol %}
 {# Account access fills the page with its own scene. #}
-{% set bare=request.endpoint in ('portal.login','portal.register','portal.recover','portal.ticket') %}
-{% set shell=current_user.is_authenticated and not bare and request.blueprint in ('portal','assessment','practice') %}
+{% set bare=request.endpoint in ('portal.login','portal.register','portal.recover','portal.ticket','portal.contact') %}
+{# Privacy pages look the same to everyone, because the reader may not be the person logged in. #}
+{% set public=request.endpoint in ('portal.privacy_notice','portal.privacy_request','portal.privacy_confirm','portal.privacy_export') %}
+{% set shell=current_user.is_authenticated and not bare and not public and request.blueprint in ('portal','assessment','practice') %}
 {% set home=shell and request.endpoint=='portal.dashboard' and panel=='home' %}
 {# Editors and marking keep their own sticky actions, so the phone dock stays out of their way. #}
 {% set docked=shell and current_user.role in ['student','teacher'] and request.blueprint=='portal' and request.endpoint not in ['portal.builder','portal.mark'] %}
@@ -16,10 +18,11 @@
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/branding/syntech-icon.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
   {% block page_styles %}{% endblock %}
-  {% if shell %}<link rel="stylesheet" href="/static/css/workspace.css"><script src="/static/js/workspace.js" defer></script>
-  {% if current_user.role!='student' and request.blueprint=='portal' %}<link rel="stylesheet" href="/static/css/faculty.css">{% endif %}
-  {% if home %}<link rel="stylesheet" href="/static/css/dashboard.css">{% endif %}
-  {% elif not bare %}<script src="/static/js/site.js" defer></script>{% endif %}
+  {% if current_user.is_authenticated %}<script src="{{ url_for('static', filename='js/session.js') }}" defer></script>{% endif %}
+  {% if shell %}<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css') }}"><script src="{{ url_for('static', filename='js/workspace.js') }}" defer></script>
+  {% if current_user.role!='student' and request.blueprint=='portal' %}<link rel="stylesheet" href="{{ url_for('static', filename='css/faculty.css') }}">{% endif %}
+  {% if home %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endif %}
+  {% elif not bare %}<script src="{{ url_for('static', filename='js/site.js') }}" defer></script>{% endif %}
 </head>
 <body class="{% block body_class %}{% endblock %}{{ ' workspace' if shell }}{{ ' teacher-shell' if shell and current_user.role=='teacher' and request.blueprint=='portal' }}{{ (' learner' if current_user.role=='student' else ' staff') if shell }}{{ ' at-home' if home }}{{ ' docked' if docked }}">
   {% set pages = [('Practice Tests', 'practice.practice'), ('Flashcards', 'practice.flashcards'), ('Games', 'practice.game')] %}
@@ -60,7 +63,7 @@
     </div>
   </header>
   {% endif %}<main class="page {% block page_class %}{% endblock %}" id="main-content" tabindex="-1">
-    {% for message in get_flashed_messages() %}<p role="status" class="account-alert">{{ message }}</p>{% endfor %}
+    {% for kind,message in get_flashed_messages(with_categories=true) %}<p role="{{ 'alert' if kind=='error' else 'status' }}" class="account-alert{{ ' error' if kind=='error' }}">{{ message }}</p>{% endfor %}
     {% block content %}{% endblock %}
   </main>
   {% if not shell and not bare %}<footer class="site-footer">
@@ -89,6 +92,7 @@
         <a href="/register">Sign Up</a>
         <a href="/register?as=teacher">Teacher Sign Up</a>
         <a href="/recover">Recover Access</a>{% endif %}
+        <a href="{{ url_for('portal.privacy_notice') }}">Privacy</a>
       </nav>
       <div class="footer-credit"><p>Powered by Syntuitive</p><p>&copy; {{ copyright_year }} Syntuitive</p></div>
     </div>

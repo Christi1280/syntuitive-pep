@@ -1,5 +1,5 @@
 {% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
-{% macro grade(selected=6) %}<label>Grade<select name="grade">{% for g in [4,5,6] %}<option value="{{ g }}" {% if selected==g %}selected{% endif %}>Grade {{ g }}</option>{% endfor %}</select></label>{% endmacro %}
+{% macro grade(selected=6) %}<label>Grade<select name="grade"{% if selected is none %} required><option value="">Choose a grade</option{% endif %}>{% for g in [4,5,6] %}<option value="{{ g }}" {% if selected==g %}selected{% endif %}>Grade {{ g }}</option>{% endfor %}</select></label>{% endmacro %}
 {% macro field(name,label,kind='text',val='',required=true) %}<label>{{ label }}<input name="{{ name }}" type="{{ kind }}" value="{{ val }}" {% if required %}required{% endif %} {% if kind=='password' and name=='password' %}minlength="12" maxlength="128"{% endif %}></label>{% endmacro %}
 {# A length without a limit is a suggestion. Only a teacher can make the timer compulsory. #}
 {% macro length(p) %}{% if p.timing=='untimed' %}untimed{% elif p.timing=='timed' %}{{ p.minutes }}-minute time limit{% else %}about {{ p.minutes }} minutes{% endif %}{% endmacro %}

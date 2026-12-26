@@ -5,12 +5,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ heading }} | Syntech Academy</title>
-  <link rel="icon" type="image/png" href="/static/images/branding/syntech-icon.png">
-  <link rel="stylesheet" href="/static/css/styles.css">
-  <link rel="stylesheet" href="/static/css/public.css">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/branding/syntech-icon.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/public.css') }}">
 </head>
 <body class="lost">
-<header><a class="brand" href="/"><img src="/static/images/branding/syntech-logo-light.png" alt="Syntech Academy home" width="2172" height="724"></a></header>
+<header><a class="brand" href="/"><img src="{{ url_for('static', filename='images/branding/syntech-logo-light.png') }}" alt="Syntech Academy home" width="2172" height="724"></a></header>
 <main id="main-content">
   <h1>{{ heading }}</h1>
   <p>{{ message }}</p>
@@ -29,9 +29,6 @@
 <path fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="5 12" stroke-linecap="round" d="M560 372c90 60 230 30 220-60s-150-90-150 0 160 80 262-24"/>
 <g transform="translate(925 262) rotate(18)"><path fill="#fff" stroke="#4722a5" stroke-width="4" stroke-linejoin="round" d="m-38-26 96-20-53 68-11-30Z"/><path fill="#aa94f4" stroke="#4722a5" stroke-width="4" stroke-linejoin="round" d="m-6-8 64-38L5 22-1 5Z"/></g>
 </svg>
-<script>
-const back = document.getElementById('back');
-if (back && history.length > 1) { back.hidden = false; back.onclick = () => history.back(); }
-</script>
+<script src="{{ url_for('static', filename='js/error.js') }}"></script>
 </body>
 </html>

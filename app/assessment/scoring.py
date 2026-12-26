@@ -15,11 +15,33 @@ def decimal_value(value):
     return result
 
 
+def storable(text):
+    """PostgreSQL cannot read JSON holding NUL or half of a surrogate pair. One such answer would
+    break every query over the column, so leave those characters out."""
+    return text.replace("\x00", "").encode("utf-8", "ignore").decode("utf-8")
+
+
+APOSTROPHES = str.maketrans(dict.fromkeys("\u2018\u2019\u02bc\uff07", "'"))
+
+
+def comparable(field, text):
+    """The form in which a typed answer and an accepted answer are compared.
+
+    Phones type a curly apostrophe and computers a straight one, so the two count as the same character. Leaving one out
+    or putting it in the wrong place still matters. Questions about punctuation itself are compared exactly as written.
+    """
+    topic = field.get("topic") or ""
+    if not field.get("punctuation") and topic.rpartition(".")[2] not in ("punctuation", "possessive"):
+        text = text.translate(APOSTROPHES)
+    # Treat both sides alike, so an accepted answer written with a full stop still matches.
+    return " ".join(text.casefold().strip(" .").split())
+
+
 def normalize(field, values):
     if field["kind"] == "multiple":
         selected = set(values)
         return [key for key, _ in field["choices"] if key in selected] or None
-    value = values[0].strip() if values else ""
+    value = storable(values[0]).strip() if values else ""
     if not value:
         return None
     if field["kind"] in NUMERIC:
@@ -122,8 +144,8 @@ def mark_question(question, responses):
                         marks = min(maximum - 1, max(0, len(chosen & correct) - len(chosen - correct)))
             elif kind in {"short", "blank"}:
                 options = expected if isinstance(expected, tuple) else (expected,)
-                text = " ".join(submitted.casefold().strip(" .").split())
-                marks = maximum if text in [" ".join(option.casefold().split()) for option in options] else 0
+                text, *accepted = [comparable(field, item) for item in (submitted, *options)]
+                marks = maximum if text in accepted else 0
             else:
                 marks = maximum if submitted == expected else 0
             status = "Follow-through" if carried else "Correct" if marks == maximum else "Partial credit" if marks else "Incorrect"

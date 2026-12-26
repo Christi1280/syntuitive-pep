@@ -137,6 +137,8 @@ a.topic-row:hover { background: #F4F1FF; }
   .topic-group summary, .topic-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 18px; gap: .3rem .8rem; }
   .topic-row { padding-left: .8rem; }
   .skill-name, .topic-group .skill-rate { grid-column: 1 / 3; }
+  /* A locked row has no chevron, so the count would otherwise fall into its narrow column. */
+  .topic-group .skill-name + span { grid-column: 1; }
   .topic-group .skill-rate { justify-content: flex-start; }
   .topic-group svg { grid-area: 1 / 3; }
   .review-head { grid-template-columns: minmax(0, 1fr) auto; }

@@ -11,7 +11,8 @@ Thread(target=server.serve_forever,daemon=True).start()
 errors = []
 with sync_playwright() as pw:
     browser = pw.chromium.launch(channel="chrome",args=["--enable-unsafe-swiftshader"])
-    page = browser.new_page()
+    # wait_for_function needs eval. check_reliability_browser covers the security policy.
+    page = browser.new_page(bypass_csp=True)
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.on("dialog",lambda d:(errors.append(d.message),d.dismiss()))
     page.goto(f"http://127.0.0.1:{server.server_port}/game")

@@ -1,19 +1,21 @@
 import json
+from math import isfinite
 from secrets import token_hex
 from time import time
 
 from flask import abort, request, render_template, current_app
 from flask_login import current_user
 
-from app.assessment.scoring import decimal_value, mark_question
+from app.assessment.scoring import decimal_value, mark_question, storable
 from app.data.nsc import TOPICS, SUBJECTS
 from app.data.activities import SUBJECT_PAIRS
-from .core import role, portal, saved, value, audit, record
+from .core import role, portal, saved, value, audit
 from .models import db, Definition, Assignment, Sitting, Mark
-from .storage import publish, answers, restore, calculate
-from .rooms import teacher_room, distribute
-from .models import Room, Account
+from .storage import publish, answers, restore, calculate, digest_of, snapshot_of
+from .rooms import teacher_room, distribute, publications, settle, unfinished
+from .models import Room, Account, Edition
 from hashlib import sha256
+import re
 
 KINDS = {"choice":"Multiple choice", "boolean":"True or false", "multiple":"Select several",
          "number":"Number", "short":"Short text", "blank":"Fill in the blank", "written":"Written response"}
@@ -23,6 +25,15 @@ def clean(raw, size=500, required=True):
     if not isinstance(raw, str) or len(raw) > size or "\x00" in raw or (required and not raw.strip()):
         abort(400, "Check required text and field lengths.")
     return raw.strip()
+
+
+def readable(item):
+    """Check every value in a draft, including any the builder does not use, before it is stored as JSON."""
+    if isinstance(item, dict):
+        return all(readable(part) for pair in item.items() for part in pair)
+    if isinstance(item, list):
+        return all(map(readable, item))
+    return storable(item) == item if isinstance(item, str) else not isinstance(item, float) or isfinite(item)
 
 
 def build(data, slug):
@@ -130,8 +141,32 @@ def build_cards(data, slug):
     return deck
 
 
+def first_draft(cards):
+    """Create the draft for a page's first save, or find it if that save already arrived.
+
+    The page chooses the key, so a repeat after a lost reply, or two saves at once, reach one draft.
+    """
+    key = request.form.get("draft_key","")
+    slug = ("deck-" if cards else "custom-") + token_hex(12)
+    if not key:
+        doc = Definition(owner_id=current_user.id, slug=slug, title="")
+        db.session.add(doc)
+        return doc, True
+    if not re.fullmatch(r"[A-Za-z0-9_-]{16,64}", key):
+        abort(400)
+    if db.engine.dialect.name == "postgresql":
+        from sqlalchemy.dialects.postgresql import insert
+    else:
+        from sqlalchemy.dialects.sqlite import insert
+    created = db.session.scalar(insert(Definition).values(owner_id=current_user.id, slug=slug, title="", origin=key).on_conflict_do_nothing(
+        index_elements=["owner_id","origin"]).returning(Definition.id))
+    doc = Definition.query.filter_by(owner_id=current_user.id, origin=key).with_for_update().one()
+    if doc.archived or doc.slug.startswith("deck-") != bool(cards):
+        abort(409)
+    return doc, bool(created)
+
+
 def draft_digest(doc):
-    from .storage import snapshot_of, digest_of
     build_resource = build_cards if doc.slug.startswith("deck-") else build
     return digest_of(snapshot_of(build_resource(doc.draft,doc.slug)))
 
@@ -145,8 +180,6 @@ def builder(did):
     rooms = Room.query.filter_by(owner_id=current_user.id, archived=False).order_by(Room.title).limit(200).all()
     from .dashboards import eligible_rooms
     rooms = eligible_rooms(rooms)
-    from .rooms import publications
-    from .models import Edition
     versions = dict(publications().filter(Definition.id==did,Room.id.in_([r.id for r in rooms]))
                     .with_entities(Room.id,Edition.digest).all()) if doc else {}
     selected_rooms = set(versions)
@@ -155,26 +188,40 @@ def builder(did):
         if action not in {"publish","preview","save","duplicate","archive"} or (action=="archive" and not doc):
             abort(400)
         if doc and action == "archive":
+            links = [i for i, in publications().filter(Definition.id==did).with_entities(Assignment.id)]
+            if question := settle(links, "archive", f"/dashboard?view={'cards' if cards else 'tests'}" if request.form.get("stored")=="1" else f"/builder/{did}"):
+                return question
             doc.archived = True
             audit(f"Archived assessment {did}")
             return saved("Flashcard set archived." if cards else "Practice test archived.",view="cards" if cards else "tests")
         try:
             stored = doc and action in {"preview","duplicate"} and request.form.get("stored")=="1"
             data = doc.draft if stored else json.loads(value("data", 500000))
+            supported = readable(data)
         except (ValueError, RecursionError):
             abort(400)
+        if not supported:
+            abort(400, "Remove unsupported characters from the text.")
         if not doc or action == "duplicate":
-            doc = Definition(owner_id=current_user.id, slug=("deck-" if cards else "custom-") + token_hex(12))
-            db.session.add(doc)
+            doc, created = first_draft(cards)
+            if action == "duplicate" and not created:
+                # The copy was already made, and may have been edited since.
+                return saved("Draft saved.", "builder", did=doc.id)
         paper = (build_cards if cards else build)(data, doc.slug)
-        if not stored or action=="duplicate":
-            doc.draft, doc.title = dict(data, updated=time()), paper["title"]
-        db.session.flush()
         if action == "publish":
             selected = set(request.form.getlist("room"))
             allowed = {str(r.id) for r in rooms if r.grade == paper["grade"]}
             if not selected or not selected <= allowed:
                 abort(400, "Select your classrooms for this grade.")
+            digest = digest_of(snapshot_of(paper))
+            closing = [i for i,rid,shared in publications().filter(Definition.id==doc.id, Room.id.in_([r.id for r in rooms]))
+                       .with_entities(Assignment.id,Room.id,Edition.digest) if str(rid) not in selected or shared != digest]
+            if question := settle(closing, "update", f"/builder/{doc.id}"):
+                return question
+        if not stored or action=="duplicate":
+            doc.draft, doc.title = dict(data, updated=time()), paper["title"]
+        db.session.flush()
+        if action == "publish":
             edition = publish(paper, doc)
             distribute(doc, edition, {int(i) for i in selected}, managed={r.id for r in rooms})
             audit(f"Published assessment version {edition.id}")
@@ -191,7 +238,8 @@ def builder(did):
     current_digest = draft_digest(doc) if versions else None
     return render_template("builder.html", title="Flashcard Builder" if cards else "Practice Test Builder", cards=cards, selected_rooms=selected_rooms,
                            older=set(r for r,v in versions.items() if v!=current_digest), rooms=rooms, doc=doc, topics=TOPICS,
-                           subjects=SUBJECT_PAIRS, kinds=KINDS)
+                           subjects=SUBJECT_PAIRS, kinds=KINDS, draft_key=token_hex(16),
+                           working=bool(versions and unfinished([i for i, in publications().filter(Definition.id==did).with_entities(Assignment.id)])))
 
 
 def preview_resource(doc,paper,cards):
@@ -235,16 +283,15 @@ def mark(sid):
         if action == "release":
             if not mark.final or mark.draft != data:
                 abort(409, "Finalize these marks before releasing them.")
-            audit(f"Released {sid} from {(mark.released or {}).get('scores')} to {scores}")
+            # Marks belong to the classroom. The trail records that they were released, not what they were.
+            audit(f"Released {sid}")
             mark.released = data
             calculate(row, paper, responses)
-            record(row.student_id, "Results and feedback released for " + paper["title"], True)
-            record(current_user.id, "Marked " + paper["title"])
             mark.final = False
         else:
             mark.final = action == "finalize"
             mark.draft = data
-            audit(f"{action} marking {sid} {scores}")
+            audit(f"{action} marking {sid}")
         return saved("Marking updated.", "mark", sid=sid,back=request.args.get("back"))
     return render_template("mark.html", title="Manual Marking" if manual else "Assessment review", items=manual, room=room,
                            submission=row, review=items if not manual or request.args.get("review")=="1" else [],

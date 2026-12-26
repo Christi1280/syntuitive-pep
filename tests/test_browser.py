@@ -18,7 +18,13 @@ class BrowserTests(unittest.TestCase):
     def test_flashcards_and_practice(self):
         app = create_app(local=True)
         harness = Path(__file__).with_name("browser_interactions.html").resolve()
-        app.add_url_rule("/browser-checks", view_func=lambda: send_file(harness))
+
+        def checks():
+            # Only this page runs an inline script. The pages it opens keep the normal policy.
+            response = send_file(harness)
+            response.headers["Content-Security-Policy"] = "default-src 'self' 'unsafe-inline'"
+            return response
+        app.add_url_rule("/browser-checks", view_func=checks)
         server = make_server("127.0.0.1", 0, app, threaded=True)
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()

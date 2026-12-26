@@ -212,3 +212,7 @@
   .register table {border-spacing:3px 6px}
   .register small {font-size:.8rem}
 }
+/* Messages stop short of the account menu here too. */
+@media (min-width:961px) {
+  :is(.workspace, .at-home) .account-alert {margin-right:12.5rem}
+}

@@ -48,6 +48,12 @@ class Platform(unittest.TestCase):
         self.assertEqual(r.status_code, status, (path, r.data[:300]))
         return r
 
+    def interrupt(self, client, path, **data):
+        """Repeat an action after agreeing to close the unfinished work that the server lists."""
+        question = self.post(client, path, 409, **data).data.decode()
+        agreed = re.search(r'name="confirmed" value="([tc\d,]+)"', question)[1]
+        return self.post(client, path, confirmed=agreed, **data)
+
     def test_academy_refresh(self):
         with self.app.app_context():
             before = (Definition.query.count(),Sitting.query.count(),Study.query.count())
@@ -80,7 +86,7 @@ class Platform(unittest.TestCase):
         self.post(t,f"/classrooms/{rid}",action="approve",member=member)
         attempt = self.post(c,url,302).location
         self.assertEqual(c.get(attempt).status_code,200)
-        self.post(t,f"/builder/{did}",action="archive")
+        self.interrupt(t,f"/builder/{did}",action="archive")
         self.post(c,url,404)
         self.assertEqual(c.get(attempt).status_code,404)
 
@@ -207,7 +213,9 @@ class Platform(unittest.TestCase):
         link = urlsplit(self.app.extensions["outbox"][-1][1]).path
         self.post(c,"/login",401,**creds)
         self.post(c,link,400)
-        self.post(c,link,consent="on")
+        version = re.search(rb'name="version" value="([^"]+)"',c.get(link).data)[1].decode()
+        self.post(c,link,400,consent="on",version=version)
+        self.post(c,link,consent="on",version=version,guardian="Ana Lee",relationship="Parent")
         self.assertEqual(c.get(link).status_code,404)
         self.post(c,"/login",**creds)
         self.assertEqual(c.get("/dashboard").status_code,200)
@@ -239,7 +247,7 @@ class Platform(unittest.TestCase):
             ("ellis","/classrooms/1",404),("coach","/mark/1",404),
             ("independent","/classrooms/1",404),("principal","/mark/1",403)]:
             self.assertEqual(self.client(name).get(path).status_code,status,(name,path))
-        self.post(self.client("independent"),"/assignments/2/start",404)
+        self.post(self.client("independent"),"/resources/1/start",404)
 
     def test_cross_device(self):
         c = self.client("skye")
@@ -328,9 +336,11 @@ class Platform(unittest.TestCase):
         link = re.search(rb'/confirm/[A-Za-z0-9_-]+',setup.data)[0].decode()
         managed = self.client()
         self.post(managed,link,password=SECRET)
-        self.post(managed,"/login",username="alex4",password=SECRET)
+        # The school picks the start of the username and the digits after it are added, so it cannot test for taken names.
+        name = re.search(rb"Set password for (alex4-\d{4})<",setup.data)[1].decode()
+        self.post(managed,"/login",username=name,password=SECRET)
         with self.app.app_context():
-            uid = Account.query.filter_by(username="alex4").one().id
+            uid = Account.query.filter_by(username=name).one().id
         self.post(self.client("director"),"/school",404,action="recover",student=uid)
         self.post(p,"/school",200,action="recover",student=uid)
         self.assertEqual(managed.get("/dashboard").status_code,302)
@@ -740,7 +750,7 @@ class Platform(unittest.TestCase):
             path = self.post(c,f"/resources/{aid}/start",302,timer="on" if timing=="untimed" else "").location
             with self.app.app_context():
                 self.assertEqual(Sitting.query.filter_by(token=path.split("/")[-1]).one().deadline is not None,timing=="timed")
-            self.post(t,"/classrooms/1",action="unshare",link=aid)
+            self.interrupt(t,"/classrooms/1",action="unshare",link=aid)
             self.post(c,f"/resources/{aid}/start",404)
             with self.app.app_context():
                 self.assertTrue(Assignment.query.filter_by(room_id=rid,edition_id=db.session.get(Assignment,aid).edition_id,published=True).one())
@@ -790,7 +800,7 @@ class Platform(unittest.TestCase):
         self.assertEqual(c.get(path+"/review").status_code,200)
         self.assertIn(b"Class performance",t.get("/classrooms/1?tab=performance").data)
         doc["title"]="Second revision"
-        self.post(t,f"/builder/{did}",room=1,data=json.dumps(doc),action="publish")
+        self.interrupt(t,f"/builder/{did}",room=1,data=json.dumps(doc),action="publish")
         with patch("app.assessment.scoring.mark_question",side_effect=AssertionError("Regraded history")):
             self.assertIn(b"Grade 5 Mathematics",c.get(path+"/review").data)
         marks.update({"q02.answer":1,"comment":"Revised feedback"})

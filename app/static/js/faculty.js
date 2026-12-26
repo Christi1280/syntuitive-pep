@@ -181,21 +181,6 @@ if (finder) {
   results();
 }
 
-for (const opener of document.querySelectorAll('[data-open]')) {
-  const modal = document.getElementById(opener.dataset.open);
-  const open = () => {
-    if (!modal.open) modal.showModal();
-  };
-  opener.onclick=open;
-  for (const button of modal.querySelectorAll('[data-close]')) button.onclick=()=>modal.close();
-  if (location.hash==='#'+modal.id) window.addEventListener('load',open,{once:true});
-  modal.onclose=()=>{
-    if (location.hash==='#'+modal.id) history.replaceState(null,'',location.pathname+location.search);
-  };
-}
-for (const form of document.querySelectorAll('[data-update]')) {
-  form.onsubmit=()=>confirm('Replace the version in this class? Unfinished work will close. Completed results stay in history.');
-}
 const sorter = document.getElementById('sort-student');
 // Students who may need help come first. Those without a marked test follow by name.
 const average = row => row.dataset.average ? Number(row.dataset.average) : Infinity;

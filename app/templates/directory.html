@@ -1,4 +1,5 @@
 <header class="page-head"><h1>My Classrooms</h1>
+{% if paused %}<p class="paused-note" role="status">{{ paused|join(' and ') }} {{ 'is' if paused|length==1 else 'are' }} paused at the moment, so {{ 'its' if paused|length==1 else 'their' }} classrooms are closed. Your finished work is safe in <a href="?view=history">History</a>, and you can still practice on your own.</p>{% endif %}
 <p>{{ 'Open a classroom to find the tests and flashcards your teacher has shared.' if rooms else 'Join your class to get tests and flashcards from your teacher.' }}</p>
 <div class="actions"><button class="button" id="open-join" aria-haspopup="dialog">Join Classroom</button></div></header>
 <dialog id="join-room" aria-labelledby="join-title"><h2 id="join-title">Join Classroom</h2>
@@ -15,4 +16,4 @@
 <div class="actions"><a class="button" href="/classrooms/{{ r.id }}">View Classroom<span class="visually-hidden">: {{ r.title }}</span></a></div></article>
 {% endfor %}</div>
 {% elif not requests %}{{ ui.empty('Welcome! Join your first classroom with a code from your teacher.','rooms') }}{% endif %}
-{% if requests %}<section class="requests"><h2>Waiting to join</h2><ul>{% for r in requests %}<li><strong>{{ r.title }}</strong>{{ ui.state('Waiting for teacher approval') }}</li>{% endfor %}</ul></section>{% endif %}
+{% if requests %}<section class="requests"><h2>Waiting to join</h2><ul>{% for r in requests %}<li><strong>{{ r.title }}</strong>{{ ui.state('Waiting for teacher approval') }}<form method="post" action="/classrooms/{{ r.id }}/leave">{{ t.csrf() }}<input type="hidden" name="confirm" value="yes"><button class="quiet" aria-label="Cancel your request to join {{ r.title }}">Cancel Request</button></form></li>{% endfor %}</ul></section>{% endif %}
