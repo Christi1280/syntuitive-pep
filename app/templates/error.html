@@ -1,0 +1,37 @@
+{# Stands alone so it can render when the database or the signed-in shell cannot. #}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ heading }} | Syntech Academy</title>
+  <link rel="icon" type="image/png" href="/static/images/branding/syntech-icon.png">
+  <link rel="stylesheet" href="/static/css/styles.css">
+  <link rel="stylesheet" href="/static/css/public.css">
+</head>
+<body class="lost">
+<header><a class="brand" href="/"><img src="/static/images/branding/syntech-logo-light.png" alt="Syntech Academy home" width="2172" height="724"></a></header>
+<main id="main-content">
+  <h1>{{ heading }}</h1>
+  <p>{{ message }}</p>
+  <div class="lost-actions">
+    {% if code != 404 %}<button class="button large" type="button" id="back" hidden>Go Back</button>{% endif %}
+    <a class="button large{{ ' secondary' if code != 404 }}" href="{{ '/dashboard' if signed_in else '/' }}">{{ 'Go to Dashboard' if signed_in else 'Go to Home Page' }}</a>
+    {% if not signed_in and code == 404 %}<a class="button large secondary" href="/practice">Browse Practice Tests</a>{% endif %}
+  </div>
+  <small>Error {{ code }}</small>
+</main>
+<svg class="drift" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+<path fill="#d3c7ff" d="M0 330C180 250 330 300 520 220S820 60 1000 150s300 60 440 20v350H0Z"/>
+<path fill="#b5a2f6" d="M0 400C240 330 420 390 620 310S980 190 1160 270s200 60 280 40v210H0Z"/>
+<path fill="#7f64e3" d="M0 470C260 400 480 460 760 400s420-80 680-10v130H0Z"/>
+<path fill="#4b35a5" d="M0 505c300-40 620-10 860-24s420-12 580 14v25H0Z"/>
+<path fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="5 12" stroke-linecap="round" d="M560 372c90 60 230 30 220-60s-150-90-150 0 160 80 262-24"/>
+<g transform="translate(925 262) rotate(18)"><path fill="#fff" stroke="#4722a5" stroke-width="4" stroke-linejoin="round" d="m-38-26 96-20-53 68-11-30Z"/><path fill="#aa94f4" stroke="#4722a5" stroke-width="4" stroke-linejoin="round" d="m-6-8 64-38L5 22-1 5Z"/></g>
+</svg>
+<script>
+const back = document.getElementById('back');
+if (back && history.length > 1) { back.hidden = false; back.onclick = () => history.back(); }
+</script>
+</body>
+</html>

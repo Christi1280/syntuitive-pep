@@ -1,0 +1,14 @@
+{# Grades sit as index tabs on the sheet below, so choosing one turns to that section. #}
+{% macro head(title, intro, endpoint, grade, grades, token) %}
+<div class="library-head"><div class="band-inner">
+  <h1>{{ title }}</h1>
+  <p>{{ intro }}</p>
+  <form class="library-grades" method="post" action="{{ url_for('main.set_grade') }}" aria-label="Grade">
+    <input type="hidden" name="grade_csrf_token" value="{{ token }}">
+    <input type="hidden" name="return_to" value="{{ url_for(endpoint) }}">
+    {% for option in grades %}
+    <button type="submit" name="grade" value="{{ option }}"{% if option == grade %} aria-current="true"{% endif %}>Grade {{ option }}</button>
+    {% endfor %}
+  </form>
+</div></div>
+{% endmacro %}

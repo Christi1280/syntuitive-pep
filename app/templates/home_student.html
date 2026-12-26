@@ -1,51 +1,4 @@
-{# The trail plots real progress: one stone per card or question, up to twelve. #}
-{% macro scene(total=0,done=0,again=0,label='') %}
-{% set stops=[total,12]|min if total else 8 %}
-{% set reached=[[(done*stops/total)|round|int,1]|max if done else 0,stops]|min if total else 0 %}
-{% set tricky=[[(again*stops/total)|round|int,1]|max if again else 0,reached]|min if total else 0 %}
-<svg class="scene" viewBox="0 0 1208 480" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
-<circle cx="800" cy="92" r="44" fill="#ffcb61"/>
-<path fill="#fff" d="M590 150q0-15 23-13c6-34 53-30 55 1q25-3 25 12zM1078 142q0-12 18-10c5-27 42-24 44 1q20-2 20 9z"/>
-<path fill="#d3c7ff" d="M80 480C230 452 330 400 430 352S560 262 640 268 770 208 850 226 1010 120 1208 190V480Z"/>
-<path fill="#b5a2f6" d="M190 480C330 462 440 410 540 372S690 300 770 312 960 236 1208 262V480Z"/>
-<path fill="#7f64e3" d="M330 480C430 470 560 420 660 336S840 190 985 160C1050 184 1120 250 1208 268V480Z"/>
-<path fill="#6c50d2" d="M985 160C1050 184 1120 250 1208 268V480H900C960 430 930 350 958 296S974 204 985 160Z"/>
-<path fill="none" stroke="#a48ff0" stroke-width="20" stroke-linecap="round" d="M590 404C850 430 680 262 985 174"/>
-{% for i in range(stops) %}{% set t=i/stops %}{% set u=1-t %}
-<circle class="{{ 'got' if i<reached-tricky else 'again' if i<reached else 'next' if i==reached else 'ahead' }}" r="{{ (12-5*t)|round(1) }}"
- cx="{{ (590*u**3+2550*u*u*t+2040*u*t*t+985*t**3)|round(1) }}" cy="{{ (404*u**3+1290*u*u*t+786*u*t*t+174*t**3)|round(1) }}"/>{% endfor %}
-<g transform="translate(985 160)"><path d="M0 14v-56" stroke="#181934" stroke-width="4" stroke-linecap="round"/><path d="M-22-46v13q22 15 44 0v-13" fill="#181934"/><path d="M-42-54 0-72l42 18L0-36Z" fill="#181934"/><path d="M0-54l31 5v20" fill="none" stroke="#ffcb61" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="31" cy="-26" r="5" fill="#ffcb61"/></g>
-<path fill="#4b35a5" d="M420 480C560 474 660 466 760 470S1000 432 1208 446V480Z"/>
-<path fill="#74ae95" d="M1120 446c4-32 24-50 48-58-1 25-18 48-48 58m-3 1c-24-13-31-30-26-48 19 8 28 23 26 48M528 476c3-20 14-31 30-36-1 16-11 30-30 36m-2 0c-15-8-19-18-16-29 12 5 17 14 16 29"/>
-{% set t=reached/stops %}{% set u=1-t %}
-<g transform="translate({{ (590*u**3+2550*u*u*t+2040*u*t*t+985*t**3)|round(1) }} {{ (404*u**3+1290*u*u*t+786*u*t*t+174*t**3)|round(1) }})"><g class="plane">
-<path fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="4 8" stroke-linecap="round" d="M-74 0q24 14 44-20"/>
-<path fill="#fff" stroke="#4722a5" stroke-width="3" stroke-linejoin="round" d="m-30-52 74-16-41 52-8-23Z"/><path fill="#aa94f4" stroke="#4722a5" stroke-width="3" stroke-linejoin="round" d="m-5-39 49-29L1-29l-4 13Z"/></g>
-{% if label %}<g class="flag"><rect x="-{{ label|length*4.6+15 }}" y="22" width="{{ label|length*9.2+30 }}" height="32" rx="16" fill="#fff"/><text y="43.5" text-anchor="middle">{{ label }}</text></g>{% endif %}</g>
-</svg>
-{% endmacro %}
-
-{% macro link(p) %}{{ url_for('practice.study',deck_id=p.id,resource=p.link or none) if p.resource=='cards' else '/practice/attempts/' ~ p.token }}{% endmacro %}
-{% macro subject(p) %}{{ p.subject|replace('-',' ')|title }}{% endmacro %}
-{% macro progress(p) %}{% if p.resource=='cards' %}{{ p.reviewed }} of {{ p.cards|length }} cards reviewed{% else %}{{ p.answered }} of {{ p.questions|length }} questions answered{% endif %}{% endmacro %}
-
-{# Shape carries the kind of work: a test is a sheet of paper, flashcards are a stack. #}
-{% macro task(p) %}
-{% set cards=p.resource=='cards' %}{% set url=link(p) %}
-<article class="task {{ 'deck' if cards else 'sheet' }} {{ p.subject }}">
-<p class="task-kind">{{ symbol('math' if p.subject in ['numeracy','mathematics'] else 'book') }}{{ subject(p) }} {{ 'flashcards' if cards else 'test' }}</p>
-<h3>{{ p.title|short_title }}</h3>
-<p>{% if cards and p.reviewed %}{{ progress(p) }}{% elif p.token %}{{ progress(p) }}{% elif p.pending %}Your teacher is marking this{% elif p.score is defined %}Last final score {{ p.score }}%
-{% elif cards %}{{ p.cards|length }} card{{ 's' if p.cards|length!=1 }}{% else %}{{ p.questions|length }} question{{ 's' if p.questions|length!=1 }}, {{ 'untimed' if p.timing=='untimed' else p.minutes ~ ' minutes' }}{% endif %}</p>
-<div class="task-actions">{% if cards %}<a class="button" href="{{ url }}{{ '#again' if p.finished }}">{{ 'Study Again' if p.finished else 'Continue Studying' if p.updated else 'Start Studying' }}</a>
-{% elif p.token %}<a class="button" href="{{ url }}">Resume Test</a>
-{% elif p.link %}<form action="/resources/{{ p.link }}/start" method="post">{{ t.csrf() }}<button class="button">{{ 'Retake Test' if p.results else 'Start Test' }}</button>{% if p.timing not in ['timed','untimed'] %}<label><input type="checkbox" name="timer">Use a timer</label>{% endif %}</form>
-{% else %}<a class="button" href="/practice/papers/{{ p.id }}">{{ 'Retake Test' if p.results else 'Start Test' }}</a>{% endif %}
-{% if p.results %}<a href="/practice/attempts/{{ p.results }}/results">View Results</a>{% endif %}</div>
-</article>
-{% endmacro %}
-
-{% macro about(label,text) %}<details class="tip"><summary aria-label="About {{ label }}">{{ symbol('info') }}</summary><small>{{ text }}</small></details>{% endmacro %}
+{% from 'scene.html' import scene %}{% from 'task.html' import task,task_link,subject_name,progress_text with context %}
 
 {% set first=current_user.name.split()[0] %}
 {% set now=continuing[0] if continuing else none %}
@@ -55,17 +8,17 @@
 {% set total=(now.cards if cards else now.questions)|length %}{% set done=now.reviewed if cards else now.answered %}{% set left=total-done %}
 {{ scene(total,done,now.again if cards else 0,(left ~ (' card' if cards else ' question') ~ ('s' if left!=1) ~ ' to go') if left else 'Nearly there') }}
 <div class="climb-copy">
-<h1>Hi {{ first }}, ready to keep climbing?</h1>
+<h1>Hi {{ first }}, pick up where you left off</h1>
 <h2 id="climb-title">{{ now.title|short_title }}</h2>
-<p>{{ subject(now) }} {{ 'flashcards' if cards else 'practice test' }}{% if now.classroom %} from {{ now.classroom }}{% endif %}. {{ progress(now) }}.</p>
+<p>{{ subject_name(now) }} {{ 'flashcards' if cards else 'practice test' }}{% if now.classroom %} from {{ now.classroom }}{% endif %}. {{ progress_text(now) }}.</p>
 {% if cards and now.reviewed %}<ul class="stones"><li class="got">{{ now.got }} Got It</li><li class="again">{{ now.again }} Needs Practice</li></ul>{% endif %}
-<div class="climb-actions"><a class="button" href="{{ link(now) }}">{{ 'Continue Studying' if cards else 'Resume Test' }}</a>
-{% if cards and now.again %}<a href="{{ link(now) }}#weak">Review Difficult Cards</a>{% endif %}</div></div>
+<div class="climb-actions"><a class="button" href="{{ task_link(now) }}">{{ 'Continue Studying' if cards else 'Resume Test' }}</a>
+{% if cards and now.again %}<a href="{{ task_link(now) }}#weak">Review Difficult Cards</a>{% endif %}</div></div>
 {% else %}
 {{ scene(label='Start here') }}
 <div class="climb-copy">
 <h1>{{ 'Welcome back' if completed or reviewed else 'Welcome' }}, {{ first }}!</h1>
-<h2 id="climb-title">{{ 'Choose your next climb' if completed or reviewed else 'Take your first step' }}</h2>
+<h2 id="climb-title">{{ 'What will you practice next?' if completed or reviewed else 'Take your first step' }}</h2>
 <p>Learn a few ideas with flashcards, or see what you know with a Grade {{ current_user.grade }} practice test.</p>
 <div class="climb-actions"><a class="button" href="?view=cards">Choose Flashcards</a><a class="button secondary" href="?view=tests">Choose a Test</a></div></div>
 {% endif %}
@@ -76,8 +29,8 @@
 {% if continuing|length>1 %}
 <section class="unfinished"><h2>Also in progress</h2>
 {% macro row(p) %}{% set cards=p.resource=='cards' %}{% set total=(p.cards if cards else p.questions)|length %}{% set done=p.reviewed if cards else p.answered %}
-<a class="pick-up" href="{{ link(p) }}"><span class="place {{ p.resource }}">{{ symbol(p.resource) }}</span><span class="pick-title"><strong>{{ p.title|short_title }}</strong><small>{{ progress(p) }}</small></span>
-<progress value="{{ done }}" max="{{ total }}" aria-hidden="true"></progress><span class="pick-go">{{ 'Continue' if cards else 'Resume' }}</span></a>{% endmacro %}
+<a class="pick-up" href="{{ task_link(p) }}"><span class="place {{ p.resource }}">{{ symbol(p.resource) }}</span><span class="pick-title"><strong>{{ p.title|short_title }}</strong><small>{{ progress_text(p) }}</small></span>
+{% if done %}<progress value="{{ done }}" max="{{ total }}" aria-hidden="true"></progress>{% else %}<span></span>{% endif %}<span class="pick-go">{{ 'Continue' if cards else 'Resume' }}</span></a>{% endmacro %}
 {% for p in continuing[1:4] %}{{ row(p) }}{% endfor %}
 {% if continuing|length>4 %}<details class="other-work"><summary>More in progress</summary>{% for p in continuing[4:7] %}{{ row(p) }}{% endfor %}</details>{% endif %}
 </section>
@@ -85,14 +38,14 @@
 <section class="score-card" aria-labelledby="progress-title">
 <header><h2 id="progress-title">My Progress</h2><a href="?view=analytics">See details</a></header>
 <div class="score-line">
-<div class="ten-frame" aria-hidden="true">{% for i in range(10) %}<i style="--fill:{{ [[((average or 0)-i*10)*10,0]|max,100]|min|round }}%"></i>{% endfor %}</div>
-<div><strong{% if average is none %} class="ungraded"{% endif %}>{{ average|string ~ '%' if average is not none else 'No graded tests yet' }}</strong><span>Average test score {{ about('Average test score','Average of final scores, including retakes. Tests awaiting marks are left out.') }}</span></div></div>
-<dl><div><dt>Tests completed {{ about('Tests completed','All submitted tests, including those waiting for marks.') }}</dt><dd>{{ completed }}</dd></div>
-<div><dt>Flashcards reviewed {{ about('Flashcards reviewed','A card counts once each round you rate it.') }}</dt><dd>{{ reviewed }}</dd></div></dl>
+{{ ui.ten_frame(average) }}
+<div><strong{% if average is none %} class="ungraded"{% endif %}>{{ average|percent if average is not none else 'No graded tests yet' }}</strong><span>Average test score {{ ui.about('Average test score','Average of final scores, including retakes. Tests awaiting marks are left out.') }}</span></div></div>
+<dl><div><dt>Tests completed {{ ui.about('Tests completed','All submitted tests, including those waiting for marks.') }}</dt><dd>{{ completed }}</dd></div>
+<div><dt>Cards rated, with repeats {{ ui.about('Cards rated','A card counts once each round you rate it.') }}</dt><dd>{{ reviewed }}</dd></div></dl>
 </section>
 </div>
 
-<section class="from-teacher"><header><h2>From Your Teacher</h2><a href="?view=rooms{{ '&join=open' if not rooms }}"{% if rooms %} aria-label="See all classroom resources"{% endif %}>{{ 'See all' if rooms else 'Join Classroom' }}</a></header>
+<section class="from-teacher"><header><h2>From your teacher</h2><a href="?view=rooms{{ '&join=open' if not rooms }}"{% if rooms %} aria-label="See all classroom resources"{% endif %}>{{ 'See all' if rooms else 'Join Classroom' }}</a></header>
 {% if shared %}<div class="tasks">{% for p in shared[:3] %}{{ task(p) }}{% endfor %}</div>
 {% else %}<p class="quiet-note">{{ 'Tests and flashcards your teacher shares will appear here.' if rooms else 'Have a class code? Join your classroom to get tests and flashcards from your teacher.' }}</p>{% endif %}</section>
 

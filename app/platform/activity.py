@@ -13,6 +13,18 @@ from .models import db, Assignment, Edition, Sitting, Study, Rating, Account, Ro
 
 DAY = 86400
 
+# Internal learning indicators for a classroom's own teacher. They are not official PEP levels.
+TESTS_NEEDED = 3
+LEVELS = ((80, "Performing well"), (60, "Making progress"), (0, "Needs support"))
+NO_LEVEL = "Insufficient data"
+
+
+def standing(total, count):
+    """Describe the average for a number of different tests. The level follows the average as displayed."""
+    average = round(total/count,1) if count else None
+    level = NO_LEVEL if count < TESTS_NEEDED else next(name for least,name in LEVELS if average >= least)
+    return dict(average=average, count=count, level=level)
+
 
 def midnight():
     return int((time()-18000)//DAY)*DAY+18000
@@ -69,7 +81,7 @@ def marking_piles(query):
 
 
 def register(ids, days=14):
-    """Count the students who practised in each classroom on each of the last days."""
+    """Count the students who practiced in each classroom on each of the last days."""
     start = midnight()-(days-1)*DAY
     present = defaultdict(set)
     for model,col in [(Sitting,db.func.coalesce(Sitting.completed,Sitting.started)),(Study,Study.updated)]:
@@ -258,7 +270,26 @@ def performance(ids, student=None, queue=False, preview=False):
         complete = tests.filter(Sitting.completed.is_not(None))
         score = Sitting.result["stats"]["score"].as_float()
         count,final,average = complete.with_entities(db.func.count(),db.func.count(score),db.func.avg(score)).one()
+        # Indicators use the latest eligible attempt at each test. An attempt is eligible once it is submitted
+        # with at least one answer and no marks pending. Editions of one definition are versions of the same test.
+        latest = complete.filter(~pending,Sitting.result["stats"]["attempted"].as_integer()>0).with_entities(
+            Assignment.room_id,Sitting.student_id,Edition.snapshot["subject"].as_string().label("subject"),
+            score.label("score"),db.func.row_number().over(
+                partition_by=(Assignment.room_id,Sitting.student_id,Edition.definition_id),
+                order_by=(Sitting.completed.desc(),Sitting.id.desc())).label("pos")).subquery()
+        group = (latest.c.room_id,latest.c.student_id,latest.c.subject)
+        graded = defaultdict(dict)
+        for rid,uid,key,total,n in db.session.query(*group,db.func.sum(latest.c.score),db.func.count()).filter(
+                latest.c.pos==1).group_by(*group):
+            graded[rid,uid][key] = (total,n)
+        def levels(rid, uid):
+            parts = graded.get((rid,uid),{})
+            whole = standing(sum(t for t,_ in parts.values()),sum(n for _,n in parts.values()))
+            keys = [subject] if subject in choices else choices
+            return dict(whole,subjects=[(key,standing(*parts.get(key,(0,0)))) for key in keys])
+        data.update(levels=LEVELS,tests_needed=TESTS_NEEDED,no_level=NO_LEVEL)
         if student:
+            data["standing"] = levels(ids[0],student)
             data["finished"] = set()
             for query in (complete, studies.filter(Study.completed.is_not(None))):
                 data["finished"].update(i for i, in query.with_entities(Assignment.id).distinct())
@@ -266,9 +297,9 @@ def performance(ids, student=None, queue=False, preview=False):
             learners = db.session.query(Room.id,Room.title,Account.id,Account.name).select_from(Room).join(
                 Enrollment,Enrollment.room_id==Room.id).join(Account,Account.id==Enrollment.student_id).filter(
                 Room.id.in_(ids),Enrollment.status=="active").order_by(Account.name,Room.title).all()
-            scores = {(rid,uid):(n,round(avg,1) if avg is not None else None,last)
-                for rid,uid,n,avg,last in tests.with_entities(Assignment.room_id,Sitting.student_id,
-                db.func.count(Sitting.completed),db.func.avg(score),
+            scores = {(rid,uid):(n,last)
+                for rid,uid,n,last in tests.with_entities(Assignment.room_id,Sitting.student_id,
+                db.func.count(Sitting.completed),
                 db.func.max(db.func.coalesce(Sitting.completed,Sitting.started))).group_by(
                     Assignment.room_id,Sitting.student_id)}
             cards = {(rid,uid):(n,last) for rid,uid,n,last in studies.with_entities(
@@ -278,9 +309,9 @@ def performance(ids, student=None, queue=False, preview=False):
             for rid,title,uid,name in learners:
                 if subject and (rid,uid) not in scores and (rid,uid) not in cards:
                     continue
-                n,avg,last = scores.get((rid,uid),(0,None,0))
+                n,last = scores.get((rid,uid),(0,0))
                 rounds_done,updated = cards.get((rid,uid),(0,0))
-                data["roster"].append((rid,title,uid,name,n,avg,rounds_done,max(last,updated)))
+                data["roster"].append((rid,title,uid,name,n,levels(rid,uid),rounds_done,max(last,updated)))
             data["enrolled_count"] = len({row[2] for row in learners})
         data.update(chart=activity(tests,studies,"all"),analytics=insights(complete.options(
             raiseload(Sitting.answers),raiseload(Sitting.marking)).order_by(Sitting.completed.desc()).limit(100).all()),

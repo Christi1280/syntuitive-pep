@@ -1,33 +1,13 @@
 {% extends 'portal.html' %}{% import 'tools.html' as t with context %}{% from 'symbols.html' import symbol %}
 {% import 'components.html' as ui with context %}
 {% block panel %}
-{% if current_user.role=='teacher' %}{% include 'teacher.html' %}{% else %}
-{% macro summary() %}
-<div class="metrics">
-{{ ui.metric('tests',completed,'Tests completed','All submitted tests, including those waiting for marks.') }}
-{{ ui.metric('analytics',average|string ~ '%' if average is not none else 'No graded tests yet','Average test score','Average of final scores, including retakes. Tests awaiting marks are left out.') }}
-{{ ui.metric('cards',reviewed,'Flashcards reviewed','A card counts once each round you rate it.') }}
-{% if panel=='analytics' %}{{ ui.metric('history',rounds,'Flashcard rounds completed','Finished flashcard rounds, including focused reviews.') }}{% endif %}
-</div>
-{% endmacro %}
-{% if panel=='home' %}
-{% include 'home_student.html' %}
+{% if current_user.role=='teacher' %}{% include 'teacher.html' %}
+{% elif panel=='home' %}{% include 'home_student.html' %}
 {% elif panel in ['tests','cards'] %}
-<p class="lead">{{ 'Prepare for PEP with a practice test. Choose a subject and work at your own pace.' if panel=='tests' else 'Practice recalling key ideas. Flip each card and mark what you want to review.' }}</p>
+<header class="page-head"><h1>{{ title }}</h1>
+<p>{{ 'Choose a test and work at your own pace. You can leave and come back before you submit.' if panel=='tests' else 'Turn each card over, then sort it into Got It or Needs Practice.' }}</p></header>
 {% include 'library.html' %}
 {% elif panel=='history' %}{% include 'history.html' %}
-{% elif panel=='analytics' %}
-{{ summary() }}{{ ui.chart(chart) }}{{ ui.insights(analytics,performance_grade) }}
-<h2>Flashcard Progress</h2>
-<p>These are your own ratings, not test scores. Each available card counts once across rounds.</p>
-<div class="metrics self-ratings">{{ ui.metric('cards',knowledge.total,'Cards rated') }}{{ ui.metric('analytics',knowledge.got,'Got It') }}{{ ui.metric('history',knowledge.again,'Needs Practice') }}</div>
-{% if knowledge.total %}
-{% set percent=(100*knowledge.got/knowledge.total)|round(1) %}
-<section class="distribution">
-<div class="segments" aria-hidden="true"><i style="width:{{ percent }}%"></i><i style="width:{{ 100-percent }}%"></i></div>
-<div class="line"><span>Got It · {{ knowledge.got }} ({{ percent }}%)</span><span>Needs Practice · {{ knowledge.again }} ({{ (100-percent)|round(1) }}%)</span>
-{% if knowledge.again %}<a href="?view=cards&review=weak">Review Difficult Cards</a>{% endif %}</div></section>
-{% endif %}
-<h3>Recently Studied</h3><div class="tiles">{% for p in recent_sets[:6] %}{{ ui.resource(p,false,true) }}{% else %}{{ ui.empty('Rate cards as you study to see your progress.','cards') }}{% endfor %}</div>
-{% elif panel=='rooms' %}{% include 'directory.html' %}
-{% endif %}{% endif %}{% endblock %}
+{% elif panel=='analytics' %}{% include 'progress_student.html' %}
+{% elif panel=='rooms' %}{% include 'directory.html' %}{% endif %}
+{% endblock %}

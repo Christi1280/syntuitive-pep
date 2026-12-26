@@ -1,0 +1,26 @@
+{# The trail plots real progress: one stone per card or question, up to twelve. #}
+{% macro scene(total=0,done=0,again=0,label='') %}
+{% set stops=[total,12]|min if total else 8 %}
+{% set reached=[[(done*stops/total)|round|int,1]|max if done else 0,stops]|min if total else 0 %}
+{% set tricky=[[(again*stops/total)|round|int,1]|max if again else 0,reached]|min if total else 0 %}
+<svg class="scene" viewBox="0 0 1208 480" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
+<circle class="sun" cx="800" cy="92" r="44" fill="#ffcb61"/>
+<path class="cloud" fill="#fff" d="M590 150q0-15 23-13c6-34 53-30 55 1q25-3 25 12z"/><path class="far-cloud" fill="#fff" d="M1078 142q0-12 18-10c5-27 42-24 44 1q20-2 20 9z"/>
+<path fill="#d3c7ff" d="M80 480C230 452 330 400 430 352S560 262 640 268 770 208 850 226 1010 120 1208 190V480Z"/>
+<path fill="#b5a2f6" d="M190 480C330 462 440 410 540 372S690 300 770 312 960 236 1208 262V480Z"/>
+<path fill="#7f64e3" d="M330 480C430 470 560 420 660 336S840 190 985 160C1050 184 1120 250 1208 268V480Z"/>
+<path fill="#6c50d2" d="M985 160C1050 184 1120 250 1208 268V480H900C960 430 930 350 958 296S974 204 985 160Z"/>
+<path fill="none" stroke="#a48ff0" stroke-width="20" stroke-linecap="round" d="M590 404C850 430 680 262 985 174"/>
+{% for i in range(stops) %}{% set t=i/stops %}{% set u=1-t %}
+<circle class="{{ 'got' if i<reached-tricky else 'again' if i<reached else 'next' if i==reached else 'ahead' }}" style="--i:{{ i }}" r="{{ (12-5*t)|round(1) }}"
+ cx="{{ (590*u**3+2550*u*u*t+2040*u*t*t+985*t**3)|round(1) }}" cy="{{ (404*u**3+1290*u*u*t+786*u*t*t+174*t**3)|round(1) }}"/>{% endfor %}
+<g transform="translate(985 160)"><path d="M0 14v-56" stroke="#181934" stroke-width="4" stroke-linecap="round"/><path d="M-22-46v13q22 15 44 0v-13" fill="#181934"/><path d="M-42-54 0-72l42 18L0-36Z" fill="#181934"/><path d="M0-54l31 5" stroke="#ffcb61" stroke-width="3.5" stroke-linecap="round"/><g class="tassel"><path d="M31-49v20" stroke="#ffcb61" stroke-width="3.5" stroke-linecap="round"/><circle cx="31" cy="-26" r="5" fill="#ffcb61"/></g></g>
+<path fill="#4b35a5" d="M420 480C560 474 660 466 760 470S1000 432 1208 446V480Z"/>
+<path fill="#74ae95" d="M1120 446c4-32 24-50 48-58-1 25-18 48-48 58m-3 1c-24-13-31-30-26-48 19 8 28 23 26 48M528 476c3-20 14-31 30-36-1 16-11 30-30 36m-2 0c-15-8-19-18-16-29 12 5 17 14 16 29"/>
+{% set t=reached/stops %}{% set u=1-t %}
+<g transform="translate({{ (590*u**3+2550*u*u*t+2040*u*t*t+985*t**3)|round(1) }} {{ (404*u**3+1290*u*u*t+786*u*t*t+174*t**3)|round(1) }})"><g class="plane">
+<path fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="4 8" stroke-linecap="round" d="M-74 0q24 14 44-20"/>
+<path fill="#fff" stroke="#4722a5" stroke-width="3" stroke-linejoin="round" d="m-30-52 74-16-41 52-8-23Z"/><path fill="#aa94f4" stroke="#4722a5" stroke-width="3" stroke-linejoin="round" d="m-5-39 49-29L1-29l-4 13Z"/></g>
+{% if label %}<g class="flag"><rect x="-{{ label|length*4.6+15 }}" y="22" width="{{ label|length*9.2+30 }}" height="32" rx="16" fill="#fff"/><text y="43.5" text-anchor="middle">{{ label }}</text></g>{% endif %}</g>
+</svg>
+{% endmacro %}

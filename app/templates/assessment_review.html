@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/branding/syntech-icon.png') }}">
   <title>Review Answers | {{ paper.title }}</title>
   {% for file in ['styles','assessment','results'] %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/' ~ file ~ '.css') }}">
@@ -37,7 +38,7 @@
     <span role="status" id="position"></span>
   </div>
   <div class="review-layout">
-    <details class="result-card review-nav" open>
+    <details class="review-nav" open>
       <summary>{{ icon('chevron') }} Questions</summary>
       <nav aria-label="Choose a question">
       {% for item in items %}
@@ -52,7 +53,7 @@
         <li><b aria-hidden="true">•</b>Current</li>
       </ul>
     </details>
-    <div class="result-card review-card">
+    <div class="review-card">
       <p id="no-match" hidden>No questions match these filters. Try another result or topic.</p>
       <div class="review-body">
         <aside aria-label="Reference materials" hidden>
@@ -66,8 +67,8 @@
           <article hidden data-refs="{{ sources[item.source]|join(' ') if item.source is not none else '' }}">
             <small>{{ topics[row.topic].name if row.topic else item.section.title }}</small>
             <h2 tabindex="-1">Question {{ q.label }}</h2>
-            <div class="review-badge" data-result="{{ review.status }}">{{ symbols[review.status] }} {{ review.status }} ·
-              {% if review.stats.pending %}{{ review.stats.earned }} earned · {{ review.stats.pending }} pending · {{ review.stats.total }} available
+            <div class="review-badge" data-result="{{ review.status }}">{{ symbols[review.status] }} {{ review.status }},
+              {% if review.stats.pending %}{{ review.stats.earned }} earned, {{ review.stats.pending }} pending, {{ review.stats.total }} available
               {% else %}{{ review.stats.earned }} / {{ review.stats.total }} mark{{ 's' if review.stats.total != 1 }}{% endif %}
             </div>
             {% if task %}<p>{{ item.section.context }}</p>{% endif %}
@@ -80,7 +81,7 @@
               {% set selected = key == row.selected %}
               <div class="review-choice" data-result="{{ 'Correct' if correct else 'Incorrect' if selected else '' }}">
                 <b>{{ 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[loop.index0] }}</b><span>{{ label }}</span>
-                {% if correct %}<strong>✓ {{ 'Your answer · ' if selected }}Correct answer</strong>{% elif selected %}<strong>× Your answer</strong>{% endif %}
+                {% if correct %}<strong>✓ {{ 'Your answer is correct' if selected else 'Correct answer' }}</strong>{% elif selected %}<strong>× Your answer</strong>{% endif %}
               </div>
               {% endfor %}
             {% else %}

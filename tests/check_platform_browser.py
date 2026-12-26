@@ -52,8 +52,14 @@ with sync_playwright() as pw:
     page = browser.new_page(viewport=dict(width=1440,height=900))
     page.on("pageerror",lambda e:errors.append(str(e)))
     shot("homepage","/")
-    widths = page.locator(".grade-group").evaluate_all("nodes => nodes.map(n => n.offsetWidth)")
-    assert max(widths) - min(widths) <= 1
+    # The features alternate sides inside one column, so their outer edges still line up.
+    for side,names in [("left",".hero-copy, .feature:not(.swap) .feature-copy, .example-card, .stage"),("right",".sample-report, .stage")]:
+        edges = page.locator(names).evaluate_all(f"nodes => nodes.map(n => n.getBoundingClientRect().{side})")
+        assert max(edges) - min(edges) <= 1, (side,edges)
+    page.click(".hero-actions .secondary")
+    page.wait_for_function("Math.abs(document.querySelector('#resources').getBoundingClientRect().top) < 2")
+    page.locator(".turn").first.press("Enter")
+    assert page.evaluate("document.activeElement.textContent")=="Turn it back"
     for href in page.locator("footer a").evaluate_all("links => links.map(a => a.href)"):
         assert page.request.get(href).ok
     page.set_viewport_size(dict(width=390,height=844))
@@ -159,7 +165,7 @@ with sync_playwright() as pw:
             page.wait_for_selector("#records .blank")
             shot("card-history","/dashboard?view=history&tab=cards")
             shot("analytics", "/dashboard?view=analytics")
-            page.select_option("[name=span]","12")
+            page.select_option("select[name=span]","12")
             page.wait_for_selector(".period:nth-child(13)")
             shot("twelve-weeks")
             page.set_viewport_size(dict(width=320,height=900))
@@ -385,7 +391,7 @@ with sync_playwright() as pw:
             with page.expect_navigation():
                 page.click("[value=duplicate]")
             page.wait_for_selector("text=Draft saved.")
-            page.select_option("#jump","1")
+            page.click("#outline button:nth-child(2)")
             assert page.evaluate("document.activeElement.name")=="prompt"
             page.click("#questions section:last-child [data-op=up]")
             assert page.input_value("#questions section:first-child [name=kind]")=="written"
@@ -400,7 +406,7 @@ with sync_playwright() as pw:
             teacher = False
             page.set_viewport_size(dict(width=1440,height=900))
             page.goto(base+"/classrooms/1?pending=1")
-            page.locator('tr:has-text("— Area") a[href^="/mark/"]').first.click()
+            page.locator('tr:has-text("Area") a[href^="/mark/"]').first.click()
             page.fill('[name="q02.answer"]',"2")
             page.fill("[name=comment]","Both steps explained.")
             with page.expect_navigation():

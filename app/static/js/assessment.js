@@ -35,9 +35,9 @@ navigatorPanel.open = !mobile.matches;
 if (currentReference) currentReference.open = !mobile.matches;
 
 function updateProgress() {
-  const count = [...buttons.values()].reduce((sum, button) => sum + Number(button.dataset.count), 0);
-  progressBar.value = count;
-  progressCount.textContent = count;
+  // The bar moves with every answer box. The words count finished questions, as the test cover does.
+  progressBar.value = [...buttons.values()].reduce((sum, button) => sum + Number(button.dataset.count), 0);
+  progressCount.textContent = [...buttons.values()].filter(button => button.dataset.count === button.dataset.total).length;
 }
 
 function updateQuestionState(id, count, flagged) {
@@ -191,7 +191,7 @@ function save() {
       if (!dirty.size) indicate("All changes saved");
       return true;
     } catch {
-      indicate(stale ? "This test is open in another tab" : "Unable to save");
+      indicate(stale ? "Open in another tab" : "Unable to save");
       return false;
     } finally {
       inFlight = null;

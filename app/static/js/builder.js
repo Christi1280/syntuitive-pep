@@ -33,11 +33,15 @@
     const prompt = node.querySelector('[name=prompt]').value.trim();
     const points = node.querySelector('[name=marks]')?.value;
     const button = outline.children[i];
-    const summary = prompt.length > 42 ? prompt.slice(0,42).trimEnd()+'…' : prompt;
-    button.textContent = (i+1)+'. '+(summary || 'Missing prompt')+
-      ' · '+points+(points==='1'?' mark':' marks');
-    if (node.querySelector(':invalid') || !node.querySelector('[name=answer]').value.trim())
-      button.textContent += ' · Incomplete';
+    const note = document.createElement('small');
+    note.textContent = points+(points==='1'?' mark':' marks');
+    const incomplete = node.querySelector(':invalid') || !node.querySelector('[name=answer]').value.trim();
+    if (incomplete) note.textContent += ', incomplete';
+    button.classList.toggle('incomplete',Boolean(incomplete));
+    const title = document.createElement('span');
+    title.textContent = (i+1)+'. '+(prompt || 'Missing prompt');
+    button.replaceChildren(title,note);
+    document.getElementById('jump').options[i].text = (i+1)+'. '+(prompt.slice(0,60) || 'Missing prompt')+(incomplete ? ' (incomplete)' : '');
   }
   function choose(node,focus=false) {
     active = node;
@@ -58,11 +62,11 @@
     document.getElementById('item-count').textContent = list.children.length + ' ' + noun.toLowerCase() + (list.children.length === 1 ? '' : 's');
     if (!cards) {
       const marks = [...list.querySelectorAll('[name=marks]')].reduce((n,f)=>n+Number(f.value),0);
-      document.getElementById('item-count').textContent += ' · '+marks+(marks===1?' mark':' marks');
+      document.getElementById('item-count').textContent += ', '+marks+(marks===1?' mark':' marks');
     }
     const atLimit = !cards && list.children.length >= 60;
     document.getElementById('add').disabled = atLimit;
-    if (atLimit) document.getElementById('item-count').textContent += ' · Limit reached';
+    if (atLimit) document.getElementById('item-count').textContent += '. Limit reached';
     [...list.children].forEach((node,i) => {
       node.querySelector('[data-op=duplicate]').disabled = atLimit;
       const name = noun + ' ' + (i+1);
@@ -161,19 +165,19 @@
         if (picking) {
           if (input('kind').dataset.picking === 'no') textAnswer=input('answer').value;
           group.querySelector('legend').textContent = kind==='multiple'
-            ? 'Options · select all correct answers' : 'Options · select the correct answer';
+            ? 'Select every correct answer' : 'Select the correct answer';
           for (const row of rows.children) row.firstChild.type = kind==='multiple' ? 'checkbox' : 'radio';
           sync();
         } else if (input('kind').dataset.picking === 'yes') {
           input('answer').value = textAnswer;
         }
         input('kind').dataset.picking = picking ? 'yes' : 'no';
-        node.querySelector('.grading').textContent = kind==='written' ? 'Teacher marking required · one criterion per mark' :
-          kind==='multiple' ? 'Automatic · partial credit for multi-mark items deducts incorrect selections' : 'Automatically graded';
+        node.querySelector('.grading').textContent = kind==='written' ? 'You mark this one. Write one criterion for each mark.' :
+          kind==='multiple' ? 'Marked automatically. Wrong selections reduce partial credit.' : 'Marked automatically.';
         input('rubric').parentElement.hidden = kind !== 'written';
         node.querySelector('.hint').textContent = ({
-          written:'Example response / marking instructions',boolean:'Answer · true or false'
-        })[kind] || 'Accepted answers · separate alternatives with |';
+          written:'Example response / marking instructions',boolean:'Answer, true or false'
+        })[kind] || 'Accepted answers. Separate alternatives with |';
       };
       input('kind').onchange();
     }
@@ -251,7 +255,7 @@
     roomSearch.hidden = eligible <= 8;
     if (roomSearch.hidden) roomSearch.value = '';
     filterRooms();
-    document.getElementById('selection').textContent = eligible ? 'Grade '+grade.value+' · '+selected+' of '+eligible+' selected' :
+    document.getElementById('selection').textContent = eligible ? 'Grade '+grade.value+' classrooms, '+selected+' of '+eligible+' selected' :
       'Save your draft, create a Grade '+grade.value+' classroom, then reopen the draft to share it.';
     document.getElementById('create-room').hidden=!!eligible;
     const removed = previous.filter(box=>box.disabled || !box.checked);

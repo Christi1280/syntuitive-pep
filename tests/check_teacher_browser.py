@@ -115,9 +115,11 @@ with sync_playwright() as pw:
                 errors.append((name,width))
             if name == "progress":
                 # A wrapped y-axis can be unreadable without causing document overflow.
+                page.click(".section-choice button:has-text('Trends')")
                 assert page.locator(".axis span").evaluate_all("""ticks =>
                     ticks.some(t=>t.textContent.length>1) &&
                     ticks.every(t=>t.clientHeight<=parseFloat(getComputedStyle(t).lineHeight)+1)"""), width
+                page.click(".section-choice button:has-text('Students')")
             if width <= 390 and name in ("tests","sets","directory"):
                 search = page.locator(".filters [type=search]").bounding_box()
                 reset = page.locator(".filters [type=reset]").bounding_box()
@@ -178,6 +180,7 @@ with sync_playwright() as pw:
     page.reload()
     assert page.input_value("[name=subject]")=="mathematics"
     assert page.is_visible("[data-title=Flashcards]")
+    page.click(".section-choice button:has-text('Students')")
     page.fill("#find-student","river")
     page.locator(".roster tr:visible a").click()
     assert page.input_value("[name=subject]")=="mathematics"
@@ -202,10 +205,10 @@ with sync_playwright() as pw:
     assert not page.input_value("#room-search")
     assert page.is_disabled("[value=publish]")
     page.keyboard.press("Escape")
-    page.select_option("#jump","2")
+    page.click("#outline button:nth-child(3)")
     assert page.inner_text("#save-status")=="Saved draft"
     page.fill("#questions section:visible [name=prompt]", "  ")
-    page.select_option("#jump","4")
+    page.click("#outline button:nth-child(5)")
     page.click("[value=save]")
     assert page.inner_text("#questions section:visible h2")=="Question 3"
     assert page.locator("[name=prompt]:focus").count()==1
@@ -241,7 +244,7 @@ with sync_playwright() as pw:
     page.wait_for_selector("#save-status:has-text('Not saved')")
     assert page.input_value("#questions section:visible [name=prompt]")=="Preserve on error"
     page.once("dialog",lambda d:d.dismiss())
-    page.click("a[href*=dashboard]")
+    page.click("a[href*=dashboard]:visible")
     assert page.url.endswith(views["set_editor"])
     browser.close()
 server.shutdown()

@@ -10,6 +10,7 @@ from time import time
 from email_validator import validate_email, EmailNotValidError
 from flask import abort, current_app, render_template, request, session, redirect, url_for
 from flask_login import login_user, logout_user, current_user
+from werkzeug.exceptions import BadRequest
 from werkzeug.security import generate_password_hash, check_password_hash
 
 from .core import portal, role, value, number, saved, audit
@@ -78,22 +79,30 @@ def confirmation():
 @portal.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
-        username = value("username", 40).lower()
-        kind = value("role")
-        if not re.fullmatch("[a-z0-9_-]{4,40}", username) or kind not in ("student", "teacher"):
-            abort(400, "Choose a valid username and account type.")
         try:
-            address = validate_email(value("email", 254), check_deliverability=False).normalized
-        except EmailNotValidError:
-            abort(400, "Enter a valid contact email.")
-        user = Account(username=username, name=value("name", 60), email=address, role=kind,
-                       grade=number("grade", 4, 6) if kind == "student" else None, password=password())
-        if not Account.query.filter_by(username=username).first():
-            db.session.add(user)
-            db.session.flush()
-            send_ticket(user, "verify")
-        return confirmation()
+            return create_account()
+        except BadRequest as error:
+            # Keep what was typed so one mistake does not empty the form.
+            return render_template("account.html", title="Sign up", error=error.description), 400
     return render_template("account.html", title="Sign up")
+
+
+def create_account():
+    username = value("username", 40).lower()
+    kind = value("role")
+    if not re.fullmatch("[a-z0-9_-]{4,40}", username) or kind not in ("student", "teacher"):
+        abort(400, "Choose a valid username and account type.")
+    try:
+        address = validate_email(value("email", 254), check_deliverability=False).normalized
+    except EmailNotValidError:
+        abort(400, "Enter a valid contact email.")
+    user = Account(username=username, name=value("name", 60), email=address, role=kind,
+                   grade=number("grade", 4, 6) if kind == "student" else None, password=password())
+    if not Account.query.filter_by(username=username).first():
+        db.session.add(user)
+        db.session.flush()
+        send_ticket(user, "verify")
+    return confirmation()
 
 
 @portal.route("/login", methods=["GET", "POST"])
@@ -102,7 +111,7 @@ def login():
         user = Account.query.filter_by(username=value("username", 40).lower()).first()
         valid = check_password_hash(user.password if user else DUMMY, request.form.get("password", "")[:129])
         if not valid or not user or not user.enabled or not user.verified:
-            return render_template("account.html", title="Log in", error="Check your details and account confirmation."), 401
+            return render_template("account.html", title="Log in", error="That username and password don’t match an active account. If the account is new, open the link we emailed first."), 401
         revoke_session()
         session.clear()
         login_user(user)

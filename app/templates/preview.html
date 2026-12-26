@@ -3,12 +3,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="/static/images/branding/syntech-icon.png">
 <title>{{ title }} · {{ paper.title }}</title>
-{% for name in ['styles','assessment','assessment-workspace'] %}<link rel="stylesheet" href="/static/css/{{ name }}.css">{% endfor %}
+{% for name in ['styles','assessment'] %}<link rel="stylesheet" href="/static/css/{{ name }}.css">{% endfor %}
 <script src="/static/js/preview.js" defer></script></head>
 <body class="assessment-run"><header class="test-header"><div class="test-toolbar">
 <strong>Teacher preview</strong><p class="test-title">{{ paper.title }}</p><a class="button" href="/builder/{{ doc.id }}">Edit Draft</a></div></header>
 <main class="test-workspace">
-<section class="paper-card question-panel question-panel-narrow" id="preview"></section>
+<section class="question-panel question-panel-narrow" id="preview"></section>
 <aside class="paper-sidebar"><h2>Questions</h2>
 <div class="paper-nav-grid">{% for q in paper.questions %}<button class="button secondary" data-jump="{{ q.id }}">{{ loop.index }}</button>{% endfor %}</div>
 <p>{{ paper.intro }}</p>{% for line in paper.instructions %}<p>{{ line }}</p>{% endfor %}

@@ -7,7 +7,7 @@
 {% set question_marks = question.fields|sum(attribute='marks') %}
     <div class="test-question-header">
       <div>
-        <p class="eyebrow">{{ section.title if section.title else 'Part ' ~ part }}</p>
+        <p class="section-name">{{ section.title if section.title else 'Part ' ~ part }}</p>
         <h1 id="question-title" tabindex="-1">{% if paper.type == 'Performance Task' %}Question {{ question.label }}{% else %}Question {{ index + 1 }} of {{ paper.questions|length }}{% endif %}</h1>
         {% if paper.type == 'Performance Task' or question_marks > 1 %}<p class="test-marks">{{ question_marks }} {{ 'mark' if question_marks == 1 else 'marks' }}</p>{% endif %}
       </div>

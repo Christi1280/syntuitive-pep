@@ -2,12 +2,15 @@ import json
 import os
 import re
 import unittest
+from secrets import token_urlsafe
+from time import time
 from unittest.mock import patch
 from urllib.parse import urlsplit
 from app import create_app
 from app.platform.commands import seed, sample, fixtures
-from app.platform.models import Account, Definition, Edition, Assignment, Enrollment, Room, Sitting, Membership, Study, db
+from app.platform.models import Account, Audit, Definition, Edition, Assignment, Enrollment, Room, Sitting, Membership, Study, db
 from app.data.activities import DECKS
+from app.platform.activity import standing
 from app.platform.builder import build
 from app.platform.auth import issue_session
 from app.assessment.scoring import normalize, summary
@@ -175,7 +178,7 @@ class Platform(unittest.TestCase):
         self.assertIn(b"Measurement",c.get("/dashboard?view=analytics&grade=5").data)
         other = c.get("/dashboard?view=analytics&grade=4").data
         self.assertIn(b"Numeracy",other)
-        self.assertNotIn(b"Measurement",other.split(b"Flashcard Progress")[0])
+        self.assertNotIn(b"Measurement",other.split(b"Flashcard progress")[0])
         self.assertNotIn(b"Review Answers",c.get("/dashboard?view=history&status=Awaiting+marking").data)
         self.assertIn(b"No graded tests yet",self.client("independent").get("/dashboard").data)
         with self.app.app_context():
@@ -408,7 +411,7 @@ class Platform(unittest.TestCase):
 
     def test_admin_and_notices(self):
         admin, c = self.client("platform"), self.client("river")
-        self.assertIn(b"Operational checks",admin.get("/admin").data)
+        self.assertIn(b"Service health",admin.get("/admin").data)
         username = "staffmember"
         self.post(c,"/register",role="teacher",username=username,password=SECRET,
                   name="Staff",email="staff@example.org")
@@ -543,6 +546,180 @@ class Platform(unittest.TestCase):
         self.assertIn(b"Earlier version",t.get("/classrooms/1?tab=tests").data)
         self.assertEqual(self.client("ellis").get(path).status_code,404)
 
+    def test_learning_indicator_thresholds(self):
+        for scores,level in [([80]*3,"Performing well"),([79.9]*3,"Making progress"),([60]*3,"Making progress"),
+                             ([59.9]*3,"Needs support"),([0]*3,"Needs support"),([100]*2,"Insufficient data"),([],"Insufficient data")]:
+            with self.subTest(scores=scores):
+                self.assertEqual(standing(sum(scores),len(scores))["level"],level)
+        # The level agrees with the average on screen, which has one decimal.
+        self.assertEqual(standing(239.9,3),dict(average=80.0,count=3,level="Performing well"))
+
+    def indicator_room(self, name, tests):
+        """Share new tests with a new student in a new classroom. Return the ids and a way to read the indicator."""
+        t = self.client("taylor")
+        self.post(t,"/classrooms",title=name,grade=5)
+        with self.app.app_context():
+            rid = Room.query.filter_by(title=name).one().id
+            pupil = Account(username=name.lower(),name=name+" Pupil",role="student",grade=5,password="disabled",verified=True)
+            db.session.add(pupil)
+            db.session.flush()
+            uid = pupil.id
+            db.session.add(Enrollment(room_id=rid,student_id=uid,status="active"))
+            db.session.commit()
+        for title,subject in tests:
+            self.share_test(t,rid,name+" "+title,subject)
+        def row(query=""):
+            html = t.get(f"/classrooms/{rid}?tab=performance{query}").get_data(as_text=True)
+            return " ".join(re.sub(r"<[^>]+>"," ",re.search(r'<td class="n" data-label="Tests">.*?<td class="n rounds"',html,re.S)[0]+">").split())
+        return t,rid,uid,row
+
+    def share_test(self, t, rid, title, subject="mathematics", did=0, **changes):
+        data = dict(sample(),title=title,subject=subject,**changes)
+        for q in data["questions"]:
+            q["topic"] = q["topic"] if subject=="mathematics" else ""
+        self.post(t,f"/builder/{did}" if did else "/builder",action="publish",room=rid,data=json.dumps(data))
+
+    def sit(self, uid, rid, title, score=None, pending=0, attempted=2, done=True, days=0):
+        """Add an attempt at the version of a test that is shared now."""
+        with self.app.app_context():
+            link = Assignment.query.filter(Assignment.room_id==rid,Assignment.published.is_(True),
+                                           Assignment.title.endswith(title)).one()
+            stats = dict(score=score,pending=pending,attempted=attempted,earned=0,marked=0,count=2,counts={})
+            end = time()-days*86400
+            db.session.add(Sitting(token=token_urlsafe(),student_id=uid,edition_id=link.edition_id,assignment_id=link.id,
+                started=end-60,completed=end if done else None,
+                result=dict(stats=stats,strands=[],unclassified=dict(count=0)) if done else None))
+            db.session.commit()
+
+    def test_learning_indicators_need_different_tests(self):
+        t,rid,uid,row = self.indicator_room("Distinct",[(x,"mathematics") for x in ("Alpha","Beta","Gamma")])
+        for _ in range(3):
+            self.sit(uid,rid,"Alpha",90,days=50)
+        self.assertEqual(row(),"3 90% Insufficient data 1 of 3 different tests")
+        # A new version is still the same test, and its result replaces the older one.
+        with self.app.app_context():
+            link = Assignment.query.filter_by(room_id=rid,published=True).filter(Assignment.title.endswith("Alpha")).one()
+            did = db.session.get(Edition,link.edition_id).definition_id
+        self.share_test(t,rid,"Distinct Alpha",did=did,minutes=30)
+        with self.app.app_context():
+            self.assertEqual(Edition.query.filter_by(definition_id=did).count(),2)
+        self.sit(uid,rid,"Alpha",60,days=40)
+        self.sit(uid,rid,"Beta",90,days=39)
+        self.assertEqual(row(),"5 75% Insufficient data 2 of 3 different tests")
+        # None of these is eligible: no answers, waiting for marks, or never submitted.
+        self.sit(uid,rid,"Gamma",0,attempted=0,days=5)
+        self.sit(uid,rid,"Gamma",None,pending=2,days=4)
+        self.sit(uid,rid,"Gamma",done=False,days=3)
+        self.assertIn("75% Insufficient data 2 of 3 different tests",row())
+        self.sit(uid,rid,"Gamma",90,days=2)
+        self.assertEqual(row(),"8 80% Performing well")
+        # The latest eligible attempt is used, so later ineligible attempts change nothing.
+        self.sit(uid,rid,"Beta",30,days=1)
+        self.assertEqual(row(),"9 60% Making progress")
+        self.sit(uid,rid,"Beta",None,pending=2)
+        self.sit(uid,rid,"Beta",0,attempted=0)
+        self.assertEqual(row(),"11 60% Making progress")
+        # Filters choose the attempts first. Alpha falls outside the last four weeks.
+        self.assertEqual(row("&span=4"),"6 60% Insufficient data 2 of 3 different tests")
+        self.assertEqual(row("&span=4&subject=mathematics"),row("&span=4"))
+        self.assertEqual(row("&span=12"),row())
+        # Every attempt stays in the results.
+        with self.app.app_context():
+            self.assertEqual(Sitting.query.filter_by(student_id=uid).count(),12)
+        one = t.get(f"/classrooms/{rid}?student={uid}").get_data(as_text=True)
+        for score in ("90%","60%","30%"):
+            self.assertIn(score,one[one.index('data-title="Results"'):])
+
+    def test_learning_indicator_equal_times(self):
+        _,rid,uid,row = self.indicator_room("Tied",[("Alpha","mathematics")])
+        with patch(__name__+".time",return_value=time()):
+            self.sit(uid,rid,"Alpha",20)
+            self.sit(uid,rid,"Alpha",70)
+        self.assertIn("70%",row())
+
+    def test_learning_indicator_expiry_and_release(self):
+        """Take real attempts through the routes: time runs out, then the teacher releases marks."""
+        t,rid,uid,row = self.indicator_room("Expiry",[("Alpha","mathematics")])
+        c = self.client("expiry")
+        def run_out(answers):
+            with self.app.app_context():
+                aid = Assignment.query.filter_by(room_id=rid,published=True).one().id
+            path = self.post(c,f"/resources/{aid}/start",302,timer="on").location
+            token = path.split("/")[-1]
+            c.get(path)
+            with c.session_transaction() as s:
+                csrf = s["grade_csrf_token"]
+            changes = [dict(id=q,revision=1,flagged=True,values={q+".answer":[value]}) for q,value in answers.items()]
+            draft = json.dumps(dict(action="save",current="q01",changes=changes,generation=1))
+            self.assertEqual(c.post(path+"/drafts",data=dict(grade_csrf_token=csrf,draft=draft)).status_code,200)
+            with self.app.app_context():
+                sitting = Sitting.query.filter_by(token=token).one()
+                sitting.started,sitting.deadline = time()-120,time()-60
+                db.session.commit()
+                return sitting.id
+        # Flagged questions and empty boxes are not answers.
+        blank = run_out({"q01":" ","q02":""})
+        self.assertEqual(row(),"1 None yet Insufficient data 0 of 3 different tests")
+        run_out({"q01":"6"})
+        # One of three marks. The unanswered written question is not waiting for the teacher.
+        self.assertEqual(row(),"2 33.3% Insufficient data 1 of 3 different tests")
+        written = run_out({"q01":"6","q02":"Multiply the sides."})
+        self.assertEqual(row(),"3 33.3% Insufficient data 1 of 3 different tests")
+        self.post(t,f"/mark/{written}",action="finalize",comment="",**{"q02.answer":2})
+        self.assertIn("33.3%",row())
+        self.post(t,f"/mark/{written}",action="release",comment="",**{"q02.answer":2})
+        self.assertEqual(row(),"3 100% Insufficient data 1 of 3 different tests")
+        with self.app.app_context():
+            self.assertTrue(all(db.session.get(Sitting,i).expired for i in (blank,written)))
+
+    def test_learning_indicators_scope(self):
+        t,rid,uid,row = self.indicator_room("Indicator",[(f"{x} {s}",s) for s in ("mathematics","language-arts")
+                                                         for x in ("Alpha","Beta","Gamma")])
+        for x in ("Alpha","Beta","Gamma"):
+            self.sit(uid,rid,x+" mathematics",90)
+        self.assertEqual(row(),"3 90% Performing well")
+        for x in ("Alpha","Beta"):
+            self.sit(uid,rid,x+" language-arts",40)
+        # Three different tests in all, but only two in Language Arts.
+        self.assertNotIn("Language Arts",row())
+        self.assertIn("Insufficient data 2 of 3 different tests",row("&subject=language-arts"))
+        self.sit(uid,rid,"Gamma language-arts",40)
+        self.assertEqual(row(),"6 65% Making progress Language Arts 40%")
+        self.assertIn("90% Performing well",row("&subject=mathematics"))
+        self.assertIn("40% Needs support",row("&subject=language-arts"))
+        page = f"/classrooms/{rid}?tab=performance"
+        one = t.get(f"/classrooms/{rid}?student={uid}").get_data(as_text=True)
+        table = re.search(r'<table class="records levels">.*?</table>',one,re.S)[0]
+        self.assertEqual(re.findall(r'class="state [^"]+">([^<]+)',table),["Making progress","Needs support","Performing well"])
+        self.assertIn("not an official PEP classification",one)
+        # Only the classroom's own teacher can reach them.
+        for other in ("ellis","principal","platform"):
+            self.assertIn(self.client(other).get(page).status_code,(403,404))
+        labels = ("Needs support","Making progress","Performing well","Insufficient data")
+        views = {"indicator":[page,f"/classrooms/{rid}?student={uid}","/dashboard","/dashboard?view=analytics","/dashboard?view=history","/dashboard?view=tests"],
+                 "principal":["/school"]+["/school?view="+v for v in ("teachers","classrooms","students")],
+                 "platform":["/admin","/admin?view=accounts","/admin?view=classrooms"]}
+        for name,paths in views.items():
+            c = self.client(name)
+            for path in paths:
+                r = c.get(path)
+                self.assertEqual(r.status_code,200,path)
+                for label in labels:
+                    self.assertNotIn(label.encode(),r.data,(name,path))
+
+    def test_tests_start_untimed(self):
+        t,c = self.client("taylor"),self.client("river")
+        self.assertIn(b'<option value="optional">Optional timer</option><option value="timed">',t.get("/builder").data)
+        def deadline(path):
+            with self.app.app_context():
+                return Sitting.query.filter_by(token=path.split("/")[-1]).one().deadline
+        for choice,timed in [({},False),({"timer":"on"},True)]:
+            self.post(t,"/builder",action="publish",room=1,data=json.dumps(dict(sample(),title=f"Timer {timed}")))
+            with self.app.app_context():
+                aid = Assignment.query.order_by(Assignment.id.desc()).first().id
+            path = self.post(c,f"/resources/{aid}/start",302,**choice).location
+            self.assertEqual(deadline(path) is not None,timed)
+
     def test_teacher_distribution_and_timing(self):
         t, c = self.client("taylor"), self.client("river")
         self.post(t,"/classrooms",title="Parallel room",grade=5)
@@ -623,3 +800,36 @@ class Platform(unittest.TestCase):
         self.assertIn(b"Revised feedback",c.get(path+"/results").data)
         with self.app.app_context():
             self.assertEqual(db.session.get(Sitting,sid).result["stats"]["earned"],2)
+
+    def test_administration_sections(self):
+        p,s = self.client("platform"),self.client("principal")
+        for client,path,views in [(p,"/admin","schools resources classrooms accounts audit"),(s,"/school","teachers classrooms students profile")]:
+            for view in ["home",*views.split()]:
+                self.assertEqual(client.get(f"{path}?view={view}").status_code,200,(path,view))
+            self.assertEqual(client.get(path+"?view=unknown").status_code,404)
+            self.assertEqual(self.client("taylor").get(f"{path}?view={views.split()[0]}").status_code,403)
+        found = p.get("/admin?view=accounts&q=RIVER&role=student").data
+        self.assertIn(b"river",found)
+        self.assertNotIn(b"kai4",found)
+        self.assertNotIn(b"kai4",p.get("/admin?view=accounts&q=%25").data)
+
+    def test_error_pages(self):
+        c = self.client()
+        page = c.get("/missing",headers={"Accept":"text/html"})
+        self.assertEqual(page.status_code,404)
+        self.assertIn(b"doesn\xe2\x80\x99t lead anywhere",page.data)
+        page = self.post(c,"/register",400,username="new-person",role="student",name="Asha",email="wrong",grade=5,password="long enough password")
+        self.assertIn(b"new-person",page.data)
+        self.assertNotIn(b"long enough password",page.data)
+        with self.app.app_context():
+            self.assertFalse(Account.query.filter_by(username="new-person").first())
+        with patch.dict(self.app.config,TESTING=False,PROPAGATE_EXCEPTIONS=False), \
+             patch("app.platform.dashboards.student_view",side_effect=RuntimeError("private detail")), \
+             self.assertLogs(self.app.logger,"ERROR"):
+            page = self.client("river").get("/dashboard",headers={"Accept":"text/html"})
+        self.assertEqual(page.status_code,500)
+        self.assertNotIn(b"private detail",page.data)
+        with self.app.app_context():
+            entry = Audit.query.order_by(Audit.id.desc()).first()
+            self.assertEqual(entry.action,"Server error in portal.dashboard")
+            self.assertIsNone(entry.actor_id)

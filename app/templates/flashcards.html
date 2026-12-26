@@ -1,56 +1,37 @@
 {% extends "base.html" %}
-{% from "assessment_components.html" import icon %}
-{% block page_class %}practice-library-page{% endblock %}
-{% block page_styles %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/practice-library.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/flashcards.css') }}">
-{% endblock %}
+{% block body_class %}library{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css') }}">{% endblock %}
 {% block content %}
-<section class="library-banner">
-  <div>
-    <p class="eyebrow">BUILD YOUR KNOWLEDGE</p>
-    <h1>Flashcards</h1>
-    <p>Learn key concepts, strengthen your memory and prepare for PEP.</p>
-  </div>
-  <img src="{{ url_for('static', filename='images/library/cards.svg') }}" alt="" width="280" height="160">
-</section>
-{% if not current_user.is_authenticated %}<p class="guest-progress">Practice as a guest or <a href="/login">log in</a> to save your progress across devices.</p>{% endif %}
-<section class="library-filters">
-  <h2 id="grade-title">Select your grade</h2>
-  <form class="library-grades" method="post" action="{{ url_for('main.set_grade') }}" aria-labelledby="grade-title">
-    <input type="hidden" name="grade_csrf_token" value="{{ grade_csrf_token }}">
-    <input type="hidden" name="return_to" value="{{ url_for('practice.flashcards') }}">
-    {% for option in supported_grades %}
-    <button type="submit" name="grade" value="{{ option }}"{% if option == grade %} aria-current="true"{% endif %}>Grade {{ option }}</button>
-    {% endfor %}
-  </form>
-  <div class="deck-filters">
+{% from "library_head.html" import head %}
+{{ head('Flashcards', 'Ten quick cards at a time. Turn each one over, then sort it into Got It or Needs Practice.', 'practice.flashcards', grade, supported_grades, grade_csrf_token) }}
+<div class="band-inner library-body">
+  <div class="library-tools">
     <nav class="library-subjects" aria-label="Subjects for Grade {{ grade }}">
       <a href="{{ url_for('practice.flashcards') }}"{% if not subject %} aria-current="page"{% endif %}>All subjects</a>
       {% for option in subjects %}
       <a href="{{ url_for('practice.flashcards', subject=option.slug) }}"{% if option.slug == subject %} aria-current="page"{% endif %}>{{ option.name }}</a>
       {% endfor %}
     </nav>
-    <input type="search" id="topic-search" aria-label="Search topics" placeholder="Search topics">
+    <div class="library-search" role="search"><span class="search-field">{{ symbol('search') }}<input type="search" id="topic-search" aria-label="Search topics" placeholder="Search topics"></span></div>
   </div>
-</section>
-<h2 class="library-results-title" aria-live="polite">Flashcard sets <span id="set-count">{{ sets|length }}</span></h2>
-<div class="library-grid decks">
-  {% for deck in sets %}
-  {% set theme = 'book' if deck.subject in ('language-arts','literacy') else 'math' %}
-  <article class="library-card theme-{{ theme }}">
-    <div class="deck-info">
-      <img src="{{ url_for('static', filename='images/library/' ~ theme ~ '.svg') }}" width="80" height="64" alt="">
-      <div>
-        <p class="library-subject">{{ names[deck.subject] }}</p>
-        <h3>{{ deck.title }}</h3>
-        <small>{{ deck.cards|length }} flashcards</small>
+  <p class="visually-hidden" role="status"><span id="set-count">{{ sets|length }}</span> flashcard sets</p>
+  <div class="decks">
+    {% for group in sets|groupby('subject') %}
+    <section class="deck-group" aria-labelledby="group-{{ group.grouper }}">
+      <h2 id="group-{{ group.grouper }}">{{ names[group.grouper] }}</h2>
+      <div class="deck-grid">
+        {% for deck in group.list %}
+        <article class="task deck {{ deck.subject }}">
+          <h3>{{ deck.title }}</h3>
+          <p>{{ deck.cards|length }} flashcards</p>
+          <div class="task-actions"><a class="button" href="{{ url_for('practice.study', deck_id=deck.id) }}" aria-label="Study Flashcards for {{ deck.title }}">Study</a></div>
+        </article>
+        {% endfor %}
       </div>
-    </div>
-    <a class="button" href="{{ url_for('practice.study', deck_id=deck.id) }}" aria-label="Study Flashcards for {{ deck.title }}">Study Flashcards {{ icon('right') }}</a>
-  </article>
-  {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+  <p id="no-sets" class="library-empty" {% if sets %}hidden{% endif %}>No sets match. Try another topic or subject.</p>
 </div>
-<p id="no-sets" class="library-empty" {% if sets %}hidden{% endif %}>No matching sets. Try another topic or subject.</p>
 {% endblock %}
 {% block scripts %}<script defer src="{{ url_for('static', filename='js/flashcards.js') }}"></script>{% endblock %}

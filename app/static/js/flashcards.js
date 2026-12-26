@@ -12,6 +12,7 @@
       }
       byId('set-count').textContent = count;
       byId('no-sets').hidden = count !== 0;
+      for (const group of document.querySelectorAll('.deck-group')) group.hidden = !group.querySelector('article:not([hidden])');
     });
     return;
   }
@@ -89,15 +90,20 @@
     const rated = Object.keys(state.ratings).length;
     const needs = difficult().length;
     const total = order.length;
-    byId('position').textContent = (practice ? 'Practice round · ' : '') +
-      (done ? 'Round complete' : `Card ${index + 1} of ${total}`);
+    byId('position').textContent = (practice ? 'Practice round, ' : '') +
+      (done ? practice ? 'complete' : 'Round complete' : `${practice ? 'card' : 'Card'} ${index + 1} of ${total}`);
     byId('reviewed').textContent = `${rated} of ${total} reviewed`;
     byId('flash-progress').max = total;
     byId('flash-progress').value = rated;
+    byId('stones').replaceChildren(...order.map((id, i) => {
+      const stone = document.createElement('i');
+      stone.className = (state.ratings[id] || '') + (!done && i === index ? ' here' : '');
+      return stone;
+    }));
     byId('known').textContent = rated - needs;
     byId('practice').textContent = needs;
     byId('unrated').textContent = total - rated;
-    byId('round').hidden = done;
+    byId('round').hidden = byId('restart').hidden = done;
     complete.hidden = !done;
     shuffle.disabled = done || total === 1;
     if (done) {
@@ -119,8 +125,11 @@
     if (sync) {
       Object.assign(sync.overall, state.ratings);
       const values = Object.values(sync.overall);
-      byId('overall').textContent = 'Across this set · ' + values.length + ' of ' + cards.size +
-        ' rated · ' + values.filter(v => v === 'again').length + ' need practice';
+      const again = values.filter(v => v === 'again').length;
+      byId('overall').textContent = 'Whole set: ' + values.length + ' of ' + cards.size +
+        ' rated, ' + again + ' Needs Practice';
+      // A first full round already shows these numbers above.
+      byId('overall').hidden = !practice && values.length === rated && again === needs;
       {
         byId('weak').disabled = !values.includes('again');
         byId('unrated-round').disabled = values.length === cards.size;

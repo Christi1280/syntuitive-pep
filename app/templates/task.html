@@ -1,0 +1,31 @@
+{% from 'symbols.html' import symbol %}
+{% import 'tools.html' as t with context %}
+{% macro subject_name(p) %}{{ p.subject|replace('-',' ')|title }}{% endmacro %}
+{% macro progress_text(p) %}{% if p.resource=='cards' %}{{ p.reviewed }} of {{ p.cards|length }} cards reviewed{% else %}{{ p.answered }} of {{ p.questions|length }} questions answered{% endif %}{% endmacro %}
+{% macro task_link(p) %}{{ url_for('practice.study',deck_id=p.id,resource=p.link or none) if p.resource=='cards' else '/practice/attempts/' ~ p.token }}{% endmacro %}
+
+{# Shape carries the kind of work: a test is a sheet of paper, flashcards are a stack.
+   Libraries add where the work came from and how far it has gone. #}
+{% macro task(p,library=false,review=true) %}
+{% set cards=p.resource=='cards' %}{% set url=task_link(p) %}
+<article class="task {{ 'deck' if cards else 'sheet' }} {{ p.subject }}{{ ' resource' if library }}"{% if library %} data-grade="{{ p.grade }}" data-source="{{ p.source }}" data-subject="{{ p.subject }}" data-topic="{{ p.topic|default('') }}" data-title="{{ p.title }}" data-difficult="{{ p.again or 0 }}"{% endif %}>
+<p class="task-kind{{ ' other-grade' if library and p.grade!=current_user.grade }}">{{ symbol('math' if p.subject in ['numeracy','mathematics'] else 'book') }}{% if library and p.grade!=current_user.grade %}Grade {{ p.grade }} {% endif %}{{ subject_name(p) }} {{ 'flashcards' if cards else 'test' }}</p>
+<h3>{{ p.title|short_title }}</h3>
+{% if library and p.link %}<p class="from">From {{ p.classroom or 'your teacher' }}</p>{% endif %}
+{% if library and cards and p.reviewed %}
+<div class="progress-line"><div class="segments" role="img" aria-label="{{ p.got }} Got It, {{ p.again }} Needs Practice, {{ p.cards|length-p.reviewed }} not reviewed"><i style="width:{{ p.got*100/p.cards|length }}%"></i><i style="width:{{ p.again*100/p.cards|length }}%"></i></div>
+<small>{{ progress_text(p) }}{% if p.again %}, {{ p.again }} Needs Practice{% endif %}</small></div>
+{% elif library and p.token %}
+<div class="progress-line"><progress aria-label="Questions answered" value="{{ p.answered }}" max="{{ p.questions|length }}"></progress><small>{{ progress_text(p) }}</small></div>
+{% else %}
+<p>{% if cards and p.reviewed %}{{ progress_text(p) }}{% elif p.token %}{{ progress_text(p) }}{% elif p.pending %}Your teacher is marking this{% elif p.score is defined %}Last final score {{ p.score|percent }}
+{% elif cards %}{{ p.cards|length }} card{{ 's' if p.cards|length!=1 }}{% else %}{{ p.questions|length }} question{{ 's' if p.questions|length!=1 }}, {{ t.length(p) }}{% endif %}</p>
+{% endif %}
+<div class="task-actions">{% if cards %}<a class="button" href="{{ url }}{{ '#again' if p.finished }}">{{ 'Study Again' if p.finished else 'Continue Studying' if p.updated else 'Start Studying' }}</a>
+{% elif p.token %}<a class="button" href="{{ url }}">Resume Test</a>
+{% elif p.link %}<form action="/resources/{{ p.link }}/start" method="post">{{ t.csrf() }}<button class="button">{{ 'Retake Test' if p.results else 'Start Test' }}</button>{% if p.timing not in ['timed','untimed'] %}<label><input type="checkbox" name="timer">Use a {{ p.minutes }}-minute timer</label>{% endif %}</form>
+{% else %}<a class="button" href="/practice/papers/{{ p.id }}">{{ 'Retake Test' if p.results else 'Start Test' }}</a>{% endif %}
+{% if library and review and cards and p.again %}<a href="{{ url }}#weak">Review Difficult Cards</a>{% endif %}
+{% if p.results %}<a href="/practice/attempts/{{ p.results }}/results">View Results</a>{% endif %}</div>
+</article>
+{% endmacro %}

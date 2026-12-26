@@ -62,4 +62,4 @@ def practice():
 
 @practice_bp.get("/game")
 def game():
-    return render_template("game.html", title="Game" if student() else "PEP Space Race",panel="games")
+    return render_template("game.html", title="Games" if student() else "PEP Space Race",panel="games")

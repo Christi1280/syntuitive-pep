@@ -1,89 +1,99 @@
 {% extends "base.html" %}
-{% from "icons.html" import icon %}
+{% from "scene.html" import scene %}
+{% block body_class %}home{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css') }}">{% endblock %}
 {% block page_class %}home-page{% endblock %}
 {% block content %}
 <section class="hero" aria-labelledby="hero-title">
-  <div class="home-inner hero-layout">
-  <div class="hero-copy">
-    <p class="eyebrow">Jamaica · Grades 4–6</p>
-    <h1 id="hero-title">Get ready for <span>PEP.</span><br>One step at a time.</h1>
-    <p class="hero-description">Practice with exam-style questions, flip through flashcards and learn through play.</p>
-    <a class="button" href="#choose-grade">Start learning {{ icon('arrow') }}</a>
-  </div>
-  <img class="hero-art" src="{{ url_for('static', filename='images/home/studying-together.svg') }}"
-       alt="Two students working together in an open workbook" width="560" height="420">
+  {{ scene(label='Start here') }}
+  <svg class="ground" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff" d="M0 44C160 20 330 26 560 48S1120 92 1440 18v102H0Z"/></svg>
+  <div class="band-inner">
+    <div class="hero-copy">
+      <h1 id="hero-title">Get ready for PEP, one step at a time.</h1>
+      <p>Practice tests, flashcards and educational games for Grades 4 to 6 in Jamaica. No payment required to start.</p>
+      <div class="hero-actions">
+        {% if current_user.is_authenticated %}<a class="button" href="/dashboard">Go to Dashboard</a>
+        {% else %}<a class="button" href="/register">Get Started for Free</a>{% endif %}
+        <a class="button secondary" href="#resources">Explore Resources</a>
+      </div>
+    </div>
   </div>
 </section>
 
-<section class="curriculum" id="choose-grade" aria-labelledby="curriculum-title">
-  <div class="home-inner">
-    <h2 id="curriculum-title">Explore by grade</h2>
-    <p class="section-intro">Pick a subject to start a practice test or study with flashcards.</p>
-    <div class="curriculum-grid">
-      {% for grade, subjects in subjects_by_grade.items() %}
-      <section class="grade-group" id="grade-{{ grade }}" aria-labelledby="grade-title-{{ grade }}">
-        <h3 id="grade-title-{{ grade }}"><span aria-hidden="true">{{ grade }}</span>Grade {{ grade }}</h3>
-        <form action="{{ url_for('main.set_grade') }}" method="post">
-          <input type="hidden" name="grade_csrf_token" value="{{ grade_csrf_token }}">
-          <input type="hidden" name="grade" value="{{ grade }}">
-          <ul class="subject-list">
-            {% for subject in subjects %}
-            <li class="subject-row">
-              <span class="subject-name">{{ subject.name }}</span>
-              {% if subject.has_practice or subject.has_flashcards %}
-              <div class="subject-actions">
-                {% if subject.has_practice %}
-                <button type="submit" name="return_to" value="{{ url_for('practice.practice', subject=subject.slug) }}"
-                        aria-label="Grade {{ grade }} {{ subject.name }} practice test">Practice test</button>
-                {% endif %}
-                {% if subject.has_flashcards %}
-                <button type="submit" name="return_to" value="{{ url_for('practice.flashcards', subject=subject.slug) }}"
-                        aria-label="Grade {{ grade }} {{ subject.name }} flashcards">Flashcards</button>
-                {% endif %}
-              </div>
-              {% else %}
-              <span class="subject-status">No activities yet</span>
-              {% endif %}
-            </li>
-            {% endfor %}
-          </ul>
-        </form>
-      </section>
+<div class="journey">
+<div id="resources">
+<section class="band-inner feature" aria-labelledby="tests-title">
+  <div class="feature-copy">
+    <h2 id="tests-title">PEP Practice Tests</h2>
+    <p>Build confidence for PEP with realistic practice tests, detailed results and step-by-step solutions.</p>
+    <a class="button secondary" href="{{ url_for('practice.practice') }}">Browse Practice Tests</a>
+  </div>
+  <figure class="sample-report" data-reveal>
+    <figcaption>Example results</figcaption>
+    <div class="score-line">
+      <div class="ten-frame" aria-hidden="true">{% for i in range(10) %}<i style="--i:{{ i }};--fill:{{ '100%' if i < 7 else '50%' if i == 7 else '0%' }}"></i>{% endfor %}</div>
+      <p><strong>75%</strong>15 of 20 marks</p>
+    </div>
+    <dl>
+      {% for topic, earned, total in [('Number and operations', 7, 8), ('Area and perimeter', 5, 6), ('Fractions', 3, 6)] %}
+      <div><dt>{{ topic }}</dt><dd>{{ earned }} of {{ total }}</dd><dd class="bar" aria-hidden="true"><i style="--i:{{ loop.index0 }};width:{{ 100*earned/total }}%"></i></dd></div>
       {% endfor %}
-    </div>
-  </div>
-</section>
-
-<section class="sample home-inner home-section" aria-labelledby="activities-heading">
-  <div>
-    <p class="eyebrow">Learning tools</p>
-    <h2 id="activities-heading">Try a flashcard</h2>
-    <p>Think through the question, then check your answer. In a study set, mark tricky cards to practise again.</p>
-    <div class="sample-links">
-      <a class="card-link" href="{{ url_for('practice.flashcards') }}">Browse flashcards {{ icon('arrow') }}</a>
-      <a class="card-link" href="{{ url_for('practice.practice') }}">Browse practice tests {{ icon('arrow') }}</a>
-    </div>
-  </div>
-  <details class="example-card">
-    <summary>
-      <span class="eyebrow">Mathematics · Area</span>
-      <strong>A rectangular garden is 6 m long and 4 m wide. What is its area?</strong>
-      <span class="reveal">Show answer</span><span class="conceal">Hide answer</span>
-    </summary>
-    <p><strong>24 m²</strong>Multiply the length by the width. 6 × 4 = 24.</p>
-  </details>
-</section>
-
-<section class="featured home-inner home-section" aria-labelledby="featured-title">
-  <figure class="featured-media">
-    <img src="{{ url_for('static', filename='images/home/space-race.png') }}" alt="Single-player race inside PEP Space Race" width="960" height="600" loading="lazy">
+    </dl>
+    <p class="next-step">Next step: practice fractions</p>
   </figure>
-  <div>
-    <p class="eyebrow">Educational Games</p>
-    <h2 id="featured-title">PEP Space Race</h2>
-    <p>Race through a futuristic space station, answering PEP questions to unlock doors on your way to the finish line.</p>
-    <a class="button" href="{{ url_for('practice.game') }}">Play now {{ icon('arrow') }}</a>
-    <p class="featured-compatibility">Best with a keyboard and mouse.</p>
+</section>
+
+{# Both faces are readable without JavaScript. home.js lays them back to back. #}
+{% macro tray(turned) %}<svg viewBox="0 0 264 148" aria-hidden="true"><rect x="2" y="2" width="260" height="144" rx="20" fill="#fff" stroke="#0f7460" stroke-width="2.5"/>{% for i in range(8) %}{% set x=39+62*(i%4) %}{% set y=41+66*(i//4) %}{% if i in (1,6) %}<g class="fruit"><circle cx="{{ x }}" cy="{{ y }}" r="22" fill="#F0A71F" stroke="#8A4D06" stroke-width="2.5"/><path fill="#0f7460" d="M{{ x }} {{ y-20 }}c2-10 10-14 19-12-2 9-9 14-19 12"/></g>{% else %}<circle{% if turned %} class="gone" style="--i:{{ i }}"{% endif %} cx="{{ x }}" cy="{{ y }}" r="21" fill="{{ '#fff' if turned else '#E3F5EC' }}"{% if turned %} stroke="#4FAE8B" stroke-width="2.5" stroke-dasharray="5 6"{% endif %}/>{% endif %}{% endfor %}</svg>{% endmacro %}
+<section class="band-inner feature swap" aria-labelledby="flashcards-title">
+  <div class="feature-copy">
+    <h2 id="flashcards-title">Interactive Flashcards</h2>
+    <p>Strengthen your knowledge, improve recall and master key concepts with interactive flashcards.</p>
+    <a class="button secondary" href="{{ url_for('practice.flashcards') }}">Browse Flashcards</a>
+  </div>
+  <div class="example-card" data-reveal>
+    <div class="card-turn">
+      <div class="card-face">
+        <span class="example-topic">Language Arts: word meanings</span>
+        <strong>The fruit was scarce; only two pieces remained. What does scarce mean?</strong>
+        {{ tray(false) }}
+        <button type="button" class="turn" hidden>Turn the card</button>
+      </div>
+      <div class="card-face back" id="card-answer">
+        <span class="example-topic">Answer</span>
+        <p><strong>In short supply</strong> The clue is “only two pieces remained”.</p>
+        {{ tray(true) }}
+        <button type="button" class="turn" aria-describedby="card-answer" hidden>Turn it back</button>
+      </div>
+    </div>
   </div>
 </section>
+
+<section class="band-inner stage" aria-labelledby="games-title" data-reveal>
+  <div class="feature-copy">
+    <h2 id="games-title">Educational Games</h2>
+    <p>Put your knowledge to the test in an exciting race through a space station. Answer PEP questions, unlock doors and race to the finish.</p>
+    <a class="button" href="{{ url_for('practice.game') }}">Play Space Race</a>
+    <p class="race-needs">Needs a computer with a keyboard and mouse.</p>
+  </div>
+  <div class="stage-view"><img src="{{ url_for('static', filename='images/home/space-race-door.webp') }}" alt="A race in PEP Space Race, facing a locked door" width="1428" height="888" loading="lazy">
+    <img class="question" src="{{ url_for('static', filename='images/home/space-race-question.webp') }}" alt="The question that opens the door: A line runs from left to right without sloping. What is it called? There are four answers to choose from." width="1194" height="618" loading="lazy"></div>
+</section>
+</div>
+
+<section class="closing" aria-labelledby="closing-title">
+  <div class="band-inner">
+    {% if current_user.is_authenticated %}
+    <h2 id="closing-title">You’re logged in</h2>
+    <p>Your dashboard has your latest work and everything you need to continue.</p>
+    <div><a class="button" href="/dashboard">Go to Dashboard</a></div>
+    {% else %}
+    <h2 id="closing-title">Save your progress with an account</h2>
+    <p>Pick up your tests and flashcards on any device. A parent or guardian confirms each student account by email.</p>
+    <div><a class="button" href="/register">Get Started for Free</a><a class="button secondary" href="{{ url_for('practice.practice') }}">Continue as a Guest</a></div>
+    {% endif %}
+  </div>
+</section>
+</div>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/home.js') }}" defer></script>{% endblock %}

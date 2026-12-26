@@ -7,7 +7,7 @@
 {% set new='/builder?kind=cards' if cards else '/builder' %}
 {% set action='Create Flashcard Set' if cards else 'Create Practice Test' %}
 {% if papers %}
-<header class="heading line"><strong id="matches" aria-live="polite"></strong><a class="button" href="{{ new }}">＋ {{ action }}</a></header>
+<header class="page-head"><div><h1>{{ title }}</h1><p id="matches" aria-live="polite"></p></div><a class="button" href="{{ new }}">{{ action }}</a></header>
 {% include 'library.html' %}
 {% else %}
 <section class="first-use">{{ symbol(panel) }}<h1>{{ 'Build your first flashcard set' if cards else 'Create your first practice test' }}</h1>
@@ -16,26 +16,27 @@
 {% endif %}
 {% elif panel=='rooms' %}
 {% for m,s in schools if m.status in ['invited','accepted'] %}
-<section class="line"><strong>{{ s.name }}</strong>
+<section class="notice"><div><strong>{{ s.name }}</strong><small>{{ 'This school has invited you to join its staff.' if m.status=='invited' else 'You accepted the invitation.' }}</small></div>
 {% if m.status=='invited' %}<form method="post" action="/membership/{{ m.id }}">{{ t.csrf() }}{{ t.submit('Accept invitation') }}</form>
-{% else %}Awaiting school approval{% endif %}</section>
+{% else %}<span>Awaiting school approval</span>{% endif %}</section>
 {% endfor %}
 {% if not rooms %}
 <section class="first-use">{{ symbol('rooms') }}<h1>Create your first classroom</h1><p>Invite students with a join code and share tests and flashcards.</p><button class="button" data-open="create">Create Classroom</button></section>
 {% else %}
-<header class="heading line"><strong id="room-count" aria-live="polite">{{ f.count(rooms|rejectattr('archived')|list|length,'active classroom') }}</strong><button class="button" data-open="create">＋ Create Classroom</button></header>
+<header class="page-head"><div><h1>Classrooms</h1><p id="room-count" aria-live="polite">{{ f.count(rooms|rejectattr('archived')|list|length,'active classroom') }}</p></div><button class="button" data-open="create">Create Classroom</button></header>
 <form class="filters" data-directory>{{ ui.search('Classroom or school') }}{{ ui.select('grade','Grade',[4,5,6]) }}{{ ui.select('status','Status',['Active','Archived'],'Active') }}<button type="reset" class="button secondary">Reset</button></form>
-<div class="rows" id="rooms">
+<div class="ledger" id="rooms">
 {% for r in rooms %}{% set n=counts[r.id].get('active',0) %}{% set pending=counts[r.id].get('requested',0) %}
 <article class="class-row" data-grade="{{ r.grade }}" data-status="{{ 'Archived' if r.archived else 'Active' }}">
-<span class="grade-tag" aria-label="Grade {{ r.grade }}">G{{ r.grade }}</span>
+{{ f.grade_tag(r.grade) }}
 <div class="room-name"><h3>{% if r.archived %}{{ r.title }}{% else %}<a href="/classrooms/{{ r.id }}">{{ r.title }}</a>{% endif %}</h3>
 <small>{{ school_names.get(r.school_id,'Independent') }}</small></div>
-{% if r.archived %}{{ ui.state('Archived') }}{% else %}
-<div class="room-stats"><span>{{ f.count(n,'student') }}</span><span>{{ f.count(resource_counts.get(r.id,0),'resource') }}</span></div>
-{% if pending %}<a class="room-requests" href="/classrooms/{{ r.id }}#requests">{{ pending }} pending</a>{% else %}{{ ui.state('Active') }}{% endif %}
-<a class="room-open" href="/classrooms/{{ r.id }}" aria-label="Open {{ r.title }}">Open →</a>{% endif %}</article>
-{% endfor %}</div><p id="room-empty" hidden>No classrooms match. Reset the filters or try a different search.</p><button class="button secondary" id="more-rooms" hidden>Show more</button>
+{% if r.archived %}<span class="room-stats">{{ ui.state('Archived') }}</span>{% else %}
+<span class="room-stats"><b>{{ n }}</b> student{{ 's' if n!=1 }}</span>
+<span class="room-stats">{% set shared=resource_counts.get(r.id,0) %}<b>{{ shared }}</b> resource{{ 's' if shared!=1 }}</span>
+{% if pending %}<a class="room-requests" href="/classrooms/{{ r.id }}#requests">{{ f.count(pending,'request') }} to join</a>{% else %}<span></span>{% endif %}
+<a class="room-open" href="/classrooms/{{ r.id }}" aria-label="Open {{ r.title }}">Open</a>{% endif %}</article>
+{% endfor %}</div><p id="room-empty" hidden>No classrooms match. Reset the filters or try a different search.</p><button class="button secondary more-rows" id="more-rooms" hidden>Show more</button>
 {% endif %}
 {% call f.dialog('create','Create classroom') %}
 <form method="post" action="/classrooms" class="stack">{{ t.csrf() }}{{ f.classroom_fields() }}{{ t.grade() }}

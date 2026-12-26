@@ -76,7 +76,7 @@ class MvpRouteTests(unittest.TestCase):
     def test_homepage_shows_only_the_three_mvp_activities(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
-        for feature in (b"Flashcards", b"Practice Tests", b"Educational Games"):
+        for feature in (b"Flashcards", b"Practice Tests", b"PEP Space Race"):
             self.assertIn(feature, response.data)
         for removed_item in (b"Dashboard", b"Learning Center", b"Settings", b"Achievements"):
             self.assertNotIn(removed_item, response.data)
@@ -101,22 +101,36 @@ class MvpRouteTests(unittest.TestCase):
                 self.assertIn(f'value="{grade}" aria-current="true"'.encode(), page.data)
                 page.close()
 
-    def test_homepage_directory_reflects_curriculum_and_available_activities(self):
+    def test_homepage_leads_with_an_account_and_open_resources(self):
+        with self.client.get("/") as response:
+            hero = re.search(r'<section class="hero".*?</section>', response.text, re.S)[0]
+            self.assertIn('id="resources"', response.text)
+        actions = re.findall(r'<a class="button[^"]*" href="([^"]+)">([^<]+)', hero)
+        self.assertEqual(actions, [("/register", "Get Started for Free"), ("#resources", "Explore Resources")])
+        self.assertNotIn("<form", hero)
+        self.assertIn("No payment required to start.", hero)
+        self.assertNotIn("Guests can explore", hero)
+
+    def test_homepage_grade_buttons_open_that_grades_tests(self):
         with self.client.get("/") as response:
             homepage = response.get_data(as_text=True)
-        expected_destinations = []
-        for grade, curriculum in CURRICULUM.items():
-            self.assertIn(f'id="grade-{grade}"', homepage)
-            for subject in get_pep_subjects(grade):
-                slug = subject["slug"]
-                self.assertIn(subject["name"], homepage)
-                if any((p["grade"], p["subject"]) == (grade, slug) for p in PAPERS.values()):
-                    expected_destinations.append(f"/practice?subject={slug}")
-                if FLASHCARDS.get(grade, {}).get(slug):
-                    expected_destinations.append(f"/flashcards?subject={slug}")
-        destinations = re.findall(r'name="return_to" value="(/[^"]+\?subject=[^"]+)"', homepage)
-        self.assertCountEqual(destinations, expected_destinations)
-        self.assertIn("No activities yet", homepage)
+        # The footer offers every grade.
+        forms = re.findall(r'<form[^>]*action="/grade" method="post".*?</form>', homepage, re.S)
+        self.assertEqual(len(forms), 1)
+        for form in forms:
+            destination = re.search(r'name="return_to" value="([^"]+)"', form)[1]
+            grades = re.findall(r'<button name="grade" value="(\d)"', form)
+            self.assertEqual(grades, [str(grade) for grade in CURRICULUM])
+            for grade in grades:
+                with self.subTest(grade=grade), self.client.post("/grade", data={
+                    "grade": grade, "return_to": destination, "grade_csrf_token": self.grade_token,
+                }, follow_redirects=True) as library:
+                    self.assertEqual(library.request.path, "/practice")
+                    self.assertIn(f'value="{grade}" aria-current="true"', library.text)
+                    for paper in PAPERS.values():
+                        if paper["grade"] == int(grade):
+                            self.assertIn(f'/practice/papers/{paper["id"]}"', library.text)
+        self.assertIn('href="/register?as=teacher"', homepage)
 
     def test_grade_selection_rejects_invalid_values_and_external_redirects(self):
         for grade in ("3", "7", "not-a-grade", ""):

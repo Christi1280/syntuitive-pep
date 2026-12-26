@@ -3,22 +3,6 @@
   const menu = document.getElementById('account');
   const trigger = menu.querySelector('summary');
   const links = [...menu.querySelectorAll('a,button')];
-  const sections = [...document.querySelectorAll('#rail a[href*="#"]')];
-  if (sections.length) {
-    function locateSection() {
-      const active = sections.find(link => link.hash === location.hash && link.pathname === location.pathname);
-      for (const link of sections) {
-        if (link === active) link.setAttribute('aria-current', 'location');
-        else link.removeAttribute('aria-current');
-      }
-      const overview = document.querySelector('#rail a[href$="view=home"]');
-      if (active) overview.removeAttribute('aria-current');
-      else if (document.querySelector('.operations')) overview.setAttribute('aria-current','page');
-    }
-    window.addEventListener('hashchange', locateSection);
-    locateSection();
-    for (const link of sections) link.addEventListener('click', () => drawer.setAttribute('aria-expanded','false'));
-  }
   const expanded = () => drawer.getAttribute('aria-expanded') === 'true';
   drawer.onclick = () => {
     menu.open = false;
@@ -127,14 +111,37 @@
   }
 
   function localDates() {
-    const format = new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+    // Day first, to match the dates the server writes.
+    const format = new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true});
     for (const el of document.querySelectorAll('time[data-local]')) {
       const date = new Date(Number(el.dataset.local)*1000);
       el.dateTime = date.toISOString();
-      el.textContent = format.format(date);
+      const part = Object.fromEntries(format.formatToParts(date).map(p => [p.type,p.value]));
+      el.textContent = `${part.day} ${part.month} ${part.year}, ${part.hour}:${part.minute} ${part.dayPeriod}`;
     }
   }
   localDates();
+  // On phones a long row of filters would push the records off the screen, so it folds behind one button.
+  for (const filters of document.querySelectorAll('.filters')) {
+    const choices = [...filters.querySelectorAll('label:not(.search) select')];
+    if (choices.length < 3) continue;
+    const fold = document.createElement('button');
+    fold.type = 'button';
+    fold.className = 'button secondary fold';
+    const count = () => {
+      const used = choices.filter(field => field.name !== 'sort' && field.value && field.value !== 'all' &&
+        !(field.name === 'grade' && field.value === filters.dataset.default)).length;
+      fold.textContent = used ? `Filters (${used} on)` : 'Filters';
+    };
+    fold.setAttribute('aria-expanded','false');
+    fold.onclick = () => fold.setAttribute('aria-expanded',fold.getAttribute('aria-expanded') === 'false');
+    filters.addEventListener('input',count);
+    filters.addEventListener('reset',() => setTimeout(count));
+    const search = filters.querySelector('.search');
+    if (search) search.after(fold);
+    else filters.prepend(fold);
+    count();
+  }
   for (const filters of document.querySelectorAll('form.auto')) {
     const records = document.getElementById('records');
     if (!records) {

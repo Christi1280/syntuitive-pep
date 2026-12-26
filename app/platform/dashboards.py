@@ -39,7 +39,7 @@ def insights(rows, grade=None):
             for topic in strand["topics"]:
                 add(subject + " / " + strand["name"] + " / " + topic["name"], topic)
         if row.result["unclassified"]["count"]:
-            add(subject + " / Topic under review", row.result["unclassified"])
+            add(subject + " / Other questions", row.result["unclassified"])
     tree = {}
     for key, values in sorted(grouped.items()):
         parts = key.split(" / ", 2)
@@ -128,11 +128,11 @@ def dashboard():
     if kind in ("school","platform"):
         return redirect(url_for(".school" if kind=="school" else ".admin"))
     panel = request.args.get("view","home")
-    titles = dict(home="Overview",tests="Practice Tests",cards="Flashcards",games="Game",
+    titles = dict(home="Overview",tests="Practice Tests",cards="Flashcards",games="Games",
                   analytics="My Progress",history="History",rooms="My Classrooms")
     if kind=="student":
         if panel=="games":
-            return render_template("game.html",title="Game",panel=panel)
+            return render_template("game.html",title="Games",panel=panel)
         rooms = eligible_rooms(Room.query.join(Enrollment).filter(Enrollment.student_id==uid,
             Enrollment.status=="active",Room.archived.is_(False)).order_by(Room.id).limit(200).all())
         context = student_view(uid,panel,rooms)
@@ -230,12 +230,25 @@ def accept(mid):
     return saved("Invitation accepted. A school administrator can now approve your membership.")
 
 
+def section(*names):
+    """Administration pages show one section at a time. Without a name they open on the overview."""
+    panel = request.args.get("view","home")
+    if panel!="home" and panel not in names:
+        abort(404)
+    return panel
+
+
+def section_link(panel):
+    return {} if panel=="home" else {"view":panel}
+
+
 @portal.route("/school", methods=["GET","POST"])
 @role("school")
 def school():
     school = School.query.join(Membership).filter(Membership.user_id==current_user.id,
             Membership.status=="active", School.active.is_(True)).first_or_404()
     sid = school.id
+    panel = section("teachers","classrooms","students","profile")
     if request.method=="POST":
         action = value("action")
         if action=="edit":
@@ -289,13 +302,16 @@ def school():
         else:
             abort(400)
         audit(f"School {sid} {action}")
-        return saved("School updated.", "school")
-    rooms = Room.query.filter_by(school_id=sid).all()
+        return saved("School updated.", "school", **section_link(panel))
+    rooms = Room.query.filter_by(school_id=sid).order_by(Room.archived,Room.grade,Room.title).all()
     ids = [room.id for room in rooms]
-    return render_template("school.html",title=school.name,school=school,rooms=rooms,
+    return render_template("school.html",title=school.name,school=school,rooms=rooms,panel=panel,
+        owners=dict(db.session.query(Account.id,Account.name).filter(Account.id.in_([r.owner_id for r in rooms])).all()),
+        sizes=dict(db.session.query(Enrollment.room_id,db.func.count()).filter(Enrollment.room_id.in_(ids),
+            Enrollment.status=="active").group_by(Enrollment.room_id).all()),
         members=db.session.query(Membership,Account).join(Account).filter(Membership.school_id==sid,
-                 Account.role=="teacher",Membership.status!="removed").all(),
-        students=Account.query.filter_by(managed_by=sid).all(),
+                 Account.role=="teacher",Membership.status!="removed").order_by(Account.name).all(),
+        students=Account.query.filter_by(managed_by=sid).order_by(Account.name).all(),
         population=Enrollment.query.filter(Enrollment.room_id.in_(ids),Enrollment.status=="active")
                    .with_entities(Enrollment.student_id).distinct().count(),
         analytics=insights(Sitting.query.join(Assignment).filter(Assignment.room_id.in_(ids),
@@ -305,6 +321,7 @@ def school():
 @portal.route("/admin", methods=["GET","POST"])
 @role("platform")
 def admin():
+    panel = section("schools","resources","classrooms","accounts","audit")
     if request.method=="POST":
         action = value("action")
         if action=="school":
@@ -352,11 +369,27 @@ def admin():
         else:
             abort(400)
         audit("Administration " + action)
-        return saved("Changes saved.", "admin")
+        # Return to the same section, search and page so repeated work keeps its place.
+        return saved("Changes saved.", "admin", **{k:v for k,v in request.args.items()
+                     if k in ("view","q","role","status","page")})
     query = Account.query.order_by(Account.id)
-    return render_template("admin.html", title="Platform overview", users=db.paginate(query.statement,per_page=25),
-        schools=School.query.all(), rooms=Room.query.all(), papers=PAPERS,decks=DECKS, provisional=PROVISIONAL_IDS,
-        hidden={w.slug for w in Withdrawal.query.all()}, audits=Audit.query.order_by(Audit.id.desc()).limit(50).all(),
+    if panel=="accounts":
+        if term := request.args.get("q","").strip()[:100].replace("\0",""):
+            query = query.filter(or_(Account.username.icontains(term,autoescape=True),Account.name.icontains(term,autoescape=True)))
+        if (kind := request.args.get("role")) in ("student","teacher","school","platform"):
+            query = query.filter(Account.role==kind)
+        if (state := request.args.get("status")) in ("Active","Disabled"):
+            query = query.filter(Account.enabled.is_(state=="Active"))
+    audits = db.paginate(Audit.query.order_by(Audit.id.desc()).statement,per_page=30 if panel=="audit" else 6,
+                         page=request.args.get("page",1,type=int) if panel=="audit" else 1,error_out=False)
+    return render_template("admin.html", title="Platform overview", panel=panel, users=db.paginate(query.statement,
+            per_page=25,page=request.args.get("page",1,type=int) if panel=="accounts" else 1,error_out=False),
+        schools=School.query.order_by(School.active,School.name).all(), rooms=Room.query.order_by(Room.archived,Room.title).all(),
+        accounts=Account.query.count(), papers=PAPERS,decks=DECKS, provisional=PROVISIONAL_IDS,
+        sizes=dict(db.session.query(Enrollment.room_id,db.func.count()).filter(Enrollment.status=="active").group_by(Enrollment.room_id).all()),
+        school_names=dict(db.session.query(School.id,School.name).all()),
+        actors=dict(db.session.query(Account.id,Account.username).filter(Account.id.in_({a.actor_id for a in audits.items})).all()),
+        hidden={w.slug for w in Withdrawal.query.all()}, audits=audits,
         admins=dict(db.session.query(Membership.user_id,School.name).join(School).join(
             Account,Account.id==Membership.user_id).filter(Account.role=="school",Membership.status=="active").all()),
         failures=Audit.query.filter(Audit.action.like("Server error %")).order_by(Audit.id.desc()).limit(10).all(),

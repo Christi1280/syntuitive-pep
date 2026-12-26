@@ -50,17 +50,18 @@ class AttemptTests(unittest.TestCase):
                               local=True)
         self.client = self.app.test_client()
 
-    def test_introductions_show_metadata_and_default_timer(self):
+    def test_introductions_show_metadata_and_untimed_default(self):
         for paper_id, paper in PAPERS.items():
             with self.subTest(paper=paper_id):
                 html = self.client.get(f"/practice/papers/{paper_id}").get_data(as_text=True)
                 self.assertIn(f"<dd>{len(paper['questions'])}</dd>", html)
                 self.assertIn(f"<dd>{paper['minutes']} min</dd>", html)
                 self.assertIn(f"<dd>{paper['type']}</dd>", html)
-                self.assertIn('role="switch" name="timer" value="on" checked', html)
+                self.assertIn('role="switch" name="timer" value="on" aria', html)
+                self.assertNotIn("checked", html)
                 self.assertIn("Before you begin", html)
                 self.assertNotIn('name="mode"', html)
-                self.assertEqual("Questions and subquestions" in html, paper["type"] == "Performance Task")
+                self.assertIn("<dt>Questions</dt>", html)
         endpoint = "/practice/papers/reading-garden-station/start"
         with self.client.session_transaction() as session:
             token = session["grade_csrf_token"]
@@ -117,8 +118,10 @@ class AttemptTests(unittest.TestCase):
         self.now += 75
         response = self.respond(path, "budget", "submit", **{"budget.plan": "<script>sample</script>"})
         page = self.client.get(response.location)
-        for text in (b"Provisional results", b"91 min 16 sec", b"2 / 22", b"Awaiting review", b"Retake Test"):
+        for text in (b"Provisional results", b"2 / 22", b"Awaiting review", b"Retake Test"):
             self.assertIn(text, page.data)
+        # Time away from an untimed test is not time taken.
+        self.assertNotIn(b"Time taken", page.data)
         review = self.client.get(path + "/review")
         for text in (b"Worked solution", b"&lt;script&gt;sample&lt;/script&gt;"):
             self.assertIn(text, review.data)

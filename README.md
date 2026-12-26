@@ -30,9 +30,9 @@ See the [platform guide](docs/PLATFORM.md) for PostgreSQL, migrations, local dem
 
 ## Studying with flashcards
 
-Open `/flashcards`, choose a grade, filter by subject or search set titles. Grade 4 uses Literacy and Numeracy. Grades 5 and 6 use Language Arts and Mathematics. Select Study Flashcards to open a single set. Tap the card or press Space to flip it. Left and Right move through the set. Rating an answer advances automatically. Skipped cards remain unrated. After finishing, start again or practise only the cards marked Needs Practice.
+Open `/flashcards`, choose a grade, filter by subject or search set titles. Grade 4 uses Literacy and Numeracy. Grades 5 and 6 use Language Arts and Mathematics. Select Study Flashcards to open a single set. Tap the card or press Space to flip it. Left and Right move through the set. Rating an answer advances automatically. Skipped cards remain unrated. After finishing, start again or practice only the cards marked Needs Practice.
 
-Flask builds the catalogue from `app/data/cards/*.json` through `app/data/activities.py` and the shared NSC topics. The browser receives only the selected set’s study text. Vanilla JavaScript keeps the current round, order and ratings in tab-scoped session storage, keyed by set and checked against a content hash. Restart clears that set’s round. This applies to guests. Student accounts save rounds and self-ratings in the database. See [content and editorial instructions](FLASHCARD_CONTENT.md) and [screenshots](docs/flashcards/).
+Flask builds the catalog from `app/data/cards/*.json` through `app/data/activities.py` and the shared NSC topics. The browser receives only the selected set’s study text. Vanilla JavaScript keeps the current round, order and ratings in tab-scoped session storage, keyed by set and checked against a content hash. Restart clears that set’s round. This applies to guests. Student accounts save rounds and self-ratings in the database. See [content and editorial instructions](FLASHCARD_CONTENT.md) and [screenshots](docs/flashcards/).
 
 ## Technologies Used
 
@@ -84,7 +84,7 @@ The private [assessment review guide](ASSESSMENT_REVIEW.md) contains answer keys
 
 `app/assessment/scoring.py` normalizes submitted fields and marks them on the server. It compares expected values, checks selected sets and registered mathematical constraints, and evaluates a small allowlist of arithmetic operations against earlier responses. Field-level marks allow partial credit. Follow-through marks recognize correct later methods applied to a student’s earlier values, subject to the authored rules. Written work with a response is shown as pending review, with no automatic mark. Results list unanswered written work separately.
 
-`app/routes/assessment.py` handles paper overviews, CSRF-protected starts, navigation, draft saves, submission and results. Students can enable or disable the timer before starting. Both settings withhold hints, solutions, and scoring rules until submission. Timed attempts keep their original server deadline across refreshes, and the server rejects late response changes. With JavaScript enabled, the browser also submits when the countdown ends. Untimed attempts have no assessment deadline. Guest responses require the original session. Students can return through their dashboard. Classroom submissions are available to the authorized classroom teacher.
+`app/routes/assessment.py` handles paper overviews, CSRF-protected starts, navigation, draft saves, submission and results. Practice tests start untimed. Students can turn on the timer before they start, and a teacher can make a test always timed or always untimed. Every setting withhold hints, solutions, and scoring rules until submission. Timed attempts keep their original server deadline across refreshes, and the server rejects late response changes. With JavaScript enabled, the browser also submits when the countdown ends. Untimed attempts have no assessment deadline. Guest responses require the original session. Students can return through their dashboard. Classroom submissions are available to the authorized classroom teacher.
 
 The attempt page preloads Jinja-rendered question controls and one copy of each reference. Moving between questions uses those controls in the existing page. The browser batches changed answers and flags in the background, and the server rejects stale revisions and writes from older pages of the same attempt. Finish Test and Save and Exit wait for acknowledged drafts. Refresh restores the question position in that browser history entry and reloads responses from the server. Changes still waiting for confirmation can be lost if the page closes or reloads.
 
@@ -95,7 +95,7 @@ The attempt page preloads Jinja-rendered question controls and one copy of each 
 The approved light-background logo, dark-footer logo and site icon are served from `app/static/images/branding/`.
 Theme tokens live in `app/static/css/styles.css`. Plus Jakarta Sans is served locally with its SIL Open Font License in `app/static/fonts/`.
 
-The homepage uses original illustrations in `app/static/images/home/`. The PEP Space Race illustration is a temporary placeholder. When an approved gameplay screenshot is available, update the featured figure in `app/templates/index.html` with the screenshot, its dimensions and appropriate alternative text, and remove the placeholder caption.
+The homepage shows two real PEP Space Race frames from `app/static/images/home/`: `space-race-door.webp` and `space-race-question.webp`. After changing the game, recapture them and update their dimensions and alternative text in `app/templates/index.html`. The game page uses `space-race.png`.
 
 ## PEP Space Race
 
@@ -171,7 +171,7 @@ There are several features I plan to introduce as the project develops:
 
 ## Educational Content and Third-Party Assets
 
-The assessment library serves only approved original practice papers in public mode. The older development adaptation remains separate from the catalogue.
+The assessment library serves only approved original practice papers in public mode. The older development adaptation remains separate from the catalog.
 
 PEP Space Race also uses third-party assets obtained from the Unity Asset Store. All third-party materials remain subject to their respective copyrights and license terms. Redistribution permissions have not yet been fully verified.
 

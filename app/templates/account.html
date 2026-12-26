@@ -1,27 +1,55 @@
-{% extends 'portal.html' %}
+{% extends 'base.html' %}
 {% import 'tools.html' as t with context %}
-{% block panel %}
-<div class="access-layout">
-<div class="access-art"><img src="/static/images/home/studying-together.svg" alt="" width="560" height="420"><p>Learn. Interact. Excel.</p></div>
+{% from 'scene.html' import scene %}
+{% set entered=request.form %}
+{% set teacher=(entered.role or request.args.get('as'))=='teacher' %}
+{% block body_class %}access{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="/static/css/public.css">{% endblock %}
+{% block page_class %}access-page{% endblock %}
+{% block content %}
+<div class="access-form">
+<a class="brand" href="/"><img src="/static/images/branding/syntech-logo-light.png" alt="Syntech Academy home" width="2172" height="724"></a>
 <section class="identity">
-<p class="eyebrow">SYNTECH ACADEMY</p><h1>{{ title }}</h1>
-{% if error %}<p role="alert">{{ error }}</p>{% endif %}
-<form method="post" class="stack">{{ t.csrf() }}
+<h1>{{ {'Log in':'Log in','Sign up':'Create an account','Confirm account':'Confirm this account','Recover access':'Recover access','Reset password':'Choose a new password'}[title] }}</h1>
+{% if title=='Log in' %}<p>New to Syntech Academy? <a class="text-link" href="/register">Create an account</a></p>
+{% elif title=='Sign up' %}<p>Already have an account? <a class="text-link" href="/login">Log in</a></p>
+{% elif title=='Confirm account' %}<p>Confirm <strong>{{ target.username }}</strong> to activate this account.</p>
+{% elif title=='Recover access' %}<p>Enter your username. We’ll email a private link to the contact address on the account.</p>{% endif %}
+{% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+<form method="post">{{ t.csrf() }}
 {% if title=='Sign up' %}
-<label>Account type<select name="role"><option value="student">Student · guardian managed</option><option value="teacher">Teacher</option></select></label>
-{{ t.field('name','First name or nickname') }}{{ t.grade() }}
-{{ t.field('email','Guardian email for students or work email for teachers','email') }}
-<p>Students, ask your guardian to set up your account. Teachers can ignore the grade selection.</p>
-{% elif title=='Confirm account' %}
-<p>Confirm {{ target.username }} to activate this account.</p>
-{% if guardian %}<label><input type="checkbox" name="consent" required> I am the parent or guardian and agree to storing the student’s nickname, grade, learning records and classroom activity. Teachers can see activity on their classroom resources.</label>{% endif %}
-{% elif title=='Recover access' %}<p>Request a private link by email. For school-managed accounts, contact your school administrator.</p>{% endif %}
-{% if title in ['Log in','Sign up','Recover access'] %}{{ t.field('username','Username' ~ (' · 4–40 letters, digits, _ or -' if title=='Sign up' else '')) }}{% endif %}
-{% if title in ['Sign up','Reset password'] %}{{ t.field('password','Password · at least 12 characters','password') }}{% elif title=='Log in' %}
-<label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+<fieldset class="roles"><legend>Who is this account for?</legend>
+<label><input type="radio" name="role" value="student" {{ 'checked' if not teacher }}><span><b>A student</b><small>Set up by a parent or guardian</small></span></label>
+<label><input type="radio" name="role" value="teacher" {{ 'checked' if teacher }}><span><b>A teacher</b><small>For classes and marking</small></span></label>
+</fieldset>
+<fieldset class="grades for-student"><legend>Student’s grade</legend>
+{% for g in supported_grades %}<label><input type="radio" name="grade" value="{{ g }}" {{ 'checked' if (entered.grade or current_grade)|int==g }}><span>Grade {{ g }}</span></label>{% endfor %}
+</fieldset>
+<label><b><span class="for-student">Student’s first name or nickname</span><span class="for-teacher">Your name</span></b><input name="name" value="{{ entered.name }}" maxlength="60" autocomplete="off" required></label>
+<label><b><span class="for-student">Parent or guardian’s email</span><span class="for-teacher">Work email</span></b><input name="email" type="email" value="{{ entered.email }}" autocomplete="email" required aria-describedby="email-note"><small id="email-note">We send a link here to confirm the account before it can be used.</small></label>
+{% elif guardian %}
+<label class="consent"><input type="checkbox" name="consent" required><span>I am the parent or guardian and agree to storing the student’s nickname, grade, learning records and classroom activity. Teachers can see activity on their classroom resources.</span></label>
 {% endif %}
-{{ t.submit('Save settings' if title=='Account settings' else title) }}
+{% if title in ['Log in','Sign up','Recover access'] %}
+<label><b>Username</b><input name="username" value="{{ entered.username }}" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40" required {% if title=='Sign up' %}pattern="[A-Za-z0-9_\-]{4,40}" title="Use 4 to 40 letters, digits, underscores or hyphens" aria-describedby="username-note"{% endif %}>{% if title=='Sign up' %}<small id="username-note">4 to 40 letters, digits, underscores or hyphens. Avoid using a full name.</small>{% endif %}</label>
+{% endif %}
+{% if title in ['Log in','Sign up','Reset password'] %}
+{% set new=title!='Log in' %}
+<label><b>Password</b><input name="password" type="password" autocomplete="{{ 'new-password' if new else 'current-password' }}" required {% if new %}minlength="12" maxlength="128" aria-describedby="password-note"{% endif %}>{% if new %}<small id="password-note">At least 12 characters. A few words together are easy to remember.</small>{% endif %}</label>
+<div class="password-line"><label><input type="checkbox" id="show-password">Show password</label>{% if not new %}<a class="text-link" href="/recover">Forgot password?</a>{% endif %}</div>
+{% endif %}
+<button class="button large">{{ {'Log in':'Log In','Sign up':'Create Account','Confirm account':'Confirm Account','Recover access':'Email a Link','Reset password':'Save Password'}[title] }}</button>
 </form>
-{% if title=='Log in' %}<div class="line"><a href="/recover">Forgot password?</a><a href="/register">Create account</a></div>{% endif %}
-</section></div>
+{% if title=='Recover access' %}<p class="access-note">Does a school manage this account? Ask your school administrator for a new link.<br><a class="text-link" href="/login">Back to log in</a></p>{% endif %}
+</section>
+</div>
+<aside class="access-scene">
+<p>{{ 'Keep your progress and join your teacher’s class.' if title in ['Sign up','Confirm account'] else 'Pick up where you left off.' }}</p>
+{% if title in ['Sign up','Confirm account'] %}{{ scene(label='Start here') }}{% else %}{{ scene(8,5,1) }}{% endif %}
+</aside>
 {% endblock %}
+{% block scripts %}<script>
+document.getElementById('show-password')?.addEventListener('change', event => {
+  document.querySelector('[name=password]').type = event.target.checked ? 'text' : 'password';
+});
+</script>{% endblock %}
