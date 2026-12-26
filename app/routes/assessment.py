@@ -223,7 +223,7 @@ def _submitted(token, reviewing):
             return redirect(url_for(".attempt", token=token))
         elapsed = max(0, int(state.completed - state.started))
         snapshot = dict(state.responses)
-        expired = state.expired
+        expired, timed = state.expired, state.deadline is not None
     context = report(paper, snapshot, state.feedback.get("scores"), state.automatic)
     context["feedback"] = state.feedback
     context["assigned"] = state.assigned
@@ -234,7 +234,7 @@ def _submitted(token, reviewing):
         items, sources, references = _workspace_items(paper)
         return _render("assessment_review.html", paper, token=token, items=items,
                        sources=sources, references=references, **context)
-    return _render("assessment_results.html", paper, token=token, expired=expired,
+    return _render("assessment_results.html", paper, token=token, expired=expired, timed=timed,
                    duration=f"{elapsed // 60} min {elapsed % 60} sec", **context)
 
 

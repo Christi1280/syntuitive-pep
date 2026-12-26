@@ -7,7 +7,6 @@
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/branding/syntech-icon.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/assessment.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/assessment-workspace.css') }}">
   <script src="{{ url_for('static', filename='js/assessment.js') }}" defer></script>
 </head>
 <body class="assessment-run"{% if current_user.is_authenticated and current_user.role == 'student' %} data-resume{% endif %}>
@@ -27,17 +26,17 @@
     <button class="button secondary test-exit" type="button" data-dialog="exit-dialog">{{ icon("exit") }} Exit Test</button>
   </div>
   <div class="test-progress">
-    <p id="paper-completion"><strong>{{ counts.values()|sum }}</strong> of {{ field_count }} {{ 'questions answered' if single_choice else 'responses completed' }}</p>
+    <p id="paper-completion">{% set finished=namespace(n=0) %}{% for q in paper.questions if counts[q.id] == q.fields|length %}{% set finished.n=finished.n+1 %}{% endfor %}<strong>{{ finished.n }}</strong> of {{ paper.questions|length }} <span>questions </span>answered</p>
     <progress id="paper-progress" max="{{ field_count }}" value="{{ counts.values()|sum }}" aria-labelledby="paper-completion"></progress>
   </div>
 </header>
 <main class="test-workspace" data-generation="{{ state.generation }}" data-save-url="{{ url_for('assessment.save_batch', token=token) }}" data-results-url="{{ url_for('assessment.results', token=token) }}"{% if remaining is not none %} data-remaining="{{ remaining }}" data-remaining-ms="{{ remaining_ms }}"{% endif %}>
-  <section class="paper-card question-panel{{ ' question-panel-narrow' if active.source is none }}" aria-labelledby="question-title">
+  <section class="question-panel{{ ' question-panel-narrow' if active.source is none }}" aria-labelledby="question-title">
     {{ question_panel(active, paper, state, token, grade_csrf_token, sources, references, true) }}
   </section>
   <aside class="paper-sidebar" aria-label="Assessment navigation">
     <details class="paper-navigator" open>
-      <summary>{{ icon("chevron") }} Question navigator</summary>
+      <summary>{{ icon("chevron") }} Questions</summary>
       <div class="paper-nav-grid{{ ' long-paper' if paper.questions|length > 30 }}">
         {% for item in paper.questions %}
         {% set count = counts[item.id] %}
@@ -59,8 +58,8 @@
   </aside>
 </main>
 <dialog id="finish-dialog" aria-labelledby="finish-heading">
-  <h2 id="finish-heading">Finish Test?</h2>
-  <p>You can submit with unanswered questions. Submission ends the attempt.</p>
+  <h2 id="finish-heading">Finish this test?</h2>
+  <p>Once you submit, you cannot change your answers.</p>
   <dl class="finish-counts">
     {% for key, label in [('total', 'Total questions'), ('answered', 'Answered'), ('unanswered', 'Unanswered'), ('partial', 'Partially answered'), ('flagged', 'Flagged')] %}
     {% if key != 'partial' or not single_choice %}<div><dt>{{ label }}</dt><dd data-stat="{{ key }}">0</dd></div>{% endif %}
@@ -73,8 +72,8 @@
   </div>
 </dialog>
 <dialog id="exit-dialog" aria-labelledby="exit-heading">
-  <h2 id="exit-heading">Exit Test?</h2>
-  <p>Your answers and flags will be saved. To resume, open this paper again in the same browser session.{% if remaining is not none %} The timer keeps running after you leave.{% endif %}</p>
+  <h2 id="exit-heading">Leave this test?</h2>
+  <p>Your answers and flags will be saved. {{ 'You can carry on from your home page.' if current_user.is_authenticated and current_user.role == 'student' else 'To resume, open this test again in the same browser session.' }}{% if remaining is not none %} The timer keeps running after you leave.{% endif %}</p>
   <p class="dialog-save-status" role="status"></p>
   <div class="dialog-actions">
     <button class="button secondary" type="button" data-close autofocus>Continue Test</button>

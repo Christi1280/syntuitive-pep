@@ -1,0 +1,24 @@
+{% from 'task.html' import task with context %}
+<div class="progress-page">
+<header class="page-head"><h1>My Progress</h1>
+<div class="standing">
+<div class="standing-score">{{ ui.ten_frame(average) }}
+<div><strong{% if average is none %} class="ungraded"{% endif %}>{{ average|percent if average is not none else 'No graded tests yet' }}</strong><span>Average test score {{ ui.about('Average test score','Average of final scores, including retakes. Tests awaiting marks are left out.') }}</span></div></div>
+<dl>
+<div><dt>Tests completed {{ ui.about('Tests completed','All submitted tests, including those waiting for marks.') }}</dt><dd>{{ completed }}</dd></div>
+<div><dt>Cards rated, with repeats {{ ui.about('Cards rated','A card counts once each round you rate it.') }}</dt><dd>{{ reviewed }}</dd></div>
+<div><dt>Flashcard rounds finished {{ ui.about('Flashcard rounds finished','Finished flashcard rounds, including focused reviews.') }}</dt><dd>{{ rounds }}</dd></div>
+</dl></div></header>
+{{ ui.insights(analytics,performance_grade) }}
+<section aria-labelledby="cards-title"><div class="section-head"><h2 id="cards-title">Flashcard progress</h2></div>
+<p class="section-note">These are your own ratings, not test scores. Each card counts once, using your latest rating.</p>
+{% if knowledge.total %}
+{% set percent=(100*knowledge.got/knowledge.total)|round(1) %}
+<div class="ratings-summary">
+<div class="segments" aria-hidden="true"><i style="width:{{ percent }}%"></i><i style="width:{{ 100-percent }}%"></i></div>
+<div class="got"><strong>{{ knowledge.got }}</strong>Got It</div><div class="again"><strong>{{ knowledge.again }}</strong>Needs Practice</div>
+{% if knowledge.again %}<a class="button" href="?view=cards&review=weak">Review Difficult Cards</a>{% endif %}</div>
+<div class="recent-sets"><h3>Recently studied</h3><div class="task-grid">{% for p in recent_sets[:3] %}{{ task(p,true,false) }}{% endfor %}</div></div>
+{% else %}{{ ui.empty('Rate cards as you study to see your progress.','cards','?view=cards','Browse Flashcards') }}{% endif %}</section>
+{{ ui.chart(chart) }}
+</div>

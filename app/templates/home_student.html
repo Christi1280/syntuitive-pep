@@ -1,0 +1,58 @@
+{% from 'scene.html' import scene %}{% from 'task.html' import task,task_link,subject_name,progress_text with context %}
+
+{% set first=current_user.name.split()[0] %}
+{% set now=continuing[0] if continuing else none %}
+<section class="climb" aria-labelledby="climb-title">
+{% if now %}
+{% set cards=now.resource=='cards' %}
+{% set total=(now.cards if cards else now.questions)|length %}{% set done=now.reviewed if cards else now.answered %}{% set left=total-done %}
+{{ scene(total,done,now.again if cards else 0,(left ~ (' card' if cards else ' question') ~ ('s' if left!=1) ~ ' to go') if left else 'Nearly there') }}
+<div class="climb-copy">
+<h1>Hi {{ first }}, pick up where you left off</h1>
+<h2 id="climb-title">{{ now.title|short_title }}</h2>
+<p>{{ subject_name(now) }} {{ 'flashcards' if cards else 'practice test' }}{% if now.classroom %} from {{ now.classroom }}{% endif %}. {{ progress_text(now) }}.</p>
+{% if cards and now.reviewed %}<ul class="stones"><li class="got">{{ now.got }} Got It</li><li class="again">{{ now.again }} Needs Practice</li></ul>{% endif %}
+<div class="climb-actions"><a class="button" href="{{ task_link(now) }}">{{ 'Continue Studying' if cards else 'Resume Test' }}</a>
+{% if cards and now.again %}<a href="{{ task_link(now) }}#weak">Review Difficult Cards</a>{% endif %}</div></div>
+{% else %}
+{{ scene(label='Start here') }}
+<div class="climb-copy">
+<h1>{{ 'Welcome back' if completed or reviewed else 'Welcome' }}, {{ first }}!</h1>
+<h2 id="climb-title">{{ 'What will you practice next?' if completed or reviewed else 'Take your first step' }}</h2>
+<p>Learn a few ideas with flashcards, or see what you know with a Grade {{ current_user.grade }} practice test.</p>
+<div class="climb-actions"><a class="button" href="?view=cards">Choose Flashcards</a><a class="button secondary" href="?view=tests">Choose a Test</a></div></div>
+{% endif %}
+</section>
+
+<div class="home-body">
+<div class="home-split">
+{% if continuing|length>1 %}
+<section class="unfinished"><h2>Also in progress</h2>
+{% macro row(p) %}{% set cards=p.resource=='cards' %}{% set total=(p.cards if cards else p.questions)|length %}{% set done=p.reviewed if cards else p.answered %}
+<a class="pick-up" href="{{ task_link(p) }}"><span class="place {{ p.resource }}">{{ symbol(p.resource) }}</span><span class="pick-title"><strong>{{ p.title|short_title }}</strong><small>{{ progress_text(p) }}</small></span>
+{% if done %}<progress value="{{ done }}" max="{{ total }}" aria-hidden="true"></progress>{% else %}<span></span>{% endif %}<span class="pick-go">{{ 'Continue' if cards else 'Resume' }}</span></a>{% endmacro %}
+{% for p in continuing[1:4] %}{{ row(p) }}{% endfor %}
+{% if continuing|length>4 %}<details class="other-work"><summary>More in progress</summary>{% for p in continuing[4:7] %}{{ row(p) }}{% endfor %}</details>{% endif %}
+</section>
+{% endif %}
+<section class="score-card" aria-labelledby="progress-title">
+<header><h2 id="progress-title">My Progress</h2><a href="?view=analytics">See details</a></header>
+<div class="score-line">
+{{ ui.ten_frame(average) }}
+<div><strong{% if average is none %} class="ungraded"{% endif %}>{{ average|percent if average is not none else 'No graded tests yet' }}</strong><span>Average test score {{ ui.about('Average test score','Average of final scores, including retakes. Tests awaiting marks are left out.') }}</span></div></div>
+<dl><div><dt>Tests completed {{ ui.about('Tests completed','All submitted tests, including those waiting for marks.') }}</dt><dd>{{ completed }}</dd></div>
+<div><dt>Cards rated, with repeats {{ ui.about('Cards rated','A card counts once each round you rate it.') }}</dt><dd>{{ reviewed }}</dd></div></dl>
+</section>
+</div>
+
+<section class="from-teacher"><header><h2>From your teacher</h2><a href="?view=rooms{{ '&join=open' if not rooms }}"{% if rooms %} aria-label="See all classroom resources"{% endif %}>{{ 'See all' if rooms else 'Join Classroom' }}</a></header>
+{% if shared %}<div class="tasks">{% for p in shared[:3] %}{{ task(p) }}{% endfor %}</div>
+{% else %}<p class="quiet-note">{{ 'Tests and flashcards your teacher shares will appear here.' if rooms else 'Have a class code? Join your classroom to get tests and flashcards from your teacher.' }}</p>{% endif %}</section>
+
+<section class="explore"><h2>Start something new</h2>
+<div class="places">
+<a class="tool games" href="/game"><strong>PEP Space Race</strong><span>Answer PEP questions to open doors and beat the computer to the finish.</span><small>Needs a computer with a keyboard and mouse</small></a>
+<a class="tool tests" href="/dashboard?view=tests"><strong>Practice Tests</strong><span>Try exam-style questions at your own pace.</span><img src="/static/images/library/clipboard.svg" alt="" width="280" height="160"></a>
+<a class="tool cards" href="/dashboard?view=cards"><strong>Flashcards</strong><span>Flip, remember and repeat.</span><img src="/static/images/library/cards.svg" alt="" width="280" height="160"></a>
+</div></section>
+</div>

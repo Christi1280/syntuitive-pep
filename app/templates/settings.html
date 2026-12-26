@@ -1,14 +1,19 @@
 {% extends 'portal.html' %}{% import 'tools.html' as t with context %}
-{% from 'symbols.html' import symbol %}{% block panel %}
-<div class="preferences"><div class="pair" {% if current_user.role=='teacher' %}data-switch="settings"{% endif %}><section data-title="Profile"><h2>{{ symbol('person') }} Profile</h2><small>Update how your name appears.</small><div class="person"><b>{{ current_user.name[:1]|upper }}</b><div><strong>{{ current_user.name }}</strong><small>@{{ current_user.username }} · {{ current_user.role|title }}</small></div></div>
-{% if current_user.role=='teacher' %}<p>School · {{ schools|join(', ') or 'Independent teacher' }}</p>{% endif %}
+{% block panel %}
+{% set kind=current_user.role %}
+<header class="page-head"><div><h1>Settings</h1><p>{{ current_user.username }}{% if kind=='teacher' %}, {{ schools|join(', ') or 'independent teacher' }}{% elif current_user.grade %}, Grade {{ current_user.grade }}{% endif %}</p></div></header>
+<div class="preferences">
+<section id="profile"><header><h2>Profile</h2><p>{{ 'Your teacher sees this name.' if kind=='student' else 'Students and colleagues see this name.' }}</p></header>
 <form class="stack" method="post">{{ t.csrf() }}{{ t.field('name' ,'Display name','text',current_user.name) }}
-{% if editable %}{{ t.grade(current_user.grade) }}<small>Changing your grade keeps your classrooms and learning history.</small>{% elif current_user.grade %}Grade {{ current_user.grade }} · Managed by your school{% endif %}
+{% if editable %}{{ t.grade(current_user.grade) }}<small>Changing your grade keeps your classrooms and learning history.</small>{% elif current_user.grade %}<p>Grade {{ current_user.grade }}, managed by your school.</p>{% endif %}
 {{ t.submit('Save Changes','profile') }}</form></section>
-<section data-title="Security"><h2>{{ symbol('lock') }} Security</h2><p>Use a unique password to protect your account.</p><form class="stack" method="post">{{ t.csrf() }}
-{{ t.field('current','Current password','password') }}{{ t.field('password','New password (12–128 characters)','password') }}{{ t.field('confirm','Confirm new password','password') }}
+<section id="security"><header><h2>Password</h2><p>Changing your password signs you out everywhere.</p></header>
+<form class="stack" method="post">{{ t.csrf() }}
+{{ t.field('current','Current password','password') }}{{ t.field('password','New password','password') }}{{ t.field('confirm','Confirm new password','password') }}
 <div role="status" aria-live="polite"><small id="length-check">Use 12–128 characters</small><small id="match-check">Confirm your password</small></div>
-<small>Changing your password signs you out everywhere.</small>{{ t.submit('Change Password','security') }}</form></section>{% if current_user.role!='teacher' %}</div>{% endif %}
-<section data-title="Account"><h2>{{ symbol('settings') }} Account Management</h2>{% if current_user.role=='student' %}Ask your {{ 'school administrator' if current_user.managed_by else 'guardian' }} to contact the platform administrator to deactivate your account.
-{% else %}{% if current_user.role=='teacher' %}<p>Deactivation ends your sessions and blocks sign-in. Your resources and student records are retained. Release outstanding marks and archive active classrooms first.</p>{% endif %}<details><summary>Deactivate account</summary><form method="post" class="stack">{{ t.csrf() }}{{ t.field('current','Current password','password') }}<label><input type="checkbox" name="deactivate" value="yes" required> End my access and sign out everywhere</label>{{ t.submit('Deactivate','deactivate',true) }}</form></details>{% endif %}</section>
-{% if current_user.role=='teacher' %}</div>{% endif %}</div>{% endblock %}
+{{ t.submit('Change Password','security') }}</form></section>
+<section id="account-access"><header><h2>Account</h2><p>{{ 'How to close your account.' if kind=='student' else 'Close your account and sign out.' }}</p></header>
+<div>{% if kind=='student' %}<p>Ask your {{ 'school administrator' if current_user.managed_by else 'guardian' }} to contact the platform administrator to deactivate your account.</p>
+{% else %}{% if kind=='teacher' %}<p>Deactivation ends your sessions and blocks sign-in. Your resources and student records are kept. Release outstanding marks and archive active classrooms first.</p>{% endif %}
+<details><summary>Deactivate account</summary><form method="post" class="stack">{{ t.csrf() }}{{ t.field('current','Current password','password') }}<label><input type="checkbox" name="deactivate" value="yes" required> End my access and sign out everywhere</label><button class="button danger" name="action" value="deactivate">Deactivate Account</button></form></details>{% endif %}</div></section>
+</div>{% endblock %}

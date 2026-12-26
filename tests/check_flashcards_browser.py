@@ -95,7 +95,7 @@ def run(browser):
     page.click("#flashcard")
     page.click("#got")
     page.reload()
-    assert page.inner_text("#position") == "Practice round · Card 2 of 2"
+    assert page.inner_text("#position") == "Practice round, card 2 of 2"
     capture("practice")
     page.click("#flashcard")
     page.click("#got")

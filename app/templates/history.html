@@ -1,5 +1,6 @@
 {% set cards=request.args.get('tab')=='cards' %}
-<nav class="tabs"><a href="?view=history" {{ 'aria-current=page' if not cards }}>Practice Tests</a><a href="?view=history&tab=cards" {{ 'aria-current=page' if cards }}>Flashcards</a></nav>
+<header class="page-head"><h1>History</h1><p>Every test you’ve taken and every flashcard round, newest first.</p></header>
+<nav class="tabs" aria-label="Kind of work"><a href="?view=history" {{ 'aria-current=page' if not cards }}>Practice Tests</a><a href="?view=history&tab=cards" {{ 'aria-current=page' if cards }}>Flashcards</a></nav>
 <form class="filters auto" id="history"><input name="view" type="hidden" value="history">
 {% if cards %}<input type="hidden" name="tab" value="cards">{% endif %}
 {{ ui.search('Search history') }}{{ ui.subject() }}{{ ui.source() }}
@@ -7,18 +8,25 @@
 {{ ui.dates() }}{{ ui.select('sort','Order',[('recent','Newest first'),('old','Oldest first')],'recent',false) }}
 <a class="button secondary" href="?view=history{{ '&tab=cards' if cards }}">Reset</a></form>
 <div id="records" aria-live="polite">
-<p class="matches">{{ page.total }} {{ 'study round' if cards else 'attempt' }}{{ 's' if page.total!=1 }}</p>
-{% if page.items %}<section><table class="records"><thead><tr><th>{{ 'Set' if cards else 'Practice test' }}</th><th>{{ 'Study date' if cards else 'Attempt date' }}</th><th>Status</th><th>{{ 'Ratings' if cards else 'Final score' }}</th><th>Actions</th></tr></thead><tbody>
+{% if page.items %}<p class="matches">{{ page.total }} {{ 'study round' if cards else 'attempt' }}{{ 's' if page.total!=1 }}</p>
+<ol class="log">
 {% for r in page.items %}
 {% set status='In progress' if not r.completed else 'Awaiting marking' if not cards and r.result.stats.pending else 'Completed' %}
-<tr><td><strong>{{ r.meta.title|default(r.deck) if cards else r.edition.snapshot|educational }}</strong>
-<small>{{ 'From your teacher' if r.assignment_id else 'Syntech Academy' }}</small>
-{% if cards %}<small>{{ r.meta.subject|default('')|replace('-',' ')|title }} · Version {{ r.version[:8] }}</small>{% endif %}</td>
 {% set stamp=r.updated if cards else r.completed or r.started %}
-<td><time data-local="{{ stamp }}">{{ stamp|when }}</time></td><td>{{ ui.state(status) }}</td>
-{% if cards %}<td>{{ r.ratings|length }} reviewed<small>{{ r.ratings|selectattr('value','equalto','got')|list|length }} Got It · {{ r.ratings|selectattr('value','equalto','again')|list|length }} Needs Practice</small></td>
-<td>{% if r.available %}<a href="{{ url_for('practice.study',deck_id=r.deck,resource=r.assignment_id) }}{{ '#again' if r.completed else '' }}">{{ 'Study Again' if r.completed else 'Continue Studying' }}</a>{% else %}Version unavailable{% endif %}</td>
-{% else %}<td data-label="Final score" class="{{ 'final-score' if status=='Completed' }}">{{ r.result.stats.score|string ~ '%' if status=='Completed' else '—' }}</td>
-<td>{% set path='/practice/attempts/' ~ r.token %}{% if not r.available %}Unavailable{% elif r.completed %}<a href="{{ path }}/results">View Results</a>{% if not (r.assignment_id and r.result.stats.pending) %}<a href="{{ path }}/review">Review Answers</a>{% endif %}{% else %}<a href="{{ path }}">Resume</a>{% endif %}</td>{% endif %}</tr>
-{% endfor %}</tbody></table>{{ ui.pages(page) }}</section>
-{% else %}{{ ui.empty('No activity here yet. Try another filter or ' ~ ('study a flashcard set.' if cards else 'start a practice test.'),'history') }}{% endif %}</div>
+<li><span class="place {{ 'cards' if cards else 'tests' }}">{{ symbol('cards' if cards else 'tests') }}</span>
+{% set source='from your teacher' if r.assignment_id else 'Syntech Academy' %}
+{% if cards %}<div><strong>{{ r.meta.title|default(r.deck)|short_title }}</strong><small title="Version {{ r.version[:8] }}">{% if r.meta.grade %}Grade {{ r.meta.grade }} {% endif %}{{ r.meta.subject|default('')|replace('-',' ')|title }}, {{ source }}</small></div>
+{% else %}{% set paper=r.edition.snapshot %}{% set name=paper|educational|short_title %}
+<div><strong>{% if r.available and r.completed %}<a href="/practice/attempts/{{ r.token }}/results" aria-label="Results for {{ paper|educational }}">{{ name }}</a>{% else %}{{ name }}{% endif %}</strong><small>Grade {{ paper.grade }} {{ paper.subject|replace('-',' ')|title }}, {{ source }}</small></div>{% endif %}
+<time data-local="{{ stamp }}">{{ stamp|when }}</time>
+<div class="log-status">{{ ui.state(status) }}</div>
+{% if cards %}
+{% set again=r.ratings|selectattr('value','equalto','again')|list|length %}
+<div class="outcome"><b>{{ r.ratings|length-again }} of {{ r.ratings|length }}</b><small>Got It</small></div>
+<div class="log-actions">{% if r.available %}<a href="{{ url_for('practice.study',deck_id=r.deck,resource=r.assignment_id) }}{{ '#again' if r.completed else '' }}">{{ 'Study Again' if r.completed else 'Continue Studying' }}</a>{% else %}<small>Version unavailable</small>{% endif %}</div>
+{% else %}
+<div class="outcome">{% if status=='Completed' %}<b>{{ r.result.stats.score|percent }}</b><small>Final score</small>{% endif %}</div>
+<div class="log-actions">{% set path='/practice/attempts/' ~ r.token %}{% if not r.available %}<small>Unavailable</small>{% elif r.completed %}{% if r.assignment_id and r.result.stats.pending %}<a href="{{ path }}/results">View Results</a>{% else %}<a href="{{ path }}/review">Review Answers</a>{% endif %}{% else %}<a class="button" href="{{ path }}">Resume</a>{% endif %}</div>
+{% endif %}</li>
+{% endfor %}</ol>{{ ui.pages(page) }}
+{% else %}{% if request.args.q or request.args.subject or request.args.source or request.args.status or request.args.days %}{{ ui.empty('No activity here matches those filters. Reset them or try a different search.','history') }}{% elif cards %}{{ ui.empty('Your flashcard rounds will be kept here.','cards','?view=cards','Browse Flashcards') }}{% else %}{{ ui.empty('Your finished and unfinished tests will be kept here.','tests','?view=tests','Browse Practice Tests') }}{% endif %}{% endif %}</div>

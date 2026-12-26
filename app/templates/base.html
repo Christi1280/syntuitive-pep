@@ -1,5 +1,11 @@
 <!doctype html>
-{% set shell=current_user.is_authenticated and request.blueprint in ('portal','assessment','practice') %}
+{% from 'symbols.html' import symbol %}
+{# Account access fills the page with its own scene. #}
+{% set bare=request.endpoint in ('portal.login','portal.register','portal.recover','portal.ticket') %}
+{% set shell=current_user.is_authenticated and not bare and request.blueprint in ('portal','assessment','practice') %}
+{% set home=shell and request.endpoint=='portal.dashboard' and panel=='home' %}
+{# Editors and marking keep their own sticky actions, so the phone dock stays out of their way. #}
+{% set docked=shell and current_user.role in ['student','teacher'] and request.blueprint=='portal' and request.endpoint not in ['portal.builder','portal.mark'] %}
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -11,13 +17,14 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
   {% block page_styles %}{% endblock %}
   {% if shell %}<link rel="stylesheet" href="/static/css/workspace.css"><script src="/static/js/workspace.js" defer></script>
-  {% if current_user.role=='teacher' and request.blueprint=='portal' %}<link rel="stylesheet" href="/static/css/faculty.css">{% endif %}
-  {% else %}<script src="/static/js/site.js" defer></script>{% endif %}
+  {% if current_user.role!='student' and request.blueprint=='portal' %}<link rel="stylesheet" href="/static/css/faculty.css">{% endif %}
+  {% if home %}<link rel="stylesheet" href="/static/css/dashboard.css">{% endif %}
+  {% elif not bare %}<script src="/static/js/site.js" defer></script>{% endif %}
 </head>
-<body class="{{ 'workspace' if shell }}{{ ' teacher-shell' if shell and current_user.role=='teacher' and request.blueprint=='portal' }}">
-  {% set pages = [('Home', 'main.index'), ('Practice Tests', 'practice.practice'), ('Flashcards', 'practice.flashcards'), ('Games', 'practice.game')] %}
+<body class="{% block body_class %}{% endblock %}{{ ' workspace' if shell }}{{ ' teacher-shell' if shell and current_user.role=='teacher' and request.blueprint=='portal' }}{{ (' learner' if current_user.role=='student' else ' staff') if shell }}{{ ' at-home' if home }}{{ ' docked' if docked }}">
+  {% set pages = [('Practice Tests', 'practice.practice'), ('Flashcards', 'practice.flashcards'), ('Games', 'practice.game')] %}
   <a class="skip-link button" href="#main-content">Skip to content</a>
-  {% if shell %}{% include "sidebar.html" %}{% else %}
+  {% if shell %}{% include "sidebar.html" %}{% elif not bare %}
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="{{ url_for('main.index') }}">
@@ -34,8 +41,8 @@
               </svg>
             </summary>
             <ul class="practice-links">
-              <li><a {% if request.endpoint == 'practice.flashcards' %}aria-current="page"{% endif %} href="{{ url_for('practice.flashcards') }}">Flashcards</a></li>
-              <li><a {% if request.endpoint == 'practice.practice' %}aria-current="page"{% endif %} href="{{ url_for('practice.practice') }}">Practice Tests</a></li>
+              <li><a {% if request.endpoint == 'practice.practice' %}aria-current="page"{% endif %} href="{{ url_for('practice.practice') }}"><span class="place tests">{{ symbol('tests') }}</span>Practice Tests</a></li>
+              <li><a {% if request.endpoint == 'practice.flashcards' %}aria-current="page"{% endif %} href="{{ url_for('practice.flashcards') }}"><span class="place cards">{{ symbol('cards') }}</span>Flashcards</a></li>
             </ul>
           </details>
           <a {% if request.endpoint == 'practice.game' %}aria-current="page"{% endif %} href="{{ url_for('practice.game') }}">Games</a>
@@ -56,7 +63,7 @@
     {% for message in get_flashed_messages() %}<p role="status" class="account-alert">{{ message }}</p>{% endfor %}
     {% block content %}{% endblock %}
   </main>
-  {% if not shell %}<footer class="site-footer">
+  {% if not shell and not bare %}<footer class="site-footer">
     <div class="footer-inner">
       <div class="footer-identity">
         <a class="brand" href="{{ url_for('main.index') }}">
@@ -64,18 +71,25 @@
         </a>
         <p>Learn. Interact. Excel.</p>
       </div>
-      <div class="footer-links">
-        <nav aria-label="Learning tools">
-          {% for label, endpoint in pages %}
-          <a href="{{ url_for(endpoint) }}">{{ label }}</a>
-          {% endfor %}
-        </nav>
-        <nav aria-label="Curriculum by grade">
-          {% for grade in supported_grades %}
-          <a href="{{ url_for('main.index') }}#grade-{{ grade }}">Grade {{ grade }}</a>
-          {% endfor %}
-        </nav>
-      </div>
+      <nav aria-labelledby="footer-practice"><h2 id="footer-practice">Practice</h2>
+        {% for label, endpoint in pages %}
+        <a href="{{ url_for(endpoint) }}">{{ label }}</a>
+        {% endfor %}
+      </nav>
+      <nav aria-labelledby="footer-grades"><h2 id="footer-grades">Grades</h2>
+        <form action="{{ url_for('main.set_grade') }}" method="post">
+          <input type="hidden" name="grade_csrf_token" value="{{ grade_csrf_token }}">
+          <input type="hidden" name="return_to" value="{{ url_for('practice.practice') }}">
+          {% for grade in supported_grades %}<button name="grade" value="{{ grade }}">Grade {{ grade }}</button>{% endfor %}
+        </form>
+      </nav>
+      <nav aria-labelledby="footer-accounts"><h2 id="footer-accounts">Accounts</h2>
+        {% if current_user.is_authenticated %}<a href="/dashboard">Dashboard</a>
+        {% else %}<a href="/login">Log In</a>
+        <a href="/register">Sign Up</a>
+        <a href="/register?as=teacher">Teacher Sign Up</a>
+        <a href="/recover">Recover Access</a>{% endif %}
+      </nav>
       <div class="footer-credit"><p>Powered by Syntuitive</p><p>&copy; {{ copyright_year }} Syntuitive</p></div>
     </div>
   </footer>{% endif %}

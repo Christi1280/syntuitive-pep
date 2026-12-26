@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from secrets import token_urlsafe
 import hashlib
 import os
+import re
 import sqlite3
 
 from flask import Blueprint, abort, current_app, request, session, redirect, url_for, flash
@@ -132,7 +133,33 @@ def privacy(response):
 
 @portal.app_template_filter("when")
 def when(timestamp):
-    return datetime.fromtimestamp(timestamp - 18000, timezone.utc).strftime("%d %b %Y, %I:%M %p").replace(", 0", ", ") if timestamp else ""
+    return datetime.fromtimestamp(timestamp - 18000, timezone.utc).strftime("%d %b %Y, %I:%M %p").replace(", 0", ", ").lstrip("0") if timestamp else ""
+
+
+@portal.app_template_filter("ago")
+def ago(timestamp):
+    """Name the day in Jamaican time. Recent days are easier to scan than full dates."""
+    if not timestamp:
+        return ""
+    at,today = [datetime.fromtimestamp(t - 18000, timezone.utc) for t in (timestamp,time())]
+    days = (today.date() - at.date()).days
+    if days < 1:
+        return "Today, " + at.strftime("%I:%M %p").lstrip("0")
+    if days < 31:
+        return "Yesterday" if days == 1 else f"{days} days ago"
+    return at.strftime("%d %b" if at.year == today.year else "%d %b %Y").lstrip("0")
+
+
+@portal.app_template_filter("percent")
+def percent(score):
+    """One decimal place at most, and none for whole numbers."""
+    return f"{round(score, 1):g}%"
+
+
+@portal.app_template_filter("short_title")
+def short_title(title):
+    """Drop the grade and subject prefix where the interface already shows them."""
+    return re.sub(r"^Grade \d+ ", "", title.split(" — ", 1)[-1])
 
 
 def setup(app, local):
@@ -145,7 +172,7 @@ def setup(app, local):
     Migrate(app, db)
     login_manager.init_app(app)
     csrf.init_app(app)
-    from . import titles, auth, rooms, builder, learning, dashboards, commands
+    from . import errors, titles, auth, rooms, builder, learning, dashboards, commands
     app.register_blueprint(portal)
     app.extensions["outbox"] = []
     if app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite:"):
@@ -153,6 +180,8 @@ def setup(app, local):
             from weakref import finalize
             finalize(app, db.engine.dispose)
             db.create_all()
+
+    errors.register(app)
 
     @app.get("/health")
     def health():
@@ -163,7 +192,8 @@ def setup(app, local):
     @app.errorhandler(IntegrityError)
     def conflict(error):
         db.session.rollback()
-        return "The record changed or already exists. Refresh and try again.", 409
+        message = "The record changed or already exists. Refresh and try again."
+        return errors.page(409) if errors.wants_page() else message, 409
 
     @app.after_request
     def headers(response):

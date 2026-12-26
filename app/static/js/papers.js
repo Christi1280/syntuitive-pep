@@ -12,6 +12,8 @@ function filterPapers() {
       !(node.textContent + ' ' + tags.join(' ')).toLowerCase().includes(query);
     if (!node.hidden) count++;
   }
+  const none = document.querySelector('#no-papers');
+  if (none) none.hidden = count > 0;
   const total = document.querySelector('#papers-title span');
   total.textContent = count;
   total.setAttribute('aria-label',count + ' available');

@@ -1,16 +1,25 @@
 {% from "symbols.html" import symbol %}
 {% macro dialog(id,heading) %}
 <dialog id="{{ id }}" class="sheet" aria-labelledby="{{ id }}-heading">
-<header class="line"><h2 id="{{ id }}-heading">{{ heading }}</h2><button type="button" class="quiet" data-close aria-label="Close dialog">✕</button></header>
+<header class="dialog-head"><h2 id="{{ id }}-heading">{{ heading }}</h2><button type="button" class="quiet" data-close>Close</button></header>
 {{ caller() }}
 </dialog>
 {% endmacro %}
-{% macro date(d,dates) %}
-{% if d.draft.updated %}Edited {{ d.draft.updated|when }}{% elif dates.get(d.id) %}Shared {{ dates[d.id]|when }}{% endif %}
-{% endmacro %}
 {% macro count(n,noun) %}{{ n }} {{ noun }}{{ 's' if n!=1 }}{% endmacro %}
-{% macro metric(key,n,label,url) %}<a class="signal" href="{{ url }}"><span class="stamp {{ key }}">{{ symbol(key) }}</span><div><strong>{{ n }}</strong><small>{{ label }}</small></div><span aria-hidden="true">↗</span></a>{% endmacro %}
-{% macro op(key,label,glyph) %}<button type="button" data-op="{{ key }}" class="quiet" aria-label="{{ label }}" title="{{ label }}">{{ glyph }}</button>{% endmacro %}
+{% macro op(key,label,glyph) %}<button type="button" data-op="{{ key }}" class="quiet{{ ' danger' if key=='remove' }}" aria-label="{{ label }}" title="{{ label }}">{{ glyph }}</button>{% endmacro %}
+{% macro face(name) %}<span class="face" aria-hidden="true">{{ name[:1]|upper }}{{ name.split()[-1][:1]|upper if ' ' in name }}</span>{% endmacro %}
+{% macro grade_tag(grade) %}<span class="grade-tag" aria-label="Grade {{ grade }}">{{ grade }}</span>{% endmacro %}
+{# Totals as one ruled line. A figure is only worth showing if it tells someone what to do or where they stand. #}
+{% macro figures(rows) %}<dl class="figures">{% for value,label in rows %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>{% endmacro %}
+
+{# How a learning indicator is worked out. The thresholds come from the server rule. #}
+{% macro indicator_basis(levels,needed,no_level,place) %}
+<div class="basis"><p>Based on the latest marked attempt at each test. An internal guide, not an official PEP classification.</p>
+<details><summary>How indicators are worked out</summary>
+<dl>{% for least,name in levels %}<div><dt><span class="state {{ name|lower|replace(' ','-') }}">{{ name }}</span></dt><dd>{% if loop.first %}{{ least }}% and above{% elif loop.last %}Below {{ loop.previtem[0] }}%{% else %}{{ least }}% to below {{ loop.previtem[0] }}%{% endif %}</dd></div>{% endfor %}
+<div><dt><span class="state {{ no_level|lower|replace(' ','-') }}">{{ no_level }}</span></dt><dd>Fewer than {{ needed }} different tests</dd></div></dl>
+<ul><li>The average covers tests {{ place }}. Each test counts once, however many times the student takes it. An updated version is still the same test.</li><li>The latest attempt counts if it was submitted with at least one answer and all its marks are released. If not, the one before it is used.</li><li>A timed test that runs out of time counts in the same way. Questions left blank earn no marks.</li><li>Unfinished attempts are left out. Every submitted attempt stays under Results, so you can follow improvement.</li><li>The subject and date filters change which attempts are considered.</li><li>Only you see these. Students and administrators do not.</li></ul></details></div>
+{% endmacro %}
 
 {% macro classroom_fields(room=none) %}
 <label>Class name<input name="title" value="{{ room.title if room else '' }}" maxlength="100" required pattern=".*\S.*" title="Enter a class name" autofocus></label>

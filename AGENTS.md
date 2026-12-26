@@ -1,6 +1,6 @@
 # Syntech Academy project guidance
 
-Syntech Academy helps Jamaican primary students prepare for the Primary Exit Profile (PEP). Keep Grade 4 Literacy and Numeracy distinct from Grades 5–6 Language Arts and Mathematics. Check `SUBJECT_PAIRS` in `app/data/activities.py` and the assessment catalogue before changing published coverage.
+Syntech Academy helps Jamaican primary students prepare for the Primary Exit Profile (PEP). Keep Grade 4 Literacy and Numeracy distinct from Grades 5–6 Language Arts and Mathematics. Check `SUBJECT_PAIRS` in `app/data/activities.py` and the assessment catalog before changing published coverage.
 
 Use the global Syntuitive skills when available. Match `syntuitive-fullstack-development` to substantial implementation, `syntuitive-product-design` with `frontend-skill` to UX decisions and `syntuitive-visual-qa` to rendered checks. For interface changes read [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Preserve the Syntech Academy identity and “Powered by Syntuitive” attribution.
 
@@ -8,6 +8,8 @@ Use the global Syntuitive skills when available. Match `syntuitive-fullstack-dev
 
 - Start at `app.create_app`. Flask blueprints in `app/routes/` serve the public, practice and assessment flows. `app/assessment/` handles papers and scoring. `app/platform/` owns accounts, classrooms, persistence and dashboards. Reuse Jinja templates, CSS and plain JavaScript.
 - Use the existing SQLAlchemy models, Flask-Migrate/Alembic revisions and PostgreSQL via psycopg. SQLite supports local development and isolated tests. Keep Waitress production configuration separate from local `run.py`.
+- Spelling depends on what the text is for. Use American English for the website interface, marketing copy, messages and project docs: “practice” is both the verb and the noun, with “practicing” and “practiced”.
+- Educational content follows Jamaican curriculum and examination standards instead. This covers questions, passages, options, accepted answers, solutions, marking guidance, flashcards and curriculum topic names in `app/assessment/` and `app/data/`, and the review documents that quote them. Keep spellings such as metre, litre, colour, centre, organise and recognise there, along with official examination names, quotations and source material. Never run a spelling pass over this content or rename stored IDs such as `5.r.organisation`. Any wording change needs a check against the curriculum, the answer key and the accepted answers.
 - Limit changes to requested surfaces. Shared templates and scripts affect guests and multiple roles. Preserve educational content, scoring, historical records, branding, schema and Unity assets unless the task specifically calls for changing them.
 
 ## Preserve the learning and access model

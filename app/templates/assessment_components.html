@@ -174,9 +174,9 @@
     <dd><strong>{{ 'Model response' if item.rubric else 'Expected answer' }}:</strong> {{ item.expected }}</dd>
     <dd>
       {% if item.rubric %}
-      {{ item.status }} · {% if item.marks is not none %}{{ item.marks }}/{{ item.maximum }} teacher marks{% else %}{{ item.maximum }} {{ 'mark' if item.maximum == 1 else 'marks' }} available for manual review{% endif %}
+      {{ item.status }}, {% if item.marks is not none %}{{ item.marks }}/{{ item.maximum }} teacher marks{% else %}{{ item.maximum }} {{ 'mark' if item.maximum == 1 else 'marks' }} available for manual review{% endif %}
       <ul>{% for criterion in item.rubric %}<li>{{ criterion }} (1 mark)</li>{% endfor %}</ul>
-      {% else %}{{ item.status }} · {{ item.marks }}/{{ item.maximum }}{% endif %}
+      {% else %}{{ item.status }}, {{ item.marks }}/{{ item.maximum }}{% endif %}
     </dd>
   </div>
   {% endfor %}

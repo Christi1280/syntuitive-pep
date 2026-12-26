@@ -1,16 +1,18 @@
-<div class="line heading"><p>Connect with your teachers and open a classroom to find shared resources.</p>
-<button class="button" id="open-join" aria-haspopup="dialog">+ Join Classroom</button></div>
+<header class="page-head"><h1>My Classrooms</h1>
+<p>{{ 'Open a classroom to find the tests and flashcards your teacher has shared.' if rooms else 'Join your class to get tests and flashcards from your teacher.' }}</p>
+<div class="actions"><button class="button" id="open-join" aria-haspopup="dialog">Join Classroom</button></div></header>
 <dialog id="join-room" aria-labelledby="join-title"><h2 id="join-title">Join Classroom</h2>
-<p>Ask your teacher for the private class code. Your teacher will approve your request.</p>
+<p>Type the class code from your teacher. Your teacher will approve your request.</p>
 <form method="post" class="stack" action="/join">{{ t.csrf() }}
-<label>Class code<input name="code" placeholder="Enter your class code" maxlength="100" required autofocus></label>
+<label>Class code<input name="code" placeholder="Enter your class code" maxlength="100" autocomplete="off" autocapitalize="none" spellcheck="false" required autofocus></label>
 <div id="join-feedback" role="alert"></div>
 <div class="actions">{{ t.submit('Request Access') }}<button type="button" class="button secondary" id="cancel-join">Cancel</button></div></form></dialog>
-<div class="tiles directory">{% for r in rooms %}
-<article class="resource"><header>{{ symbol('rooms') }}<h3>{{ r.title }}</h3></header>
-{{ ui.state('Joined') }}<strong>{{ owners[r.owner_id] }} · Grade {{ r.grade }}</strong>
-<small>{{ schools_by_id.get(r.school_id,'Independent classroom') }}</small>
-<p>{% for key,label in [('tests','practice test'),('cards','flashcard set')] %}{% set n=counts[r.id].get(key,0) %}{{ n }} {{ label }}{{ 's' if n!=1 }}{{ ' · ' if not loop.last }}{% endfor %}</p>
-<div class="foot"><a class="button" href="/classrooms/{{ r.id }}">View Classroom</a></div></article>
-{% else %}{{ ui.empty('Welcome! Join your first classroom with a code from your teacher.','rooms') }}{% endfor %}</div>
-{% if requests %}<h2>Pending Requests</h2>{% for r in requests %}<section>{{ r.title }} · Waiting for teacher approval</section>{% endfor %}{% endif %}
+{% if rooms %}<div class="rooms">{% for r in rooms %}
+<article class="room"><span class="grade-disc"><small>Grade</small>{{ r.grade }}</span>
+<h2>{{ r.title }}</h2>
+<p>{{ owners[r.owner_id] }}{% if schools_by_id.get(r.school_id) %}, {{ schools_by_id[r.school_id] }}{% endif %}</p>
+<p>{% for key,label in [('tests','practice test'),('cards','flashcard set')] %}{% set n=counts[r.id].get(key,0) %}{{ n }} {{ label }}{{ 's' if n!=1 }}{{ ' and ' if not loop.last }}{% endfor %}</p>
+<div class="actions"><a class="button" href="/classrooms/{{ r.id }}">View Classroom<span class="visually-hidden">: {{ r.title }}</span></a></div></article>
+{% endfor %}</div>
+{% elif not requests %}{{ ui.empty('Welcome! Join your first classroom with a code from your teacher.','rooms') }}{% endif %}
+{% if requests %}<section class="requests"><h2>Waiting to join</h2><ul>{% for r in requests %}<li><strong>{{ r.title }}</strong>{{ ui.state('Waiting for teacher approval') }}</li>{% endfor %}</ul></section>{% endif %}

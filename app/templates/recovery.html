@@ -1,3 +1,5 @@
-{% extends 'portal.html' %}{% block panel %}<section><h1>Set password for {{ learner.username }}</h1>
-<p>Give this single-use link only to the authorised student or guardian. It expires in 30 minutes.</p>
-<code>{{ config.PUBLIC_URL }}/confirm/{{ code }}</code></section>{% endblock %}
+{% extends 'portal.html' %}{% block panel %}<header class="page-head"><div><h1>Set password for {{ learner.username }}</h1>
+<p>Give this single-use link only to the authorized student or guardian. It expires in 30 minutes.</p></div></header>
+<div class="private-link"><code id="code">{{ config.PUBLIC_URL }}/confirm/{{ code }}</code><button type="button" class="button" id="copy">Copy Link</button></div>
+<p>This page is the only place the link appears. If it is lost, reset access again.</p>
+<p><a href="/school?view=students">Back to students</a></p>{% endblock %}

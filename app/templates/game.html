@@ -1,16 +1,24 @@
 {% extends "base.html" %}
+{% block page_styles %}{% if not current_user.is_authenticated %}<link rel="stylesheet" href="/static/css/workspace.css">{% endif %}{% endblock %}
 {% block page_class %}game-page{% endblock %}
 {% block content %}
-
-<div class="play"><h1>PEP Space Race</h1>
+{# The title shares the player's top bar, where game.js styles the fullscreen button. #}
+<div class="stage"><div class="stage-inner">
+<h1>PEP Space Race</h1>
 <p id="fullscreen-status" role="status">Loading the game…</p>
+<div class="stage-fallback"><img src="/static/images/home/space-race.png" alt="The start of a race in PEP Space Race" width="960" height="600">
+<div class="actions"><a class="button" href="{{ url_for('practice.flashcards') }}">Study Flashcards</a><a class="button secondary" href="{{ url_for('practice.practice') }}">Take a Practice Test</a></div></div>
 <section class="space-race-container" id="game-player" aria-label="Game player">
 <iframe id="space-race-frame" data-src="/static/games/pep-space-race/index.html" title="PEP Space Race game player" allow="fullscreen" allowfullscreen></iframe></section>
-<small>Requires a WebGL desktop browser, keyboard and mouse.</small></div>
-{% if not current_user.is_authenticated %}
-<details class="how"><summary>How to play</summary>
-<p>Choose Start Race, then Single Player. Use W, A, S and D to move, the mouse to look around and E to answer questions at doors. Use Unity’s fullscreen icon below the race to expand the game.</p></details>
-{% endif %}{% endblock %}
+<div class="stage-foot">
+<p class="stage-about">Put your knowledge to the test in an exciting race through a space station. Answer PEP questions, unlock doors and race to the finish.</p>
+<ul class="controls" aria-label="Controls">
+<li><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>Move</li>
+<li><span class="keys"><kbd>Mouse</kbd></span>Look around</li>
+<li><span class="keys"><kbd>E</kbd></span>Answer at a door</li>
+</ul></div>
+</div></div>
+{% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/game.js') }}" defer></script>
 {% endblock %}

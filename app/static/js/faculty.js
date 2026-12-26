@@ -32,6 +32,13 @@ if (marking) {
   const panels = [...marking.querySelectorAll('#responses section')];
   const buttons = [...marking.querySelectorAll('.outline button')];
   const fields = panels.map(panel => panel.querySelector('input'));
+  const errors = fields.map(input => {
+    const note = document.createElement('small');
+    note.className = 'mark-error';
+    note.setAttribute('role','status');
+    input.closest('label').after(note);
+    return note;
+  });
   function select(i) {
     panels.forEach((panel,j) => {
       panel.hidden = i !== j;
@@ -39,20 +46,43 @@ if (marking) {
     });
   }
   function summarize() {
-    let remaining=0, pending=0, awarded=0;
+    let remaining=0, awarded=0;
     fields.forEach((input,i) => {
       const valid = input.value!=='' && input.validity.valid;
+      // An empty box is just unmarked. An impossible mark needs a reason beside it.
+      errors[i].textContent = input.value!=='' && !valid || input.validity.badInput ? 'Enter a whole number from 0 to '+input.max+'.' : '';
       if (valid) awarded += input.valueAsNumber;
-      else { remaining++; pending += Number(input.max); }
-      buttons[i].textContent = buttons[i].dataset.label+' · '+(valid ? input.value+'/'+input.max : 'Unmarked');
+      else remaining++;
+      const mark = document.createElement('small');
+      mark.textContent = valid ? input.value+' / '+input.max : 'Unmarked';
+      buttons[i].replaceChildren(buttons[i].dataset.label,mark);
+      buttons[i].classList.toggle('done',valid);
+      for (const quick of panels[i].querySelectorAll('.quick-marks button')) quick.setAttribute('aria-pressed',String(valid && quick.value===input.value));
     });
-    const graded = Number(marking.dataset.total)-pending;
     const earned = Number(marking.dataset.auto)+awarded;
-    document.querySelector('#manual-points').textContent = 'Manual · '+awarded+' awarded';
-    document.querySelector('#remaining').textContent = remaining+' remaining of '+fields.length;
-    document.querySelector('#provisional').textContent = graded ? 'Provisional · '+earned+'/'+graded+' ('+Math.round(1000*earned/graded)/10+'%)' : 'No graded marks yet';
+    document.querySelector('#manual-points').textContent = awarded;
+    document.querySelector('#remaining').textContent = remaining ? remaining+' of '+fields.length+' left to mark' : 'Every response has a mark';
+    document.querySelector('#provisional').textContent = earned+' / '+marking.dataset.total;
     marking.querySelector('[value=finalize]').disabled = remaining>0;
   }
+  // One press covers most written marks. The number field still accepts typing.
+  fields.forEach(input => {
+    if (Number(input.max) > 6) return;
+    const quick = document.createElement('div');
+    quick.className = 'quick-marks';
+    for (let points=0; points<=Number(input.max); points++) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.value = button.textContent = points;
+      button.setAttribute('aria-label','Give '+points+(points===1 ? ' mark' : ' marks'));
+      button.onclick = () => {
+        input.value = points;
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+      };
+      quick.append(button);
+    }
+    input.closest('label').after(quick);
+  });
   buttons.forEach((button,i) => button.onclick=()=>{select(i);fields[i].focus();});
   marking.addEventListener('invalid', event => {
     const index = fields.indexOf(event.target);
@@ -83,6 +113,14 @@ for (const group of document.querySelectorAll('[data-switch]')) {
       panel.hidden = index!==i;
       nav.children[i].setAttribute('aria-pressed',String(i===index));
     });
+    // Server-rendered page links do not know which panel is open.
+    for (const link of group.querySelectorAll('.pages a')) {
+      const url = new URL(link.href);
+      url.searchParams.set(key,panels[index].dataset.title);
+      link.href = url;
+    }
+    keepOrigin();
+    document.querySelector('[data-find]')?.dispatchEvent(new Event('input'));
   }
   for (const panel of panels) {
     const button = document.createElement('button');
@@ -110,16 +148,19 @@ for (const menu of document.querySelectorAll('.more')) {
     menu.classList.toggle('above', trigger.top > height && innerHeight - trigger.bottom < height);
   });
 }
-// Keep the originating filters for direct marking and profile links.
-for (const link of document.querySelectorAll('a[href^="/mark/"],a[href*="?student="]')) {
-  const target = new URL(link.href);
-  target.searchParams.set('back',location.pathname+location.search);
-  link.setAttribute('href',target.pathname+target.search);
+// Keep the originating filters and open panel for direct marking and profile links.
+function keepOrigin() {
+  for (const link of document.querySelectorAll('a[href^="/mark/"],a[href*="?student="]')) {
+    const target = new URL(link.href);
+    target.searchParams.set('back',location.pathname+location.search);
+    link.setAttribute('href',target.pathname+target.search);
+  }
 }
+keepOrigin();
 const back = new URLSearchParams(location.search).get('back');
 if (back && /^\/(dashboard|classrooms\/\d+)(\?|$)/.test(back)) {
   const link = document.querySelector('[data-return]');
-  if (link) { link.href=back; link.textContent='← Back to list'; }
+  if (link) { link.href=back; link.textContent='Back to list'; }
 }
 
 const finder = document.querySelector('#find-student');
@@ -156,14 +197,19 @@ for (const form of document.querySelectorAll('[data-update]')) {
   form.onsubmit=()=>confirm('Replace the version in this class? Unfinished work will close. Completed results stay in history.');
 }
 const sorter = document.getElementById('sort-student');
+// Students who may need help come first. Those without a marked test follow by name.
+const average = row => row.dataset.average ? Number(row.dataset.average) : Infinity;
 if (sorter) sorter.onchange=()=>{
   const rows=[...document.querySelectorAll('[data-learner]')];
   if (!rows.length) return;
   const key=sorter.value;
-  rows.sort((a,b)=>key==='name'? a.dataset.learner.localeCompare(b.dataset.learner) : b.dataset[key]-a.dataset[key]);
+  const byName = (a,b) => a.dataset.learner.localeCompare(b.dataset.learner);
+  rows.sort((a,b)=>key==='name' ? byName(a,b) : key==='average' ?
+    (average(a)===average(b) ? byName(a,b) : average(a)-average(b)) : b.dataset[key]-a.dataset[key]);
   rows[0].parentNode.append(...rows);
   finder.oninput();
 };
+sorter?.onchange();
 function filterRows(key, selector, batch) {
   const search = document.getElementById(key + '-search');
   if (!search) return;
@@ -208,3 +254,15 @@ document.querySelector('form.auto select[name="room"]')?.addEventListener('chang
     field.selectedIndex = 0;
   }
 });
+
+// Short administration lists filter in place.
+const listFinder = document.querySelector('[data-find]');
+if (listFinder) listFinder.oninput = () => {
+  const term = listFinder.value.trim().toLowerCase();
+  let count = 0;
+  for (const row of document.querySelectorAll('[data-row]')) {
+    row.hidden = !row.dataset.row.toLowerCase().includes(term);
+    if (!row.hidden && !row.closest('[data-title][hidden]')) count++;
+  }
+  document.querySelector('[data-none]').hidden = count>0;
+};

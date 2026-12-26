@@ -47,8 +47,7 @@
     const maths = await act(() => library.querySelector('.library-subjects a[href*="subject=mathematics"]').click());
     check(maths.querySelectorAll(".library-card").length === 1, "One Grade 6 mathematics paper");
     const overview = await act(() => maths.querySelector('.library-card a').click());
-    check(overview.querySelector("#enable-timer").checked, "Timer defaults to enabled");
-    overview.querySelector("#enable-timer").click();
+    check(!overview.querySelector("#enable-timer").checked, "Tests are untimed by default");
     const first = await act(() => overview.querySelector('button[type=submit]').click());
     check(!first.querySelector("#paper-time"), "Untimed assessment hides the countdown");
     const answer = first.querySelector('input[name="q01.answer"]');
@@ -94,7 +93,10 @@
     check(review.body.textContent.includes("Worked solution"), "Feedback appears after submission");
     const returned = await act(() => review.querySelector('.back-link').click());
     const retake = await act(() => returned.querySelector('[data-retake]').click());
-    check(retake.querySelector("#enable-timer").checked, "Retake returns to the default timer setting");
+    check(!retake.querySelector("#enable-timer").checked, "Retake returns to the untimed default");
+    retake.querySelector("#enable-timer").click();
+    const timed = await act(() => retake.querySelector('button[type=submit]').click());
+    check(timed.querySelector("#paper-time"), "Choosing the timer shows the countdown");
   }
 
   run().then(() => {
