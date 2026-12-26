@@ -8,6 +8,7 @@
 <button class="button secondary" type="reset">Reset</button></form>
 {% if not teacher %}<div class="section-head"><strong id="matches" aria-live="polite"></strong></div>{% endif %}
 {% if cards and not teacher and request.args.get('review')=='weak' %}<p id="weak-note">Sets with cards marked Needs Practice. Reset to see all sets.</p>{% endif %}
+{% if teacher or not cards %}<h2 class="visually-hidden">{{ 'Your resources' if teacher else 'Tests' }}</h2>{% endif %}
 <div id="collection" class="{{ 'ledger' if teacher else 'task-grid' }}">
 {% if teacher %}
 {% for d in papers %}{% set draft=d.draft %}{% set live=by_doc.get(d.id,[]) %}{% set status='Archived' if d.archived else 'Unpublished changes' if live and live|rejectattr('1','equalto',digests[d.id])|list else 'Shared' if live else 'Draft' %}
@@ -19,7 +20,7 @@
 <div class="shared-with">{{ ui.state(status) }}{% if live %}<small>{% for room,digest in live %}{{ room }}{{ ' (earlier version)' if digest!=digests[d.id] }}{{ ', ' if not loop.last }}{% endfor %}</small>{% endif %}</div>
 <time>{% if draft.updated %}<small>Edited</small> {{ draft.updated|ago }}{% elif shared_at.get(d.id) %}<small>Shared</small> {{ shared_at[d.id]|ago }}{% endif %}</time>
 <div class="actions">{% if not d.archived %}<a class="button secondary" href="/builder/{{ d.id }}#publish" aria-label="Share {{ name }}">Share</a>
-<details class="more"><summary aria-label="Actions for {{ name }}">•••</summary><form class="menu-items" method="post" action="/builder/{{ d.id }}">{{ t.csrf() }}<input type="hidden" name="stored" value="1"><a href="/builder/{{ d.id }}">Edit</a>{{ t.submit('Preview','preview',true) }}{{ t.submit('Duplicate','duplicate',true) }}{{ t.submit('Archive','archive',true) }}</form></details>{% endif %}</div>
+<details class="more"><summary aria-label="Actions for {{ name }}">•••</summary><form class="menu-items" method="post" action="/builder/{{ d.id }}">{{ t.csrf() }}<input type="hidden" name="stored" value="1"><input type="hidden" name="draft_key" value="{{ draft_key() }}"><a href="/builder/{{ d.id }}">Edit</a>{{ t.submit('Preview','preview',true) }}{{ t.submit('Duplicate','duplicate',true) }}{{ t.submit('Archive','archive',true) }}</form></details>{% endif %}</div>
 </article>{% endfor %}
 {% elif cards %}
 {% for key,sets in items|groupby('subject') %}

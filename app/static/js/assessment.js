@@ -30,6 +30,10 @@ let inFlight;
 let committing = false;
 let leaving = false;
 let stale = false;
+let ended = false;
+let closing = false;
+let settled = false;
+let unsavedSince = 0;
 
 navigatorPanel.open = !mobile.matches;
 if (currentReference) currentReference.open = !mobile.matches;
@@ -136,6 +140,8 @@ function updateGraphic(input) {
 }
 
 function indicate(state) {
+  // A number box holding other text has no value to save, so do not report it as saved.
+  if (state === "All changes saved" && panel.querySelector("#paper-response input:invalid")) state = "Enter a valid number";
   saveStatus.textContent = state;
   retry.hidden = !state.startsWith("Unable") || stale;
 }
@@ -154,7 +160,10 @@ function remember(form) {
   if (stale) return;
   indicate("Saving\u2026");
   clearTimeout(debounce);
-  debounce = setTimeout(save, 300);
+  // Wait for a short pause, but never more than two seconds while someone keeps typing.
+  const now = performance.now();
+  unsavedSince ||= now;
+  debounce = setTimeout(save, Math.min(300, Math.max(0, unsavedSince + 2000 - now)));
 }
 
 async function request(action, changes = []) {
@@ -165,6 +174,7 @@ async function request(action, changes = []) {
     method: "POST", body, signal: AbortSignal.timeout(8000),
   });
   if (response.status === 409) stale = true;
+  ended = [400, 401, 403, 404].includes(response.status);
   if (!response.ok) throw new Error("Assessment request failed");
   return response.json();
 }
@@ -172,15 +182,18 @@ async function request(action, changes = []) {
 function save() {
   clearTimeout(debounce);
   if (inFlight) return inFlight;
-  if ((!dirty.size && (!resume || savedQuestion === current)) || leaving || stale) return Promise.resolve(!stale);
+  if ((!dirty.size && (!resume || savedQuestion === current)) || leaving || stale || closing) return Promise.resolve(!stale);
   indicate("Saving\u2026");
+  unsavedSince = 0;
   inFlight = (async () => {
     try {
       const question = current;
       const result = await request("save", [...dirty.values()]);
       savedQuestion = question;
       if (result.complete) {
-        redirect(result.url);
+        // The server closed the test before these answers arrived, so it did not take them.
+        if (dirty.size) void closeTest();
+        else redirect(result.url);
         return true;
       }
       for (const [id, saved] of Object.entries(result.saved)) {
@@ -191,13 +204,14 @@ function save() {
       if (!dirty.size) indicate("All changes saved");
       return true;
     } catch {
-      indicate(stale ? "Open in another tab" : "Unable to save");
+      indicate(stale ? "Open in another tab" : ended ? "Unable to save. Session ended" : "Unable to save");
       return false;
     } finally {
       inFlight = null;
     }
   })();
   void inFlight.then(success => {
+    if (closing) return;
     if (success && dirty.size && !committing && !leaving) save();
     else if (success && resume && savedQuestion !== current && !committing && !leaving) {
       clearTimeout(positionTimer);
@@ -220,13 +234,14 @@ async function complete(action, dialog) {
   buttons.forEach(button => { button.disabled = true; });
   status.textContent = "Saving changes\u2026";
   try {
-    while (dirty.size && !leaving) {
+    while (dirty.size && !leaving && !closing) {
       if (!await save()) throw new Error("Pending changes");
     }
-    if (!leaving) redirect((await request(action)).url);
+    if (!leaving && !closing) redirect((await request(action)).url);
   } catch {
     status.textContent = stale
       ? "This test was opened in another tab. Return to that tab to continue."
+      : ended ? "This test is closed or you have been logged out. Copy any new answers, then open the test again."
       : "Unable to finish saving. Try again, or continue the test.";
   } finally {
     if (!leaving) {
@@ -235,6 +250,87 @@ async function complete(action, dialog) {
     }
   }
 }
+
+const closed = document.querySelector("#ended-dialog");
+let wake;
+
+// "Question 3", "Questions 3 and 5" or "Questions 3, 5 and 8", in the order of the paper.
+function questionNames(ids) {
+  const labels = [...buttons].filter(([id]) => ids.includes(id)).map(([, button]) => button.dataset.questionLabel);
+  return (labels.length === 1 ? "Question " : "Questions ") +
+    (labels.length > 1 ? labels.slice(0, -1).join(", ") + " and " : "") + labels.at(-1);
+}
+
+function explain(heading, answers, next, {results = false, retrying = false, href, label} = {}) {
+  closed.querySelector("h2").textContent = heading;
+  closed.querySelector("#ended-answers").textContent = answers;
+  closed.querySelector("#ended-next").textContent = next;
+  closed.querySelector("#ended-retry").hidden = !retrying;
+  const link = closed.querySelector("#ended-results");
+  link.hidden = !results && !href;
+  link.href = href || workspace.dataset.resultsUrl;
+  link.textContent = label || "See Results";
+  if (closed.open) return;
+  for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
+  closed.showModal();
+  closed.querySelector("h2").focus();
+}
+
+// Time is up, or the test was closed elsewhere. Only the server knows which answers it holds, so ask it before
+// saying anything, and keep asking if the connection is down. Nothing is sent after the deadline.
+async function closeTest() {
+  if (closing || leaving) return;
+  closing = true;
+  clearTimeout(debounce);
+  clearTimeout(positionTimer);
+  workspace.inert = true;
+  if (inFlight) await inFlight;
+  for (let tries = 0; ; tries++) {
+    const waiting = [...dirty.keys()];
+    let state, response;
+    try {
+      response = await fetch(workspace.dataset.statusUrl, {headers: {"X-Background": "1"}, cache: "no-store", signal: AbortSignal.timeout(8000)});
+      if (response.ok) state = await response.json();
+    } catch { /* No connection. */ }
+    if (state && !state.complete) {
+      // This device's clock is a little ahead of the server's.
+      await new Promise(resolve => setTimeout(resolve, Math.min(5000, (state.remaining_ms ?? 1000) + 200)));
+      continue;
+    }
+    if (state) {
+      const same = state.generation === Number(workspace.dataset.generation);
+      const lost = waiting.filter(id => !same || !(state.saved[id] >= dirty.get(id).revision));
+      settled = true;
+      if (!lost.length) return redirect(state.url);
+      return explain(state.expired ? "Time is up" : "This test was already submitted",
+        `Your last changes to ${questionNames(lost)} did not reach us in time, so they are not counted. Every answer saved before that was submitted.`,
+        "Your results are ready.", {results: true});
+    }
+    if (response && [401, 403, 404, 410].includes(response.status)) {
+      settled = true;
+      let out = false;
+      if (resume) try { out = (await fetch("/session", {cache: "no-store"})).status === 401; } catch { /* Say what is known. */ }
+      return out
+        ? explain("You have been logged out", "Answers saved before then are safe and were submitted when time ran out.", "Log in to see your results in History.", {href: "/login", label: "Log In"})
+        : explain("This test is closed", "It is no longer open to you. Your teacher may have stopped sharing it, or this browser’s session has ended.", "", {href: resume ? "/dashboard?view=history" : "/practice", label: resume ? "Go to History" : "Go to Practice Tests"});
+    }
+    explain("Time is up", waiting.length
+      ? `We can’t reach Syntech Academy, so we don’t know yet whether your last changes to ${questionNames(waiting)} were saved.`
+      : "All your answers were saved.",
+      "Reconnecting. Your results will be ready once you are back online. You can also close this page and find them later" + (resume ? " in History." : " in this browser."), {retrying: true});
+    await new Promise(resolve => {
+      wake = resolve;
+      setTimeout(resolve, Math.min(30000, 2000 * 2 ** tries));
+    });
+  }
+}
+closed.addEventListener("cancel", event => event.preventDefault());
+closed.querySelector("#ended-retry").addEventListener("click", () => {
+  closed.querySelector("#ended-next").textContent = "Trying again\u2026";
+  wake?.();
+});
+window.addEventListener("online", () => wake?.());
+document.addEventListener("session:ended", event => { if (dirty.size || closing) event.preventDefault(); });
 
 function renderFinishCounts() {
   const stats = {total: buttons.size, answered: 0, unanswered: 0, partial: 0, flagged: 0};
@@ -251,6 +347,11 @@ document.addEventListener("input", event => {
   if (input.form?.id !== "paper-response") return;
   updateGraphic(input);
   remember(input.form);
+});
+
+// Enter would press the form's first button, which is Previous.
+document.addEventListener("keydown", event => {
+  if (event.key === "Enter" && event.target.matches("#paper-response input")) event.preventDefault();
 });
 
 document.addEventListener("click", event => {
@@ -299,9 +400,11 @@ if (workspace.dataset.remainingMs !== undefined) {
     timer.parentElement.classList.toggle("urgent-time", seconds < 60);
     const nextMilestone = seconds < 60 ? "Less than one minute remaining." : seconds < 300 ? "Less than five minutes remaining." : "";
     if (nextMilestone !== milestone) warning.textContent = milestone = nextMilestone;
+    // The server accepts nothing after the deadline, so send unsaved typing just before it.
+    if (seconds > 0 && seconds <= 3 && dirty.size && !inFlight) save();
     if (seconds === 0 && !leaving) {
       clearInterval(interval);
-      redirect(workspace.dataset.resultsUrl);
+      void closeTest();
     }
   };
   const interval = setInterval(tick, 250);
@@ -309,8 +412,9 @@ if (workspace.dataset.remainingMs !== undefined) {
 }
 
 retry.addEventListener("click", save);
+window.addEventListener("online", save);
 window.addEventListener("beforeunload", event => {
-  if (!leaving && dirty.size) event.preventDefault();
+  if (!leaving && !settled && dirty.size) event.preventDefault();
 });
 window.addEventListener("pageshow", event => {
   if (event.persisted) location.reload();

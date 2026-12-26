@@ -88,7 +88,14 @@ def run(browser):
     assert page.inner_text("#practice") == "2"
     for _ in range(6):
         page.click("#flash-next")
-    assert page.is_visible("#complete") and page.inner_text("#unrated") == "7"
+    # Every card needs a rating before the round is finished. The end leads back to the first one without.
+    assert not page.is_visible("#complete") and page.inner_text("#position") == "Card 3 of 10"
+    assert "7 cards still need a rating" in page.inner_text("#round-note")
+    for left in range(7, 0, -1):
+        assert page.inner_text("#unrated") == str(left) and not page.is_visible("#complete")
+        page.click("#flashcard")
+        page.click("#got")
+    assert page.is_visible("#complete") and page.inner_text("#unrated") == "0"
     capture("complete")
     page.click("#difficult")
     assert page.inner_text("#unrated") == "2"

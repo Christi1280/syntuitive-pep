@@ -44,7 +44,7 @@
     </div>
     <div class="result-actions">
       {% if not review_locked %}<a class="button large" href="{{ url_for('assessment.review', token=token) }}">Review Answers</a>{% endif %}
-      {% if assigned %}<a class="button secondary{{ ' large' if review_locked }}" href="/dashboard">Back to home</a>{% else %}
+      {% if assigned %}<a class="button secondary{{ ' large' if review_locked }}" href="/dashboard">Back to home</a>{% elif retake %}
       <a class="button secondary" data-retake href="{{ url_for('assessment.overview', paper_id=paper.id) }}">Retake Test</a>{% endif %}
     </div>
   </section>

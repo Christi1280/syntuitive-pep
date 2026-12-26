@@ -241,7 +241,7 @@ with sync_playwright() as pw:
     page.fill("#questions section:last-child [name=prompt]","Last card")
     page.route("**/builder/*",lambda route:route.abort())
     page.click("[value=save]")
-    page.wait_for_selector("#save-status:has-text('Not saved')")
+    page.wait_for_selector("#save-status:has-text('Not confirmed')")
     assert page.input_value("#questions section:visible [name=prompt]")=="Preserve on error"
     page.once("dialog",lambda d:d.dismiss())
     page.click("a[href*=dashboard]:visible")

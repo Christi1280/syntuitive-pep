@@ -1,0 +1,6 @@
+{% extends 'portal.html' %}{% block panel %}
+<header class="page-head"><div><h1>{{ school.name }} is paused</h1><p>A platform administrator suspended this school on {{ school.suspended|when }}. Its classrooms are closed to teachers and students for now.</p></div></header>
+<div class="operations"><dl class="facts"><div><dt>What is kept</dt><dd>Every classroom, membership, result and account. Nothing has been deleted.</dd></div>
+<div><dt>What still works</dt><dd>Teachers and students can log in. Students can practice on their own and see their finished work.</dd></div>
+<div><dt>What to do</dt><dd>Contact the platform administrator who set up your school. Everything opens again when they reactivate it.</dd></div></dl></div>
+{% endblock %}

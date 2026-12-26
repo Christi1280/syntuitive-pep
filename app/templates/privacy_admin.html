@@ -1,0 +1,34 @@
+{% extends 'portal.html' %}{% import 'tools.html' as t with context %}{% import 'components.html' as ui with context %}{% import 'faculty_tools.html' as f %}{% block panel %}
+{% set home=url_for('portal.privacy') %}
+<div class="operations">
+<header class="page-head"><div><h1>Privacy and data</h1><p>Requests about personal data, guardian agreements and how long things are kept.</p></div>{% if tab=='requests' %}<button type="button" class="button" data-open="record-request">Record Request</button>{% endif %}</header>
+<nav class="tabs" aria-label="Privacy sections">{% for key,label in [('requests','Requests'),('consent','Guardian agreements'),('retention','Retention')] %}<a href="{{ home }}?tab={{ key }}" {{ 'aria-current=page' if tab==key }}>{{ label }}</a>{% endfor %}</nav>
+{% if tab=='requests' %}
+<form class="filters auto"><input type="hidden" name="tab" value="requests">{{ ui.search('Reference or username') }}{{ ui.select('status','Status',[('waiting','Open'),('all','All')]+labels.items()|list,'waiting',false) }}{{ ui.select('kind','Request',short.items()|list) }}{{ ui.select('sort','Order',[('oldest','Oldest first'),('recent','Newest first')],'oldest',false) }}<button class="button secondary">Search</button></form>
+{% if page.items %}<table class="records"><thead><tr><th>Request</th><th>Account</th><th>Received</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody>
+{% for r in page.items %}<tr><td class="what"><strong>{{ short[r.kind] }}</strong><small>{{ r.reference }}</small></td><td data-label="Account">{{ r.username or 'Cleared' }}</td><td data-label="Received">{{ r.created|when }}</td><td>{{ ui.state(labels[r.status]) }}</td><td class="go"><a href="{{ url_for('portal.privacy_case',rid=r.id) }}" aria-label="Open request {{ r.reference }}">Open</a></td></tr>{% endfor %}</tbody></table>{{ ui.pages(page) }}
+{% else %}{{ ui.empty('No requests match. Try another status or search.' if request.args.q or request.args.kind or request.args.get('status','waiting')!='waiting' else 'No open requests. New ones from the privacy page appear here.','lock') }}{% endif %}
+{% call f.dialog('record-request','Record a request') %}<p>For requests that reach you by phone, letter or in person. You check who is asking in the next step.</p>
+<form method="post" action="{{ home }}" class="stack">{{ t.csrf() }}{{ t.field('username','Account username') }}
+<label>Request<select name="kind">{% for key,label in kinds.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+<label>How it arrived<select name="source">{% for key,label in sources.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label><button class="button">Record Request</button></form>{% endcall %}
+{% elif tab=='consent' %}
+<form class="filters auto"><input type="hidden" name="tab" value="consent">{{ ui.search('Student name or username') }}{{ ui.select('status','Agreement',states) }}{{ ui.select('sort','Order',[('review','To review first'),('recent','Newest agreement'),('name','Name A–Z')],'review',false) }}<button class="button secondary">Search</button></form>
+{% if page.items %}<table class="records"><thead><tr><th>Student</th><th>Guardian named</th><th>Agreement</th><th>Given</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody>
+{% for u,c in page.items %}{% set stage=state(u,c) %}<tr><td class="who">{{ f.face(u.name) }}<span><strong>{{ u.name }}</strong><small>{{ u.username }}</small></span></td><td data-label="Guardian named">{% if c and c.guardian %}{{ c.guardian }}{% elif u.managed_by %}<span class="none">Through a school</span>{% else %}<span class="none">Not recorded</span>{% endif %}</td><td>{{ ui.state(stage) }}</td><td data-label="Given">{% if c %}{{ c.created|when }}{% else %}<span class="none">Not recorded</span>{% endif %}</td><td class="go"><a href="{{ url_for('portal.privacy_consent',uid=u.id) }}" aria-label="{{ 'Review' if stage=='Needs review' else 'Open' }} the agreement for {{ u.name }}">{{ 'Review' if stage=='Needs review' else 'Open' }}</a></td></tr>{% endfor %}</tbody></table>{{ ui.pages(page) }}
+{% else %}{{ ui.empty('No students match. Try another name or agreement.' if request.args.q or request.args.status else 'No student accounts yet.','person') }}{% endif %}
+{% else %}
+{% if not active %}<section class="attention"><h2>Cleanup by age is off here</h2><p>Only expired links and guest attempts are removed on this server.</p></section>{% endif %}
+<section><h2>What is kept, and for how long</h2>
+<table class="records"><thead><tr><th>Records</th><th>Kept</th><th class="n">Due for cleanup</th></tr></thead><tbody>
+{% for key,label,limit in policies %}<tr><td class="what">{{ label }}</td><td data-label="Kept">{{ limit }}</td><td class="n" data-label="Due for cleanup">{{ due[key] }}</td></tr>{% endfor %}</tbody></table>
+<p class="caption">{% if ran %}Maintenance last finished {{ ran.at|when }}.{% else %}Maintenance has not run yet, so nothing has been cleaned.{% endif %} These periods are provisional until they are approved.</p></section>
+<section><h2>Outside this application</h2>
+<dl class="facts"><div><dt>Database backups</dt><dd>Proposed limit of {{ backup_days }} days. The hosting provider has to be set up to delete them.</dd></div>
+<div><dt>List of erased accounts</dt><dd>{{ 'Copied to a file kept apart from backups, so a restored backup cannot bring an account back.' if ledger else 'Kept in the database only. The deployment guide explains the separate copy that is needed before launch.' }}</dd></div></dl></section>
+<section><h2>Notice and wording</h2>
+<dl class="facts"><div><dt>Privacy notice</dt><dd>Version {{ notice }}, {{ 'approved' if approved else 'a draft that still needs legal approval' }}. <a href="{{ url_for('portal.privacy_notice') }}">Read it</a></dd></div>
+<div><dt>Guardian agreement</dt><dd>Version {{ wording }}</dd></div>
+<div><dt>Privacy contact</dt><dd>{{ contact or 'Not published yet. Someone has to be appointed first.' }}</dd></div></dl></section>
+{% endif %}
+</div>{% endblock %}

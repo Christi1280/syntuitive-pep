@@ -1,6 +1,7 @@
 {% macro people(names,total) %}<span class="initials" aria-hidden="true">{% for n in names[:4] %}<i>{{ n[:1]|upper }}{{ n.split()[-1][:1]|upper if ' ' in n }}</i>{% endfor %}{% if names|length>4 %}<i class="extra">+{{ names|length-4 }}</i>{% endif %}</span>{% endmacro %}
 {% set blank=not rooms and not updated and not pending and not requests and not events %}
 {% set clear=not pending and not requests %}
+{% if paused %}<section class="notice"><div><strong>{{ paused|join(' and ') }} {{ 'is' if paused|length==1 else 'are' }} paused</strong><small>{{ 'Its' if paused|length==1 else 'Their' }} classrooms are closed for now. No student work has been deleted.</small></div></section>{% endif %}
 <section class="today{{ ' blank-slate' if blank else ' clear' if clear }}" aria-labelledby="today-title">
 <header class="today-head"><div><p>{{ register.days[-1].full }}</p>
 <h1 id="today-title">{% if blank %}Welcome, {{ current_user.name }}{% elif clear %}You’re all caught up{% else %}{% if pending %}{{ f.count(pending,'test') }} to mark{% endif %}{{ ', ' if pending and requests }}{% if requests %}{{ f.count(request_count,'student') }} waiting to join{% endif %}{% endif %}</h1></div>
@@ -11,7 +12,7 @@
 <li><h2>Create a classroom</h2><p>Choose a grade and get a class code to give your students.</p><a class="button" href="?view=rooms#create">Create Classroom</a></li>
 <li><h2>Prepare something to share</h2><p>Write a practice test or a flashcard set. It stays private until you share it.</p><a class="button secondary" href="/builder">Create Practice Test</a></li>
 <li><h2>Approve your students</h2><p>Requests to join appear here. Nobody gets in until you approve them.</p></li>
-</ol><img class="setup-art" src="/static/images/home/studying-together.svg" alt="" width="560" height="420">
+</ol><img class="setup-art" src="{{ url_for('static', filename='images/home/studying-together.svg') }}" alt="" width="560" height="420">
 {% elif clear %}<p class="clear-note">Nothing to mark and no requests to join. New work will show up here first.</p>
 {% else %}
 <div class="work{{ ' single' if not piles or not requests }}">

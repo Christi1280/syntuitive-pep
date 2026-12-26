@@ -3,7 +3,7 @@ from flask import abort, request, jsonify, url_for
 from collections import defaultdict
 
 from app.data.activities import DECKS
-from .core import portal, role, record, student
+from .core import portal, role, student
 from .models import db, Study, Rating, Withdrawal, Room, Edition
 from .rooms import authorized_assignment
 
@@ -31,7 +31,7 @@ def resolve(deck_id):
         aid = request.args.get("resource", type=int)
         if not aid or not student():
             abort(404)
-        link = authorized_assignment(aid, student())
+        link = authorized_assignment(aid, student(), starting=False)
         deck = db.get_or_404(Edition, link.edition_id).snapshot
         if deck["resource"] != "cards" or deck["id"] != deck_id:
             abort(404)
@@ -67,7 +67,9 @@ def save_study(deck_id):
         or not isinstance(order,list) or not order or not all(isinstance(i,str) and i in ids for i in order)
         or len(set(order)) != len(order) or (not state["practice"] and set(order) != ids)
         or type(index)!=int or not 0<=index<len(order) or not isinstance(ratings,dict)
-        or not set(ratings)<=set(order) or any(v not in ("again","got") for v in ratings.values())):
+        or not set(ratings)<=set(order) or any(v not in ("again","got") for v in ratings.values())
+        # A round is finished only when every card in it has a rating.
+        or (state["done"] and set(ratings) != set(order))):
         abort(400)
     from .models import Account
     db.session.get(Account, student(), with_for_update=True)
@@ -78,7 +80,8 @@ def save_study(deck_id):
     if not row or payload.get("new"):
         row = Study(student_id=student(), deck=deck_id, version=deck["version"], assignment_id=aid)
         db.session.add(row)
-    elif row.completed:
+    elif row.completed or row.state["practice"] != state["practice"] or set(row.state["order"]) != set(order):
+        # A round keeps its cards. Choosing others starts a new round.
         abort(409)
     row.state, row.updated = state, time()
     prior = {r.card:r for r in row.ratings}
@@ -91,6 +94,5 @@ def save_study(deck_id):
             row.ratings.append(Rating(card=card, value=rating))
     if state["done"]:
         row.completed = time()
-        record(student(), "Finished " + deck["title"])
     db.session.commit()
     return jsonify(id=row.id, revision=row.revision)

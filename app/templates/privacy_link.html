@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% import 'tools.html' as t with context %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css') }}">{% endblock %}
+{% block page_class %}policy{% endblock %}
+{% block content %}
+{% if done %}<h1>Request confirmed</h1><p>Your reference is <strong class="reference">{{ case.reference }}</strong>.</p>
+{% if case.kind=='withdrawal' and paused %}<p>The account is closed and everyone using it has been logged out. Nothing has been deleted. To delete the data as well, <a class="text-link" href="{{ url_for('portal.privacy_request') }}">make a deletion request</a>.</p>
+{% else %}<p>An administrator will check who is asking before anything is shared, changed or deleted. They may contact you.</p>{% endif %}
+{% elif export %}<h1>Download your data</h1><p>This file holds the data we keep about <strong>{{ username }}</strong>, as a page to read and a file that other software can open.</p>
+<p>The link works once. Download it on a device you trust and store it safely, because anyone who opens the file can read it.</p>
+<form method="post">{{ t.csrf() }}<button class="button large">Download Data</button></form>
+{% else %}<h1>Confirm your request</h1><p>Someone asked us to do this for the account <strong>{{ username }}</strong>:</p><p class="asked"><strong>{{ kinds[case.kind] }}</strong></p>
+<p>{{ 'If you confirm, the account closes right away and nobody can log in to it. Nothing is deleted.' if case.kind=='withdrawal' else 'If you confirm, an administrator will check who is asking before doing anything.' }} If this was not you, close this page and nothing will happen.</p>
+<form method="post">{{ t.csrf() }}<button class="button large">Confirm Request</button></form>{% endif %}
+{% endblock %}

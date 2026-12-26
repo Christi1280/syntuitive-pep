@@ -49,7 +49,8 @@ def shot(name, path=""):
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(args=["--enable-unsafe-swiftshader"],executable_path=os.getenv("PEP_TEST_BROWSER"))
-    page = browser.new_page(viewport=dict(width=1440,height=900))
+    # wait_for_function needs eval. check_reliability_browser covers the security policy.
+    page = browser.new_page(viewport=dict(width=1440,height=900), bypass_csp=True)
     page.on("pageerror",lambda e:errors.append(str(e)))
     shot("homepage","/")
     # The features alternate sides inside one column, so their outer edges still line up.
@@ -84,7 +85,7 @@ with sync_playwright() as pw:
     assert frame.is_detached()
     page.close()
     for username in ("river", "taylor", "principal", "platform"):
-        page = browser.new_page(viewport=dict(width=1440, height=900))
+        page = browser.new_page(viewport=dict(width=1440, height=900), bypass_csp=True)
         page.set_default_timeout(30000)
         page.on("pageerror", lambda e: errors.append(str(e)))
         if username=="river":
@@ -376,7 +377,6 @@ with sync_playwright() as pw:
             page.click("a[href='/builder/2']")
             page.click("[data-open=publish]")
             shot("publication")
-            page.once("dialog",lambda d:d.accept())
             page.click("[value=publish]")
             page.wait_for_url(base+"/dashboard")
             shot("marking","/mark/1")

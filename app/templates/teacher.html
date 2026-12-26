@@ -15,6 +15,7 @@
 <a class="button" href="{{ new }}">{{ action }}</a></section>
 {% endif %}
 {% elif panel=='rooms' %}
+{% if paused %}<section class="notice"><div><strong>{{ paused|join(' and ') }} {{ 'is' if paused|length==1 else 'are' }} paused</strong><small>{{ 'Its' if paused|length==1 else 'Their' }} classrooms are closed until a platform administrator reactivates {{ 'it' if paused|length==1 else 'them' }}. No student work has been deleted. Your independent classrooms still work.</small></div></section>{% endif %}
 {% for m,s in schools if m.status in ['invited','accepted'] %}
 <section class="notice"><div><strong>{{ s.name }}</strong><small>{{ 'This school has invited you to join its staff.' if m.status=='invited' else 'You accepted the invitation.' }}</small></div>
 {% if m.status=='invited' %}<form method="post" action="/membership/{{ m.id }}">{{ t.csrf() }}{{ t.submit('Accept invitation') }}</form>
@@ -25,6 +26,7 @@
 {% else %}
 <header class="page-head"><div><h1>Classrooms</h1><p id="room-count" aria-live="polite">{{ f.count(rooms|rejectattr('archived')|list|length,'active classroom') }}</p></div><button class="button" data-open="create">Create Classroom</button></header>
 <form class="filters" data-directory>{{ ui.search('Classroom or school') }}{{ ui.select('grade','Grade',[4,5,6]) }}{{ ui.select('status','Status',['Active','Archived'],'Active') }}<button type="reset" class="button secondary">Reset</button></form>
+<h2 class="visually-hidden">Your classrooms</h2>
 <div class="ledger" id="rooms">
 {% for r in rooms %}{% set n=counts[r.id].get('active',0) %}{% set pending=counts[r.id].get('requested',0) %}
 <article class="class-row" data-grade="{{ r.grade }}" data-status="{{ 'Archived' if r.archived else 'Active' }}">

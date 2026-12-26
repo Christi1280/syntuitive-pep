@@ -204,7 +204,8 @@ def history(uid, items):
     else:
         allowed = {p["id"] for p in items}
         for r in page.items:
-            r.available = r.edition.snapshot["id"] in allowed or bool(r.assignment_id and r.edition.snapshot["id"] not in PAPERS)
+            # Finished work opens even when its paper was withdrawn or its link closed.
+            r.available = bool(r.completed) or r.edition.snapshot["id"] in allowed or bool(r.assignment_id and r.edition.snapshot["id"] not in PAPERS)
     return page
 
 
@@ -290,9 +291,11 @@ def performance(ids, student=None, queue=False, preview=False):
         data.update(levels=LEVELS,tests_needed=TESTS_NEEDED,no_level=NO_LEVEL)
         if student:
             data["standing"] = levels(ids[0],student)
-            data["finished"] = set()
-            for query in (complete, studies.filter(Study.completed.is_not(None))):
-                data["finished"].update(i for i, in query.with_entities(Assignment.id).distinct())
+            from .rooms import finished_sets
+            data["finished"] = {i for i, in complete.with_entities(Assignment.id).distinct()}
+            sizes = {aid:len(snapshot["cards"]) for aid,snapshot in studies.filter(Edition.id.is_not(None)).with_entities(
+                Assignment.id,Edition.snapshot).order_by(None).all()}
+            data["finished"].update(aid for aid,people in finished_sets(sizes,student).items() if people)
         else:
             learners = db.session.query(Room.id,Room.title,Account.id,Account.name).select_from(Room).join(
                 Enrollment,Enrollment.room_id==Room.id).join(Account,Account.id==Enrollment.student_id).filter(

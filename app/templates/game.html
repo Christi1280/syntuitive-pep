@@ -1,15 +1,15 @@
 {% extends "base.html" %}
-{% block page_styles %}{% if not current_user.is_authenticated %}<link rel="stylesheet" href="/static/css/workspace.css">{% endif %}{% endblock %}
+{% block page_styles %}{% if not current_user.is_authenticated %}<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css') }}">{% endif %}{% endblock %}
 {% block page_class %}game-page{% endblock %}
 {% block content %}
 {# The title shares the player's top bar, where game.js styles the fullscreen button. #}
 <div class="stage"><div class="stage-inner">
 <h1>PEP Space Race</h1>
 <p id="fullscreen-status" role="status">Loading the game…</p>
-<div class="stage-fallback"><img src="/static/images/home/space-race.png" alt="The start of a race in PEP Space Race" width="960" height="600">
+<div class="stage-fallback"><img src="{{ url_for('static', filename='images/home/space-race.png') }}" alt="The start of a race in PEP Space Race" width="960" height="600">
 <div class="actions"><a class="button" href="{{ url_for('practice.flashcards') }}">Study Flashcards</a><a class="button secondary" href="{{ url_for('practice.practice') }}">Take a Practice Test</a></div></div>
 <section class="space-race-container" id="game-player" aria-label="Game player">
-<iframe id="space-race-frame" data-src="/static/games/pep-space-race/index.html" title="PEP Space Race game player" allow="fullscreen" allowfullscreen></iframe></section>
+<iframe id="space-race-frame" data-toolbar="{{ url_for('static', filename='css/game-player.css') }}" data-src="/static/games/pep-space-race/index.html" title="PEP Space Race game player" allow="fullscreen" allowfullscreen></iframe></section>
 <div class="stage-foot">
 <p class="stage-about">Put your knowledge to the test in an exciting race through a space station. Answer PEP questions, unlock doors and race to the finish.</p>
 <ul class="controls" aria-label="Controls">

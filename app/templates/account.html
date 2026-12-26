@@ -4,17 +4,20 @@
 {% set entered=request.form %}
 {% set teacher=(entered.role or request.args.get('as'))=='teacher' %}
 {% block body_class %}access{% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="/static/css/public.css">{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css') }}">{% endblock %}
 {% block page_class %}access-page{% endblock %}
 {% block content %}
 <div class="access-form">
-<a class="brand" href="/"><img src="/static/images/branding/syntech-logo-light.png" alt="Syntech Academy home" width="2172" height="724"></a>
+<a class="brand" href="/"><img src="{{ url_for('static', filename='images/branding/syntech-logo-light.png') }}" alt="Syntech Academy home" width="2172" height="724"></a>
 <section class="identity">
-<h1>{{ {'Log in':'Log in','Sign up':'Create an account','Confirm account':'Confirm this account','Recover access':'Recover access','Reset password':'Choose a new password'}[title] }}</h1>
+<h1>{{ {'Log in':'Log in','Sign up':'Create an account','Confirm account':'Confirm this account','Guardian agreement':'Guardian agreement','Recover access':'Recover access','Reset password':'Choose a new password','Correct an email address':'Correct an email address'}[title] }}</h1>
 {% if title=='Log in' %}<p>New to Syntech Academy? <a class="text-link" href="/register">Create an account</a></p>
 {% elif title=='Sign up' %}<p>Already have an account? <a class="text-link" href="/login">Log in</a></p>
 {% elif title=='Confirm account' %}<p>Confirm <strong>{{ target.username }}</strong> to activate this account.</p>
+{% elif title=='Guardian agreement' %}<p>The student account <strong>{{ target.username }}</strong> stays closed until a parent or legal guardian agrees.</p>
+{% elif title=='Correct an email address' %}<p>Did you mistype the contact email when you signed up? Enter the username and password you chose, and the right address.</p>
 {% elif title=='Recover access' %}<p>Enter your username. We’ll email a private link to the contact address on the account.</p>{% endif %}
+{% if note %}<p class="form-note" role="status">{{ note }}</p>{% endif %}
 {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
 <form method="post">{{ t.csrf() }}
 {% if title=='Sign up' %}
@@ -28,28 +31,32 @@
 <label><b><span class="for-student">Student’s first name or nickname</span><span class="for-teacher">Your name</span></b><input name="name" value="{{ entered.name }}" maxlength="60" autocomplete="off" required></label>
 <label><b><span class="for-student">Parent or guardian’s email</span><span class="for-teacher">Work email</span></b><input name="email" type="email" value="{{ entered.email }}" autocomplete="email" required aria-describedby="email-note"><small id="email-note">We send a link here to confirm the account before it can be used.</small></label>
 {% elif guardian %}
-<label class="consent"><input type="checkbox" name="consent" required><span>I am the parent or guardian and agree to storing the student’s nickname, grade, learning records and classroom activity. Teachers can see activity on their classroom resources.</span></label>
+<input type="hidden" name="version" value="{{ version }}">
+<label><b>Your full name</b><input name="guardian" value="{{ entered.guardian }}" autocomplete="name" maxlength="80" required aria-describedby="guardian-note"><small id="guardian-note">The parent or guardian’s name, kept with this agreement.</small></label>
+<label><b>Your relationship to the student</b><select name="relationship" required><option value="">Choose one</option>{% for r in relationships %}<option {{ 'selected' if entered.relationship==r }}>{{ r }}</option>{% endfor %}</select></label>
+<label class="consent"><input type="checkbox" name="consent" required><span>{{ wording }}</span></label>
+<p class="access-note">Read the <a class="text-link" href="{{ url_for('portal.privacy_notice') }}" target="_blank" rel="noopener">privacy notice<span class="visually-hidden"> (opens a new tab)</span></a> first.</p>
 {% endif %}
-{% if title in ['Log in','Sign up','Recover access'] %}
+{% if title=='Sign up' %}<p class="access-note for-student">A parent or legal guardian agrees before the student can log in. <a class="text-link" href="{{ url_for('portal.privacy_notice') }}">What we keep and why</a></p>{% endif %}
+{% if title in ['Log in','Sign up','Recover access','Correct an email address'] %}
 <label><b>Username</b><input name="username" value="{{ entered.username }}" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40" required {% if title=='Sign up' %}pattern="[A-Za-z0-9_\-]{4,40}" title="Use 4 to 40 letters, digits, underscores or hyphens" aria-describedby="username-note"{% endif %}>{% if title=='Sign up' %}<small id="username-note">4 to 40 letters, digits, underscores or hyphens. Avoid using a full name.</small>{% endif %}</label>
 {% endif %}
-{% if title in ['Log in','Sign up','Reset password'] %}
-{% set new=title!='Log in' %}
+{% if title=='Correct an email address' %}<label><b>Correct email address</b><input name="email" type="email" value="{{ entered.email }}" autocomplete="email" maxlength="254" required></label>{% endif %}
+{% if title in ['Log in','Sign up','Reset password','Correct an email address'] %}
+{% set new=title in ['Sign up','Reset password'] %}
 <label><b>Password</b><input name="password" type="password" autocomplete="{{ 'new-password' if new else 'current-password' }}" required {% if new %}minlength="12" maxlength="128" aria-describedby="password-note"{% endif %}>{% if new %}<small id="password-note">At least 12 characters. A few words together are easy to remember.</small>{% endif %}</label>
 <div class="password-line"><label><input type="checkbox" id="show-password">Show password</label>{% if not new %}<a class="text-link" href="/recover">Forgot password?</a>{% endif %}</div>
 {% endif %}
-<button class="button large">{{ {'Log in':'Log In','Sign up':'Create Account','Confirm account':'Confirm Account','Recover access':'Email a Link','Reset password':'Save Password'}[title] }}</button>
+<button class="button large">{{ {'Log in':'Log In','Sign up':'Create Account','Confirm account':'Confirm Account','Guardian agreement':'Agree','Recover access':'Email a Link','Reset password':'Save Password','Correct an email address':'Send a New Link'}[title] }}</button>
 </form>
-{% if title=='Recover access' %}<p class="access-note">Does a school manage this account? Ask your school administrator for a new link.<br><a class="text-link" href="/login">Back to log in</a></p>{% endif %}
+{% if title=='Correct an email address' %}<p class="access-note">This works only until the account is confirmed. After that, <a class="text-link" href="{{ url_for('portal.privacy_request') }}">ask us to correct it</a>.<br><a class="text-link" href="/login">Back to log in</a></p>{% endif %}
+{% if title=='Log in' %}<p class="access-note"><a class="text-link" href="{{ url_for('portal.privacy_notice') }}">Privacy</a></p>{% endif %}
+{% if title=='Recover access' %}<p class="access-note">Does a school manage this account? Ask your school administrator for a new link.<br>Did you sign up with the wrong email address? <a class="text-link" href="{{ url_for('portal.contact') }}">Correct it</a><br><a class="text-link" href="/login">Back to log in</a></p>{% endif %}
 </section>
 </div>
 <aside class="access-scene">
-<p>{{ 'Keep your progress and join your teacher’s class.' if title in ['Sign up','Confirm account'] else 'Pick up where you left off.' }}</p>
-{% if title in ['Sign up','Confirm account'] %}{{ scene(label='Start here') }}{% else %}{{ scene(8,5,1) }}{% endif %}
+<p>{{ 'Keep your progress and join your teacher’s class.' if title in ['Sign up','Confirm account','Guardian agreement'] else 'Pick up where you left off.' }}</p>
+{% if title in ['Sign up','Confirm account','Guardian agreement'] %}{{ scene(label='Start here') }}{% else %}{{ scene(8,5,1) }}{% endif %}
 </aside>
 {% endblock %}
-{% block scripts %}<script>
-document.getElementById('show-password')?.addEventListener('change', event => {
-  document.querySelector('[name=password]').type = event.target.checked ? 'text' : 'password';
-});
-</script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/account.js') }}" defer></script>{% endblock %}

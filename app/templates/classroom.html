@@ -20,7 +20,7 @@
 <form class="stack" method="post">{{ t.csrf() }}{{ f.classroom_fields(room) }}{{ t.submit('Save Changes','edit') }}</form>
 <form class="stack code-settings" method="post">{{ t.csrf() }}<h3>Join code</h3><p>Changes affect future requests only. Existing students stay enrolled.</p>
 <div class="actions">{{ t.submit('Generate New Code','rotate',true) }}{% if room.code %}{{ t.submit('Revoke Code','revoke',true) }}{% endif %}</div>
-<h3>Archive</h3><p>Closes the classroom to students. Finished work stays in history.</p><button class="button danger" name="action" value="archive">Archive Classroom</button></form>
+<h3>Archive</h3><p>Closes the classroom to students. Finished work stays in history.</p><button class="button danger" name="action" value="archive" {{ 'data-asks' if busy }}>Archive Classroom</button></form>
 {% endcall %}
 {% endif %}
 {% if tab=='students' %}
@@ -35,7 +35,7 @@
 <a href="?student={{ user.id }}" aria-label="View progress for {{ user.name }}">View Progress</a>
 <details class="more"><summary aria-label="Manage {{ user.name }}">•••</summary>
 <form class="menu-items" method="post">{{ t.csrf() }}<input type="hidden" name="member" value="{{ m.id }}">
-{{ t.submit('Remove Student','remove',true) }}</form></details></div>{% endfor %}</div>
+<button class="button secondary" name="action" value="remove" {{ 'data-asks' if user.id in (busy or []) }}>Remove Student</button></form></details></div>{% endfor %}</div>
 <p id="member-none" hidden>No students match this name.</p><button type="button" class="button secondary more-rows" id="member-more" hidden>More students</button>
 {% else %}{{ ui.empty('Share the code to invite students.' if room.code else 'Generate a join code in Classroom settings to invite students.','rooms') }}{% endif %}
 </section>
@@ -44,11 +44,11 @@
 {% set choices=[] %}{% for d in shareable if d.slug.startswith('deck-')==cards_tab %}{% set _=choices.append(d) %}{% endfor %}
 <section><div class="section-head"><h2>Shared {{ 'flashcards' if cards_tab else 'practice tests' }}</h2><a href="/dashboard?view={{ tab }}">Open library</a></div>
 <div class="ledger">{% for p in resources if p.resource==tab %}<article class="share-row"><span class="place {{ tab }}">{{ symbol(tab) }}</span>
-<div><h3>{{ p.title|short_title }}</h3><small>{{ p.subject|replace('-',' ')|title }}, {{ f.count(p.cards|length,'card') if cards_tab else f.count(p.questions|length,'question') }}. {{ f.count(p.finished_count,'student') }} completed</small></div>
+<div><h3>{{ p.title|short_title }}</h3><small>{{ p.subject|replace('-',' ')|title }}, {{ f.count(p.cards|length,'card') if cards_tab else f.count(p.questions|length,'question') }}. {{ f.count(p.finished_count,'student') }} completed{% if p.working %}, {{ p.working }} still working{% endif %}</small></div>
 {{ ui.state('Earlier version' if p.changed else 'Latest version') }}
-<div class="actions">{% if p.changed %}<form method="post" data-update>{{ t.csrf() }}<input type="hidden" name="document" value="{{ p.document }}">{{ t.submit('Update class','share',true) }}</form>{% endif %}
+<div class="actions">{% if p.changed %}<form method="post">{{ t.csrf() }}<input type="hidden" name="document" value="{{ p.document }}">{{ t.submit('Update class','share',true) }}</form>{% endif %}
 <a href="/builder/{{ p.document }}" aria-label="Edit draft of {{ p.title }}">Edit draft</a>
-<form method="post">{{ t.csrf() }}<input type="hidden" name="link" value="{{ p.link }}"><button class="quiet danger" name="action" value="unshare" aria-label="Stop sharing {{ p.title }}">Stop sharing</button></form></div></article>
+<form method="post">{{ t.csrf() }}<input type="hidden" name="link" value="{{ p.link }}"><button class="quiet danger" name="action" value="unshare" {{ 'data-asks' if p.working }} aria-label="Stop sharing {{ p.title }}">Stop sharing</button></form></div></article>
 {% else %}{{ ui.empty('Nothing shared yet. Choose a Grade ' ~ room.grade ~ (' set' if cards_tab else ' test') ~ ' below or create one in your library.',tab) }}{% endfor %}</div></section>
 {% set available=choices|rejectattr('id','in',resources|map(attribute='document')|list)|list %}
 <section><div class="section-head share-tools"><h2>Available to share</h2>
@@ -70,7 +70,14 @@
 {% set tests=resources|selectattr('resource','equalto','tests')|list|length %}
 <nav class="tabs" aria-label="Classroom resources">{% for k,label,n in [('all','Everything',resources|length),('tests','Practice Tests',tests),('cards','Flashcards',resources|length-tests)] %}
 <a href="?tab={{ k }}" {{ 'aria-current=page' if tab==k }}>{{ label }} <span>{{ n }}</span></a>{% endfor %}</nav>
+<h2 class="visually-hidden">Shared with this classroom</h2>
 <div class="task-grid">{% for p in resources if tab=='all' or p.resource==tab %}{{ task(p,true) }}
 {% else %}{{ ui.empty('Nothing of this kind yet. Choose Everything to see the rest.','rooms') }}{% endfor %}</div>
 {% else %}{{ ui.empty('When your teacher shares a test or flashcards, you’ll find them here.','rooms') }}{% endif %}
+<section class="leaving"><button type="button" class="quiet" data-open="leave">Leave Classroom</button></section>
+<dialog id="leave" class="sheet" aria-labelledby="leave-heading"><h2 id="leave-heading">Leave {{ room.title }}?</h2>
+<ul class="points"><li>You will no longer see this classroom or what your teacher shares in it.</li>
+{% if open_work %}<li><strong>Your {{ f.count(open_work,'unfinished activity') if open_work==1 else open_work ~ ' unfinished activities' }} here will close.</strong> Finish first if you want {{ 'it' if open_work==1 else 'them' }} to count.</li>{% endif %}
+<li>Finished work stays in your History, and your teacher can still see it.</li><li>Your account stays open. To come back, ask your teacher for a class code.</li></ul>
+<form method="post" action="/classrooms/{{ room.id }}/leave" class="actions">{{ t.csrf() }}<input type="hidden" name="confirm" value="yes"><button type="button" class="button secondary" data-close autofocus>Stay</button><button class="button danger-solid">Leave Classroom</button></form></dialog>
 {% endif %}{% endblock %}

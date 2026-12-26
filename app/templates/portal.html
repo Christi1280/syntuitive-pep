@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block page_class %}hub {{ "faculty" if current_user.role!="student" }}{% endblock %}
-{% block page_styles %}{% if current_user.role!='student' %}<script defer src="/static/js/faculty.js"></script>{% endif %}{% endblock %}
+{% block page_styles %}{% if current_user.role!='student' %}<script defer src="{{ url_for('static', filename='js/faculty.js') }}"></script>{% endif %}{% endblock %}
 {% block content %}
 {% block panel %}{% endblock %}
-<script defer src="/static/js/portal.js"></script>
+<script defer src="{{ url_for('static', filename='js/portal.js') }}"></script>
 {% endblock %}

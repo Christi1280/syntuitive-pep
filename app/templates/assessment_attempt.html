@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/assessment.css') }}">
   <script src="{{ url_for('static', filename='js/assessment.js') }}" defer></script>
+  {% if current_user.is_authenticated %}<script src="{{ url_for('static', filename='js/session.js') }}" defer></script>{% endif %}
 </head>
 <body class="assessment-run"{% if current_user.is_authenticated and current_user.role == 'student' %} data-resume{% endif %}>
 {% from "assessment_question.html" import question_panel, source_panel, source_content %}
@@ -30,7 +31,7 @@
     <progress id="paper-progress" max="{{ field_count }}" value="{{ counts.values()|sum }}" aria-labelledby="paper-completion"></progress>
   </div>
 </header>
-<main class="test-workspace" data-generation="{{ state.generation }}" data-save-url="{{ url_for('assessment.save_batch', token=token) }}" data-results-url="{{ url_for('assessment.results', token=token) }}"{% if remaining is not none %} data-remaining="{{ remaining }}" data-remaining-ms="{{ remaining_ms }}"{% endif %}>
+<main class="test-workspace" data-generation="{{ state.generation }}" data-save-url="{{ url_for('assessment.save_batch', token=token) }}" data-status-url="{{ url_for('assessment.status', token=token) }}" data-results-url="{{ url_for('assessment.results', token=token) }}"{% if remaining is not none %} data-remaining="{{ remaining }}" data-remaining-ms="{{ remaining_ms }}"{% endif %}>
   <section class="question-panel{{ ' question-panel-narrow' if active.source is none }}" aria-labelledby="question-title">
     {{ question_panel(active, paper, state, token, grade_csrf_token, sources, references, true) }}
   </section>
@@ -79,6 +80,12 @@
     <button class="button secondary" type="button" data-close autofocus>Continue Test</button>
     <button class="button" type="submit" form="paper-response" name="action" value="exit">Save and Exit</button>
   </div>
+</dialog>
+<dialog id="ended-dialog" aria-labelledby="ended-heading">
+  <h2 id="ended-heading" tabindex="-1">Time is up</h2>
+  <p id="ended-answers"></p>
+  <p id="ended-next" role="status"></p>
+  <div class="dialog-actions"><button class="button secondary" type="button" id="ended-retry">Try Again Now</button><a class="button" id="ended-results" href="{{ url_for('assessment.results', token=token) }}" hidden>See Results</a></div>
 </dialog>
 <div hidden id="question-bank">
   {% for item in items if item.question.id != question.id %}
