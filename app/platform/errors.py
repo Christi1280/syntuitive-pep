@@ -2,7 +2,7 @@
 from flask import render_template, request
 from flask_login import current_user
 from flask_wtf.csrf import CSRFError
-from werkzeug.exceptions import HTTPException
+from werkzeug.exceptions import BadHost, BadRequest, HTTPException, SecurityError
 
 from .models import Audit, db
 
@@ -46,6 +46,9 @@ def log_failure(place=None):
 def register(app):
     @app.errorhandler(HTTPException)
     def http_error(error):
+        if isinstance(error, (BadHost, SecurityError)):
+            # No address was matched, so a page could not build its links. Do not repeat the host either.
+            return BadRequest()
         if error.code == 500:
             log_failure()
         if error.response is not None or not error.code or error.code < 400 or not wants_page():

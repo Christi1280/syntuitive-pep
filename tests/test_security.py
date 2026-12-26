@@ -3,15 +3,19 @@
 Set ACADEMY_TEST_URL to a disposable PostgreSQL database to include the checks that SQLite cannot make:
 JSON the server refuses to read, integer ranges, row locks and real concurrency.
 """
+import importlib
 import json
 import os
 import re
 import smtplib
+import sys
 import unittest
 from collections import Counter
 from threading import Barrier, Event, Thread
 from time import time
 from unittest.mock import patch
+
+from flask import request
 
 from app.assessment.scoring import mark_question, normalize
 from app.platform import mail
@@ -272,19 +276,54 @@ class Security(IsolatedCase):
 class Production(unittest.TestCase):
     """The entry point real visitors use. No database is needed: it only has to fail safely."""
 
-    def test_configuration_headers_and_faults(self):
+    def site(self, **changes):
         environment = dict(FLASK_SECRET_KEY="k"*40, PUBLIC_URL="https://academy.example.org", SMTP_HOST="mail.invalid",
                            DATABASE_URL="postgresql+psycopg://nobody@127.0.0.1:1/none?connect_timeout=2",
-                           SMTP_USER="x", SMTP_PASSWORD="x", MAIL_FROM="a@example.org")
-        import importlib
-        import sys
+                           SMTP_USER="x", SMTP_PASSWORD="x", MAIL_FROM="a@example.org", RENDER_EXTERNAL_HOSTNAME="")
         self.addCleanup(sys.modules.pop, "wsgi", None)
+        with patch.dict(os.environ, {**environment, **changes}):
+            return importlib.import_module("wsgi").app
+
+    def test_health_checks_may_use_the_hosts_own_names(self):
+        """Render checks /health under any verified domain, or under its own address."""
+        app = self.site(RENDER_EXTERNAL_HOSTNAME="academy.onrender.com")
+        app.view_functions["health"] = lambda: {"host": request.host}
+        client = app.test_client()
+        for host in ("academy.example.org", "www.academy.example.org", "academy.onrender.com", "www.academy.example.org:10000"):
+            with self.subTest(host=host):
+                page = client.get("/health", base_url="https://" + host)
+                # The site itself only ever sees its own name.
+                self.assertEqual((page.status_code, page.json), (200, {"host": "academy.example.org"}))
+        for host in ("attacker.example", "www.academy.example.org.attacker.example", "x.academy.example.org", "10.0.0.1"):
+            with self.subTest(host=host):
+                self.assertEqual(client.get("/health", base_url="https://" + host).status_code, 400)
+        for host in ("www.academy.example.org", "academy.onrender.com"):
+            for path in ("/", "/login", "/health/", "/healthy", "/static/css/styles.css"):
+                with self.subTest(host=host, path=path):
+                    self.assertEqual(client.get(path, base_url="https://" + host).status_code, 400)
+            self.assertEqual(client.post("/health", base_url="https://" + host).status_code, 400)
+
+    def test_other_hosts_are_refused_without_a_fault(self):
+        app = self.site()
+        client = app.test_client()
+        browser = {"Accept": "text/html,application/xhtml+xml"}
+        for host in ("attacker.example", "www.academy.example.org", "academy.onrender.com"):
+            with self.subTest(host=host), self.assertNoLogs(app.logger, "ERROR"):
+                # A forwarded name must not stand in for the real one.
+                page = client.get("/", base_url="https://" + host, headers={**browser, "X-Forwarded-Host": "academy.example.org"})
+                self.assertEqual(page.status_code, 400)
+                self.assertNotIn(host, page.text)
+                self.assertNotIn("Set-Cookie", page.headers)
+        page = client.get("/", base_url="https://academy.example.org", headers={**browser, "X-Forwarded-Host": "attacker.example"})
+        self.assertEqual(page.status_code, 200)
+        self.assertNotIn("attacker.example", page.text)
+
+    def test_configuration_headers_and_faults(self):
         for key, value in [("PUBLIC_URL", "http://academy.example.org"), ("FLASK_SECRET_KEY", "short"),
                            ("DATABASE_URL", "sqlite://"), ("SMTP_HOST", "")]:
-            with patch.dict(os.environ, {**environment, key: value}), self.assertRaises(RuntimeError):
-                importlib.import_module("wsgi")
-        with patch.dict(os.environ, environment):
-            app = importlib.import_module("wsgi").app
+            with self.assertRaises(RuntimeError):
+                self.site(**{key: value})
+        app = self.site()
         self.assertFalse(app.debug or app.testing or app.config["DEVELOPMENT"])
         origin = "https://academy.example.org"
         client = app.test_client()

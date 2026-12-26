@@ -71,7 +71,8 @@ Migration `4c1d7a90e2b6` adds tables and columns and removes no row. It can run 
 ## HTTPS and the proxy
 
 - Terminate TLS 1.2 or later at the proxy, and redirect HTTP to HTTPS.
-- Keep the permitted `Host` header. Other host names are refused, including on `/health`.
+- Keep the visitor's `Host` header. The site answers only to the host in `PUBLIC_URL` and refuses others with a 400. The one exception is `/health`, which also answers to `www.` plus that host and to `RENDER_EXTERNAL_HOSTNAME`, because Render checks it under those names.
+- Redirect `www` to the host in `PUBLIC_URL` at the proxy. Render does this by itself when the root domain is the main one. The site ignores `X-Forwarded-Host` and `X-Forwarded-Proto`.
 - Set `X-Forwarded-For` to the real client address, replacing whatever the visitor sent. Without the trusted proxy options in the command above, every visitor shares one address and one set of login limits.
 - Listen on a private address only. Waitress must not be reachable from the internet.
 - Leave the addresses below `/confirm/`, `/privacy/confirm/`, `/privacy/export/` and `/practice/attempts/` out of proxy logs, because they contain private links.

@@ -9,6 +9,8 @@ from flask import request, g
 from datetime import timedelta
 from urllib.parse import urlsplit
 
+from werkzeug.sansio.utils import host_is_trusted
+
 from app import create_app
 
 for key in ("FLASK_SECRET_KEY", "DATABASE_URL", "PUBLIC_URL", "SMTP_HOST",
@@ -28,6 +30,22 @@ app = create_app(dict(
     TRUSTED_HOSTS=[origin.hostname], SQLALCHEMY_ENGINE_OPTIONS=dict(
         pool_pre_ping=True, hide_parameters=True),
 ))
+
+# Render checks /health under any verified domain, which includes www, or under the address it gave the service.
+probe_hosts = [name for name in ("www." + origin.hostname, os.getenv("RENDER_EXTERNAL_HOSTNAME")) if name]
+
+
+def accept_health_checks(site):
+    """Answer /health under those names as if the public host had been asked. TRUSTED_HOSTS still refuses everything else."""
+    def guard(environ, start_response):
+        if (environ.get("PATH_INFO") == "/health" and environ.get("REQUEST_METHOD") in ("GET", "HEAD") and
+                host_is_trusted(environ.get("HTTP_HOST"), probe_hosts)):
+            environ = {**environ, "HTTP_HOST": origin.hostname}
+        return site(environ, start_response)
+    return guard
+
+
+app.wsgi_app = accept_health_checks(app.wsgi_app)
 
 if not app.config["ERASURE_LEDGER"]:
     logging.getLogger(__name__).warning("ERASURE_LEDGER is not set. A restored backup could bring erased accounts back.")
